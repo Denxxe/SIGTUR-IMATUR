@@ -74,15 +74,35 @@ class ConfigSistema extends Model {
         return $row ? ($row->valor ?? '') : '';
     }
 
+    /**
+     * Cambia un valor y lo deja en la bitácora (RN-G02). Por aquí pasan los datos que salen en
+     * documentos oficiales (firmante, RIF, resolución), los parámetros de nómina y la
+     * codificación de bienes: un cambio sin rastro no se podría explicar después. Si el valor
+     * no cambió no se escribe nada, para que guardar un formulario entero no llene la bitácora.
+     */
     public static function set(string $clave, string $valor, int $userId): bool {
         $db = new Database();
+        $db->query("SELECT id, valor FROM configuracion_sistema WHERE clave = :clave");
+        $db->bind(':clave', $clave);
+        $previo = $db->single();
+        if (!$previo) return false;
+        if ((string)($previo->valor ?? '') === $valor) return true;
+
         $db->query("UPDATE configuracion_sistema
                     SET valor = :valor, updated_at = NOW(), updated_by = :uid
                     WHERE clave = :clave");
         $db->bind(':clave', $clave);
         $db->bind(':valor', $valor);
         $db->bind(':uid', $userId);
-        return $db->execute();
+        $ok = $db->execute();
+
+        try {
+            AuditLog::log('configuracion_sistema', 'UPDATE', (int)$previo->id,
+                [$clave => $previo->valor], [$clave => $valor], $userId);
+        } catch (Exception $e) {
+            error_log('[SIGTUR] Auditoría de configuración (' . $clave . '): ' . $e->getMessage());
+        }
+        return $ok;
     }
 
     /**

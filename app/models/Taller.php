@@ -1,5 +1,39 @@
 <?php
 class Taller extends Model {
+    /**
+     * Rango de edad del participante SIN cédula (niño/a, RN-F16). Configurable en /config
+     * (`talleres_edad_libre_min`/`_max`, mig. 093; por defecto 5 y 11). Por encima del máximo
+     * debe inscribirse con su cédula. No reintroducir el rango literal en el código ni en la
+     * vista: fue el mismo error que el H-17 de Rutas.
+     */
+    const EDAD_LIBRE_DEFAULT = ['min' => 5, 'max' => 11];
+    private static ?array $edadLibre = null;
+
+    public static function edadLibre(): array {
+        if (self::$edadLibre === null) {
+            $min = $max = null;
+            try {
+                $a = ConfigSistema::get('talleres_edad_libre_min');
+                $b = ConfigSistema::get('talleres_edad_libre_max');
+                $min = ($a !== '' && ctype_digit($a)) ? (int)$a : null;
+                $max = ($b !== '' && ctype_digit($b)) ? (int)$b : null;
+            } catch (Exception $e) {}
+            $min = $min ?? self::EDAD_LIBRE_DEFAULT['min'];
+            $max = $max ?? self::EDAD_LIBRE_DEFAULT['max'];
+            if ($max < $min) { $min = self::EDAD_LIBRE_DEFAULT['min']; $max = self::EDAD_LIBRE_DEFAULT['max']; }
+            self::$edadLibre = ['min' => $min, 'max' => $max];
+        }
+        return self::$edadLibre;
+    }
+
+    /** null si la edad sirve para inscribir sin cédula; si no, el motivo. */
+    public static function motivoEdadLibreNoValida(int $edad): ?string {
+        ['min' => $min, 'max' => $max] = self::edadLibre();
+        if ($edad < $min) return "El participante debe tener al menos {$min} años para inscribirse en una actividad formativa.";
+        if ($edad > $max) return 'Los participantes de ' . ($max + 1) . ' años o más deben registrarse con su cédula de identidad.';
+        return null;
+    }
+
 
     // ── Fuente única de verdad para enums de este módulo ─────────────────────
     const ESTADOS           = ['Programado', 'En Curso', 'Finalizado', 'Cancelado'];

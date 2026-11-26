@@ -176,9 +176,9 @@ $amonTras    = $amonActivas + 1;
                 <input type="hidden" name="id_falta" id="escalarFalta" value="">
                 <p class="u-fs-13px" style="margin-bottom:8px;">Se registrará una amonestación a partir de esta falta:</p>
                 <p id="escalarDesc" style="font-size:13px;font-weight:600;margin-bottom:12px"></p>
-                <p style="font-size:13px;margin:0;color:<?php echo $amonTras >= Amonestacion::LIMITE_DESPIDO ? 'var(--danger-600)' : 'var(--text-secondary)'; ?>">
-                    El empleado quedará con <strong><?php echo $amonTras; ?>/<?php echo Amonestacion::LIMITE_DESPIDO; ?></strong> amonestaciones activas<?php
-                    echo $amonTras >= Amonestacion::LIMITE_DESPIDO ? ' — <strong>causa de despido</strong>.' : '.'; ?>
+                <p style="font-size:13px;margin:0;color:<?php echo $amonTras >= Amonestacion::limiteDespido() ? 'var(--danger-600)' : 'var(--text-secondary)'; ?>">
+                    El empleado quedará con <strong><?php echo $amonTras; ?>/<?php echo Amonestacion::limiteDespido(); ?></strong> amonestaciones activas<?php
+                    echo $amonTras >= Amonestacion::limiteDespido() ? ' — <strong>causa de despido</strong>.' : '.'; ?>
                     Una falta se escala una sola vez.
                 </p>
             </div>

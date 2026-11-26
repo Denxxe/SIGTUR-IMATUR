@@ -18,7 +18,7 @@
         <a href="<?php echo URL_ROOT; ?>/pasantes/carnet/<?php echo $data['pasante']->id; ?>" target="_blank" class="btn-sig btn-sig--primary">
             <i class="bi bi-person-vcard"></i> Carnet
         </a>
-        <?php if ($data['pasante']->estado === 'Postulado'): ?>
+        <?php if ($data['pasante']->estado === 'Postulado' && sigtur_es_admin()): ?>
         <button type="button" class="btn-sig btn-sig--primary" data-bs-toggle="modal" data-bs-target="#modalAprobar">
             <i class="bi bi-person-check-fill"></i> Aprobar Pasante
         </button>
@@ -242,7 +242,7 @@
 </div>
 
 <!-- ══ Modal: Aprobar Pasante (individual o en grupo) ══════════════════════ -->
-<?php if ($data['pasante']->estado === 'Postulado'): ?>
+<?php if ($data['pasante']->estado === 'Postulado' && sigtur_es_admin()): ?>
 <div class="modal fade" id="modalAprobar" tabindex="-1">
     <div class="modal-dialog">
         <form action="<?php echo URL_ROOT; ?>/pasantes/aprobar/<?php echo $data['pasante']->id; ?>" method="POST" id="formAprobar" onsubmit="return validarGrupo()">

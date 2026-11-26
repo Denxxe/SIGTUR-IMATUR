@@ -326,6 +326,23 @@
                             </div>
                         </div>
                     </div>
+                    <div class="col-12">
+                        <div class="u-ai-center u-jc-space-between u-gap-sp-4 u-p-sp-3-sp-4 u-bg-bg-muted-subtle u-br-8px u-bd-1px-solid-border-subtle" style="display:flex;">
+                            <div>
+                                <div class="u-fs-12px u-fw-600 u-c-text-primary u-mb-2px">
+                                    <i class="bi bi-exclamation-octagon" style="color:#DC2626;"></i> Causa de despido
+                                </div>
+                                <div class="u-fs-11px u-c-text-tertiary">Amonestaciones activas que disparan la alerta de causa de despido. Solo alerta: el egreso se procesa a mano.</div>
+                            </div>
+                            <div class="u-ai-center u-gap-sp-2" style="display:flex;">
+                                <input type="number" name="amonestaciones_limite_despido" class="sig-input"
+                                       style="width:72px;text-align:center;font-weight:700;font-size:15px;padding:var(--sp-1) var(--sp-2);"
+                                       min="1" max="10"
+                                       value="<?php echo (int)($cfg['amonestaciones_limite_despido']['valor'] ?? 3); ?>">
+                                <span class="u-fs-12px u-c-text-secondary">amon.</span>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
@@ -407,6 +424,56 @@
                     Las restricciones de edad y las condiciones de cada recorrido
                     (Exploradores 4–16, Río Brito desde 12…) se configuran
                     <a href="<?php echo URL_ROOT; ?>/rutas/index">en cada ruta del catálogo</a>, no aquí.
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Formación (mig. 093) -->
+    <div class="col-md-6">
+        <div class="sig-card h-100" style="border-top:3px solid #DB2777;">
+            <div class="sig-card__head u-bdb-1px-solid-border-subtle" style="background:rgba(219,39,119,.04);">
+                <div class="sig-card__title">
+                    <i class="bi bi-easel2-fill" style="color:#DB2777;"></i> Formación
+                </div>
+                <span class="u-fs-11px u-c-text-tertiary">Participantes sin cédula</span>
+            </div>
+            <div class="sig-card__body u-p-sp-4">
+                <div class="row g-3">
+                    <div class="col-12">
+                        <div class="u-ai-center u-jc-space-between u-gap-sp-4 u-p-sp-3-sp-4 u-bg-bg-muted-subtle u-br-8px u-bd-1px-solid-border-subtle" style="display:flex;">
+                            <div>
+                                <div class="u-fs-12px u-fw-600 u-c-text-primary u-mb-2px">
+                                    <i class="bi bi-person-hearts" style="color:#DB2777;"></i> Edad mínima sin cédula
+                                </div>
+                                <div class="u-fs-11px u-c-text-tertiary">Menor edad para inscribir a un niño o niña sin cédula en un taller, charla o inducción.</div>
+                            </div>
+                            <div class="u-ai-center u-gap-sp-2" style="display:flex;">
+                                <input type="number" name="talleres_edad_libre_min" class="sig-input"
+                                       style="width:72px;text-align:center;font-weight:700;font-size:15px;padding:var(--sp-1) var(--sp-2);"
+                                       min="0" max="17"
+                                       value="<?php echo (int)($cfg['talleres_edad_libre_min']['valor'] ?? 5); ?>">
+                                <span class="u-fs-12px u-c-text-secondary">años</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-12">
+                        <div class="u-ai-center u-jc-space-between u-gap-sp-4 u-p-sp-3-sp-4 u-bg-bg-muted-subtle u-br-8px u-bd-1px-solid-border-subtle" style="display:flex;">
+                            <div>
+                                <div class="u-fs-12px u-fw-600 u-c-text-primary u-mb-2px">
+                                    <i class="bi bi-person-vcard" style="color:#DB2777;"></i> Edad máxima sin cédula
+                                </div>
+                                <div class="u-fs-11px u-c-text-tertiary">Desde el año siguiente el participante se inscribe con su cédula.</div>
+                            </div>
+                            <div class="u-ai-center u-gap-sp-2" style="display:flex;">
+                                <input type="number" name="talleres_edad_libre_max" class="sig-input"
+                                       style="width:72px;text-align:center;font-weight:700;font-size:15px;padding:var(--sp-1) var(--sp-2);"
+                                       min="1" max="17"
+                                       value="<?php echo (int)($cfg['talleres_edad_libre_max']['valor'] ?? 11); ?>">
+                                <span class="u-fs-12px u-c-text-secondary">años</span>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>

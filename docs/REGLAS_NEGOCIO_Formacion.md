@@ -72,7 +72,13 @@ No aplica a actividades internas ni a la edición de registros existentes.
 - Los niños y niñas **pueden inscribirse sin cédula** mediante el modo "participante libre":
   - Nombre y apellido obligatorios
   - N° de ID escolar opcional
-- Edad mínima de participación: **9 años** (criterio de la institución).
+  - Fecha de nacimiento obligatoria y **representante o docente** (nombre y cédula) obligatorio: es lo
+    que identifica a un menor sin cédula (mig. 038)
+- **Edad admitida sin cédula: configurable** en `/config` → *Formación* (`talleres_edad_libre_min` /
+  `_max`, mig. 093; por defecto **5 a 11**). Por encima del máximo se inscribe con su cédula. Se lee
+  con `Taller::edadLibre()` / `Taller::motivoEdadLibreNoValida()`; no escribir el rango en el código.
+  ⚠️ Este documento decía «edad mínima 9 años» mientras el sistema aplicaba 5: pendiente que IMATUR
+  confirme cuál es (BACKLOG §3) y se ajuste el parámetro, sin tocar código.
 
 ---
 

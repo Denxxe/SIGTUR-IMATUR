@@ -432,7 +432,7 @@ trait ReportesRrhhTrait {
     public function amonestaciones() {
         $this->requireModulo('EmpleadosController');
         $roster = Amonestacion::roster();
-        $limite = Amonestacion::LIMITE_DESPIDO;
+        $limite = Amonestacion::limiteDespido();
         $filas = []; $despido = 0; $conObs = 0;
         foreach ($roster as $r) {
             $am = (int)$r->amonestaciones;
@@ -464,7 +464,7 @@ trait ReportesRrhhTrait {
 
     public function exportarAmonestacionesCsv() {
         $this->requireModulo('EmpleadosController');
-        $limite = Amonestacion::LIMITE_DESPIDO;
+        $limite = Amonestacion::limiteDespido();
         $rows = [];
         foreach (Amonestacion::roster() as $r) {
             $rows[] = [trim(($r->nombre ?? '') . ' ' . ($r->apellido ?? '')), $r->cedula, $r->cargo, $r->departamento, $r->tipo_contrato,

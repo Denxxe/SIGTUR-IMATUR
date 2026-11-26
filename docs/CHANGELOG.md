@@ -18,6 +18,31 @@ describe el estado actual del sistema ni lo que falta.
 
 # Parte 1 — Registro por ciclo
 
+### 2026-11-25 — Cuatro reglas que el código no cumplía (migración 093)
+
+Salieron al especificar los 77 casos de uso de la tesis contra el código (no contra el catálogo).
+
+- **Pasantes (RN-PS01):** `PasantesController::aprobar()` no comprobaba el rol: cualquier rol con el
+  módulo aprobaba, solo o en grupo, y generaba la carta. La restricción solo estaba en `editar()`.
+  Ahora `aprobar()` exige `requireAdmin()`, el botón y el modal solo se pintan para el Administrador,
+  y `editar()` usa `esAdmin()` en vez de comparar el rol con `1`.
+- **Configuración (RN-G02):** guardar `/config`, los parámetros de nómina o la codificación de bienes
+  no dejaba rastro. La auditoría va en `ConfigSistema::set()` —el único punto por donde pasan todos—,
+  con valor anterior y nuevo, y solo si el valor cambió (guardar el formulario entero no llena la
+  bitácora).
+- **Amonestaciones:** `Amonestacion::LIMITE_DESPIDO = 3` pasa a `amonestaciones_limite_despido`
+  (`Amonestacion::limiteDespido()`), editable en `/config`.
+- **Talleres:** el rango 5–11 del participante sin cédula estaba escrito en el controlador (dos veces)
+  y en cinco sitios del JS de la vista, y las reglas decían 9. Pasa a `talleres_edad_libre_min/max`
+  (`Taller::edadLibre()`, `motivoEdadLibreNoValida()`), con valores por defecto 5 y 11: no cambia el
+  comportamiento hasta que IMATUR confirme (D-FO10). La clasificación demográfica del informe
+  (niño/a = menor de 12) es otro concepto y no se tocó.
+- **Docs:** `ESPECIFICACION_REQUERIMIENTOS` y `CASOS_DE_USO` dicen ahora lo que el sistema hace:
+  Recepción solo registra la entrada; RF-RH-20 (asistencia retroactiva) y el marcaje masivo no
+  existen; el responsable de un bien se deriva; la referencia de una transferencia es obligatoria y
+  el comprobante no; RF-FOR-04 pide representante para todo menor sin cédula; RF-FOR-15 sin «sede
+  propia»; vacaciones avisa (no bloquea) si se excede el saldo.
+
 ### 2026-10-28 — RRHH, docs y cuatro huecos de Bienes y Nómina (migraciones 091–092)
 
 - **RRHH:** la formación académica pide la **fecha del título**, no la de graduación (la columna sigue

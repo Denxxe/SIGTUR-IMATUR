@@ -144,7 +144,7 @@ class CentroAlertas extends Model {
 
             $idsPermPend = $ids("SELECT id FROM permisos_laborales WHERE estado = 'Pendiente' AND is_active = TRUE");
 
-            $limite = Amonestacion::LIMITE_DESPIDO;
+            $limite = Amonestacion::limiteDespido();
             $idsDespido = [];
             foreach (Amonestacion::roster() as $r) if ((int)$r->amonestaciones >= $limite) $idsDespido[] = (int)$r->id;
 

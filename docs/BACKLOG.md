@@ -1,6 +1,6 @@
 # BACKLOG ÚNICO — SIGTUR-IMATUR
 
-**Última actualización:** 2026-10-28 · **Migraciones aplicadas:** hasta **092** · **Rama:** `development_stage`
+**Última actualización:** 2026-11-25 · **Migraciones aplicadas:** hasta **093** · **Rama:** `development_stage`
 
 > 🧭 **2026-10-18 — Revisión del estado: la programación funcional está completa.** No queda ninguna
 > función por construir que no dependa de un insumo del cliente (§0.2) o de la carga de datos (§0.3).
@@ -155,6 +155,7 @@ auditoría H-12…H-15, feriados movibles, Nómina N-A…N-D. Detalle en la secc
 
 | Fecha | Qué se hizo | Mig. |
 |---|---|---|
+| 2026-11-25 | **Reglas que el código no cumplía** (halladas al especificar los 77 casos de uso para la tesis): *Aprobar pasante* ahora es solo del Administrador también desde el botón (RN-PS01); todo cambio de configuración queda en la bitácora (RN-G02); el **límite de amonestaciones** y la **edad sin cédula en talleres** pasan a `/config`. Requerimientos y casos de uso alineados con lo que hace el sistema (Recepción sin salida, RF-RH-20 no implementado, responsable derivado…) | 093 |
 | 2026-10-28 | **Bienes**: botón *Desincorporar* (no había pantalla para hacerlo, y el Acta de Desincorporación nunca tenía bienes); suficiencia **por departamento** (B-63); un N° de orden de la papelera ya no se reasigna a mano. **Nómina**: días del aguinaldo **por año** (120 hasta 2022, 150 desde 2023) | 091 · 092 |
 | 2026-10-28 | **RRHH**: «Fecha del título» en la formación académica; indicadores de nivel académico en Indicadores de Gestión | — |
 | 2026-10-25 | **Roles y Permisos rediseñado**: roles plegables con barra de progreso, interruptores por grupo, barra de guardado fija con aviso de cambios sin guardar | — |
@@ -477,6 +478,7 @@ Aclaración clave del cliente: el BM-1 **NO lo produce IMATUR**, es el registro 
 |----|----------|
 | ✅ D-FO06 | ~~¿CRUD de **oficios base** (`oficios`) + vínculo con `talleres.id_oficio`?~~ — **CERRADO 2026-08-04:** tabla y columna eliminadas (mig. 060). Si el cliente pide llevar registro de oficios **recibidos**, se construye desde cero como módulo propio. |
 | ⚠️ D-FO05 | **Reclasificada (2026-08-28): ya está construido, falta el dato.** `meta_talleres_anio` y `meta_rutas_anio` existen en Configuración y alimentan el indicador *planificado vs. ejecutado* (`ReportesController` ~L2291). Hoy valen **100 cada una, de relleno**. No es una decisión de diseño: hay que **pedir las metas reales** (pregunta D4) |
+| 🟡 D-FO10 | **Edad mínima para inscribir sin cédula en talleres: ¿5 o 9 años?** El sistema aplicaba 5–11 y `REGLAS_NEGOCIO_Formacion` decía 9 (RN-F06). Desde la mig. 093 es un parámetro (`/config` → *Formación*, hoy 5–11): **cuando IMATUR conteste se cambia el valor, no el código.** |
 | ✅ D-NEW01 | **Oficio de formación numerado: SÍ (2026-10-11) — construido (mig. 088).** `FORM-NNN/AAAA` con su correlativo; como no hay formato del cliente usa el membrete/firma/pie del oficio de rutas y el **cuerpo es editable** (se propone con los datos de la actividad y se guarda tal como salió, para reimprimirlo). Botón «Oficio» en el detalle del taller. Si el cliente trae un modelo, se ajusta el texto propuesto |
 
 ### 3.7 Transversal
@@ -544,6 +546,8 @@ Propuestas del equipo técnico, no solicitadas aún por el cliente. Priorizació
 | ✅ ~~**Dividir `ReportesController`**~~ | **Hecho (2026-08-28): 3.405 → 101 líneas.** Repartido en 8 traits bajo `app/controllers/reportes/`. API y cuerpos **byte-idénticos** (verificado por reflexión y por hash). Ver `CHANGELOG.md`. |
 | ✅ ~~**Migrar estilos inline a clases**~~ | **Hecho lo migrable (2026-10-11): 2.724 → 1.581 `style=""`.** 3.348 declaraciones repetidas pasaron a 175 utilidades `u-*` (`!important`, equivalentes a un inline); verificado etiqueta por etiqueta sin diferencias. Lo que queda inline es deliberado: `display` (JS), standalone/impresión, PHP dentro, elementos que toca el JS, casos sueltos. Ver `CLAUDE.md` → Design System. |
 | ✅ ~~**Programar la tarea de respaldo en el servidor**~~ | **Hecho (2026-08-28)** con `cron/instalar_tareas.ps1`, que crea las **dos** tareas y es idempotente. Reejecutar en el servidor de producción. |
+| 🟢 **Elegir qué bienes etiquetar (QR)** | Hoy *Imprimir etiquetas* saca las de **todos** los bienes codificados; el filtro por ids solo existe por URL (`?ids=`). Añadir casillas en el listado + botón «Etiquetas de los seleccionados». |
+| 🟢 **Registro manual/retroactivo de asistencia (RF-RH-20)** | **No existe** (se documentaba como hecho). Solo si el cliente lo pide: la asistencia es bitácora, así que la marca retroactiva debe exigir motivo, quedar auditada y distinguirse de la marcada en vivo. |
 | 🟢 **Rango de fechas fino en Indicadores** | Ya hay selector de **año**; rango libre mes-a-mes solo si el cliente lo pide (refactor amplio, bajo valor). |
 | ✅ ~~**Ampliar la suite de pruebas**~~ | **179 pruebas al 2026-10-11** (81 en agosto). Nuevas: liquidación contra Excel, codificación de bienes, montos y fechas en letras (destapó «veintiun mil» sin tilde en documentos jurídicos, corregido), validadores de correo/teléfono/RIF, código y descripción oficial de bienes, elegible a fijo, lista blanca de `Taller` y `sigtur_uid`. `Asistencia::calcularMinutosTarde` sigue sin prueba: lee el horario de la BD. |
 

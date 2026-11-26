@@ -28,6 +28,21 @@ class ConfigController extends Controller {
         $updated = 0;
 
         try {
+            // Parámetros numéricos con reglas (mig. 093): validar antes de guardar nada.
+            $enteros = ['amonestaciones_limite_despido' => [1, 10],
+                        'talleres_edad_libre_min' => [0, 17], 'talleres_edad_libre_max' => [1, 17]];
+            foreach ($enteros as $clave => [$min, $max]) {
+                if (!isset($_POST[$clave])) continue;
+                $v = trim($_POST[$clave]);
+                if (!ctype_digit($v) || (int)$v < $min || (int)$v > $max) {
+                    throw new Exception("El valor de «{$clave}» debe ser un entero entre {$min} y {$max}.");
+                }
+            }
+            if (isset($_POST['talleres_edad_libre_min'], $_POST['talleres_edad_libre_max'])
+                && (int)$_POST['talleres_edad_libre_max'] < (int)$_POST['talleres_edad_libre_min']) {
+                throw new Exception('La edad máxima sin cédula no puede ser menor que la mínima.');
+            }
+
             $config = ConfigSistema::getAll();
             foreach ($config as $clave => $info) {
                 if (isset($_POST[$clave])) {

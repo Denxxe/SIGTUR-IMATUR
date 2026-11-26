@@ -232,7 +232,8 @@ y **no es falta**: `Asistencia::empleadosEnActividad()` lo detecta y lo excluye 
   siga activa (`Amonestacion::activaDesdeFalta`). El empleado es siempre el de la falta.
 - **Anular** (no borrar) exige motivo (`motivo_anulacion`); una falta cuya amonestación se anula puede
   volver a escalarse.
-- **3 amonestaciones activas** (`Amonestacion::LIMITE_DESPIDO`) = **causa de despido** para Contratados:
+- **N amonestaciones activas** = **causa de despido** para Contratados. N es configurable en `/config`
+  (`amonestaciones_limite_despido`, mig. 093, por defecto 3) y se lee con `Amonestacion::limiteDespido()`:
   el sistema **solo alerta** (roster con semáforo, columna Disciplina, botón *Procesar despido*). El
   egreso es siempre manual.
 

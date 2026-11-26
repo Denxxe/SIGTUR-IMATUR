@@ -263,6 +263,12 @@ El sistema compara lo planificado contra lo ejecutado, pero hoy usa un valor de 
 
 Hoy se registra uno. Si suelen ser varios, lo cambiamos.
 
+**4. 🟡 ¿Desde qué edad puede inscribirse un niño o niña sin cédula en un taller? (D-FO10)**
+
+Hoy el sistema acepta de **5 a 11 años** sin cédula; desde los 12 pide la cédula. En nuestras notas
+figuraba «9 años como mínimo». Díganos cuál es la edad correcta: se cambia en **Configuración →
+Formación**, sin programar nada.
+
 **3. ✅ Oficio de formación numerado (D-NEW01)** — *hecho*
 
 Ya está en el sistema: en el detalle de cada actividad, botón **«Oficio»**. Lleva número `FORM-001/2026`,

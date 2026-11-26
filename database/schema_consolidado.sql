@@ -4,7 +4,7 @@
 -- =====================================================================
 --
 -- Generado: 2026-08-27, ampliado el 2026-10-03  ·  PostgreSQL 17
--- Cubre: esquema base + TODAS las migraciones 001–092.
+-- Cubre: esquema base + TODAS las migraciones 001–093.
 --
 -- ESTE ARCHIVO ES AUTOSUFICIENTE. Después de importarlo NO hay que
 -- aplicar ninguna migración de database/migrations/ — ya están todas
@@ -7278,6 +7278,17 @@ ON CONFLICT (desde_anio) DO NOTHING;
 
 DELETE FROM configuracion_sistema WHERE clave = 'nomina_dias_bono_fin_anio';
 
+
+-- ── Migración 093 — Parámetros: límite de amonestaciones y edad sin cédula en talleres ──
+INSERT INTO public.configuracion_sistema (clave, valor, descripcion) VALUES
+  ('amonestaciones_limite_despido', '3',
+   'Amonestaciones activas que constituyen causa de despido (RN-RH06). Solo alerta; el egreso es manual.'),
+  ('talleres_edad_libre_min', '5',
+   'Edad mínima para inscribir en un taller a un participante SIN cédula (RN-F16).'),
+  ('talleres_edad_libre_max', '11',
+   'Edad máxima para inscribir SIN cédula; de ahí en adelante se exige la cédula (RN-F16).')
+ON CONFLICT (clave) DO NOTHING;
+
 --
--- Fin del esquema consolidado SIGTUR-IMATUR (migraciones 001-092).
+-- Fin del esquema consolidado SIGTUR-IMATUR (migraciones 001-093).
 --

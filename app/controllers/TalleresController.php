@@ -336,7 +336,7 @@ class TalleresController extends Controller {
                 if (empty($nombre)) {
                     throw new Exception('El nombre del participante es requerido.');
                 }
-                // RN-F16: fecha de nacimiento obligatoria y en rango válido (5-11 años)
+                // RN-F16: fecha de nacimiento obligatoria y en el rango configurado (Taller::edadLibre)
                 $fechaNacLibreRaw = trim($_POST['fecha_nac_libre'] ?? '');
                 if (empty($fechaNacLibreRaw)) {
                     throw new Exception('La fecha de nacimiento es obligatoria para participantes sin cédula de identidad.');
@@ -350,11 +350,8 @@ class TalleresController extends Controller {
                     throw new Exception('La fecha de nacimiento no puede ser una fecha futura.');
                 }
                 $edadAnios = (int)Util::edad($fechaNacLibreRaw);
-                if ($edadAnios < 5) {
-                    throw new Exception('El participante debe tener al menos 5 años para inscribirse en una actividad formativa.');
-                }
-                if ($edadAnios >= 12) {
-                    throw new Exception('Los participantes de 12 años o más deben registrarse con su cédula de identidad en el formulario estándar.');
+                if ($motivoEdad = Taller::motivoEdadLibreNoValida($edadAnios)) {
+                    throw new Exception($motivoEdad);
                 }
                 $fechaNacLibre = $fechaNacLibreRaw;
                 $cedulaLibre   = trim($_POST['cedula_libre'] ?? '') ?: null;
@@ -947,8 +944,7 @@ class TalleresController extends Controller {
                     throw new Exception('El formato de fecha de nacimiento no es válido.');
                 }
                 $edad = (int)Util::edad($fechaRaw);
-                if ($edad < 5)  throw new Exception('El participante debe tener al menos 5 años.');
-                if ($edad >= 12) throw new Exception('Los participantes de 12 años o más deben registrarse con cédula.');
+                if ($motivoEdad = Taller::motivoEdadLibreNoValida($edad)) throw new Exception($motivoEdad);
 
                 // Representante / docente obligatorio (ancla la identidad del menor)
                 $nombreRep = trim($_POST['nombre_docente'] ?? '');

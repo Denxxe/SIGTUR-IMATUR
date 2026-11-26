@@ -9,7 +9,7 @@ class AmonestacionesController extends Controller {
             'titulo'    => 'Faltas y Amonestaciones',
             'roster'    => Amonestacion::roster(),
             'empleados' => Empleado::all(),
-            'limite'    => Amonestacion::LIMITE_DESPIDO,
+            'limite'    => Amonestacion::limiteDespido(),
         ];
         $this->view('amonestaciones/index', $data);
     }
@@ -27,7 +27,7 @@ class AmonestacionesController extends Controller {
             'empleado'       => $empleado,
             'faltas'         => Falta::porEmpleado($id),
             'amonestaciones' => Amonestacion::porEmpleado($id),
-            'limite'         => Amonestacion::LIMITE_DESPIDO,
+            'limite'         => Amonestacion::limiteDespido(),
         ];
         $this->view('amonestaciones/detalle', $data);
     }

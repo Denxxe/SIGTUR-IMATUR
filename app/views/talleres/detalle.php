@@ -136,7 +136,7 @@ $porcentaje     = ($cupo > 0) ? round(($inscritos / $cupo) * 100) : 0;
                             <td class="cell-strong" data-buscar="<?php echo $nombreCompleto; ?>">
                                 <?php if ($esLibre): ?>
                                     <?php echo $nombreCompleto; ?>
-                                    <span class="sig-badge sig-badge--neutral u-fs-10px u-ml-4px"><?php echo ($edad !== null && $edad >= 12) ? 'Adolesc.' : 'Niño/a'; ?></span>
+                                    <span class="sig-badge sig-badge--neutral u-fs-10px u-ml-4px"><?php echo ($edad !== null && $edad > Taller::edadLibre()['max']) ? 'Adolesc.' : 'Niño/a'; ?></span>
                                 <?php else: ?>
                                     <span style="cursor:pointer; text-decoration:underline dotted; color:inherit;"
                                           class="link-historial"
@@ -332,7 +332,7 @@ $porcentaje     = ($cupo > 0) ? round(($inscritos / $cupo) * 100) : 0;
                             <i class="bi bi-person-vcard"></i> Adulto (con cédula)
                         </button>
                         <button type="button" class="seg-tipo" data-libre="1" style="flex:1; min-width:170px; padding:12px; border-radius:8px; border:2px solid var(--border-subtle); background:var(--bg-muted); color:var(--text-secondary); font-weight:600; font-size:13px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px;">
-                            <i class="bi bi-person-hearts"></i> Niño/a 5–11 (sin cédula)
+                            <i class="bi bi-person-hearts"></i> Niño/a <?php $___el = Taller::edadLibre(); echo (int)$___el['min'] . '–' . (int)$___el['max']; ?> (sin cédula)
                         </button>
                     </div>
                     <input type="checkbox" id="insc_es_libre" name="tipo_participante_libre" value="1" style="display:none;">
@@ -436,8 +436,8 @@ $porcentaje     = ($cupo > 0) ? round(($inscritos / $cupo) * 100) : 0;
                             <div class="sig-field">
                                 <label class="sig-field__label" for="libre_fecha_nac">Fecha de nacimiento <span class="req">*</span> <span id="libre_edad_label" style="color:var(--text-tertiary); font-weight:400;"></span></label>
                                 <input type="date" name="fecha_nac_libre" id="libre_fecha_nac" class="sig-input" required
-                                       max="<?php echo date('Y-m-d', strtotime('-5 years')); ?>"
-                                       min="<?php echo date('Y-m-d', strtotime('-12 years +1 day')); ?>">
+                                       max="<?php echo date('Y-m-d', strtotime('-' . (int)Taller::edadLibre()['min'] . ' years')); ?>"
+                                       min="<?php echo date('Y-m-d', strtotime('-' . ((int)Taller::edadLibre()['max'] + 1) . ' years +1 day')); ?>">
                                 <span id="libre_edad_error" style="display:none; font-size:11px; color:var(--danger-600); margin-top:2px;"></span>
                             </div>
                         </div>
@@ -520,6 +520,8 @@ input[readonly].sig-input, select:disabled.sig-select {
 }
 </style>
 <script>
+// Rango del participante sin cédula: sale de /config (Taller::edadLibre), nunca literal.
+var EDAD_LIBRE = <?php echo json_encode(Taller::edadLibre()); ?>;
 function calcularEdad(fechaNac) {
     if (!fechaNac) return null;
     var hoy = new Date(), nac = new Date(fechaNac);
@@ -692,8 +694,8 @@ function epActualizarEdad() {
     var err = document.getElementById('ep_edad_error');
     err.style.display = 'none';
     if (edad === null) { lbl.textContent = ''; return; }
-    if (edad < 5)      { lbl.textContent = '· ' + edad + ' años'; err.textContent = 'Debe tener al menos 5 años.'; err.style.display = 'block'; }
-    else if (edad >= 12){ lbl.textContent = '· ' + edad + ' años'; err.textContent = 'De 12 años o más debe usar cédula.'; err.style.display = 'block'; }
+    if (edad < EDAD_LIBRE.min)      { lbl.textContent = '· ' + edad + ' años'; err.textContent = 'Debe tener al menos ' + EDAD_LIBRE.min + ' años.'; err.style.display = 'block'; }
+    else if (edad > EDAD_LIBRE.max) { lbl.textContent = '· ' + edad + ' años'; err.textContent = 'De ' + (EDAD_LIBRE.max + 1) + ' años o más debe usar cédula.'; err.style.display = 'block'; }
     else                { lbl.textContent = '· ' + edad + ' años (Niño/a)'; }
 }
 // El modal "Editar Participante" se renderiza MÁS ABAJO en el DOM que este script,
@@ -717,7 +719,7 @@ document.addEventListener('DOMContentLoaded', function() {
         var esLibre = document.getElementById('ep_bloque_libre').style.display !== 'none';
         if (esLibre) {
             var edad = calcularEdad(document.getElementById('ep_fecha_nac_libre').value);
-            if (edad === null || edad < 5 || edad >= 12) {
+            if (edad === null || edad < EDAD_LIBRE.min || edad > EDAD_LIBRE.max) {
                 e.preventDefault(); epActualizarEdad();
             }
         } else {
@@ -740,7 +742,7 @@ function checkInscripcionValid() {
         var nombre = (document.getElementById('insc_nombre_libre').value || '').trim();
         var fecha  = (document.getElementById('libre_fecha_nac').value  || '').trim();
         var edadV  = fecha ? calcularEdad(fecha) : null;
-        var edadOk = edadV !== null && edadV >= 5 && edadV < 12;
+        var edadOk = edadV !== null && edadV >= EDAD_LIBRE.min && edadV <= EDAD_LIBRE.max;
         btn.disabled = !nombre || !fecha || !edadOk;
     } else {
         var nombre   = (document.getElementById('insc_nombre').value   || '').trim();
@@ -912,13 +914,13 @@ document.getElementById('libre_fecha_nac').addEventListener('change', function()
     var errorEl = document.getElementById('libre_edad_error');
     errorEl.style.display = 'none';
     if (edad === null) { labelEl.textContent = ''; checkInscripcionValid(); return; }
-    if (edad < 5) {
+    if (edad < EDAD_LIBRE.min) {
         labelEl.textContent = '· ' + edad + ' años';
-        errorEl.textContent = 'El participante debe tener al menos 5 años para inscribirse.';
+        errorEl.textContent = 'El participante debe tener al menos ' + EDAD_LIBRE.min + ' años para inscribirse.';
         errorEl.style.display = 'block';
-    } else if (edad >= 12) {
+    } else if (edad > EDAD_LIBRE.max) {
         labelEl.textContent = '· ' + edad + ' años';
-        errorEl.textContent = 'Participantes de 12 años o más deben registrarse con cédula en el formulario estándar.';
+        errorEl.textContent = 'Participantes de ' + (EDAD_LIBRE.max + 1) + ' años o más deben registrarse con cédula en el formulario estándar.';
         errorEl.style.display = 'block';
     } else {
         labelEl.textContent = '· ' + edad + ' años (Niño/a)';
@@ -1053,8 +1055,8 @@ document.getElementById('sel_empleado').addEventListener('change', function() {
                         <div class="col-md-4">
                             <div class="sig-field"><label class="sig-field__label" for="ep_fecha_nac_libre">Fecha de nacimiento <span class="req">*</span> <span id="ep_edad_label" style="color:var(--text-tertiary);font-weight:400;"></span></label>
                                 <input type="date" name="fecha_nac_libre" id="ep_fecha_nac_libre" class="sig-input"
-                                       max="<?php echo date('Y-m-d', strtotime('-5 years')); ?>"
-                                       min="<?php echo date('Y-m-d', strtotime('-12 years +1 day')); ?>">
+                                       max="<?php echo date('Y-m-d', strtotime('-' . (int)Taller::edadLibre()['min'] . ' years')); ?>"
+                                       min="<?php echo date('Y-m-d', strtotime('-' . ((int)Taller::edadLibre()['max'] + 1) . ' years +1 day')); ?>">
                                 <span id="ep_edad_error" style="display:none;font-size:11px;color:var(--danger-600);"></span></div>
                         </div>
                         <div class="col-md-4">

@@ -134,7 +134,7 @@ class DashboardController extends Controller {
                 $db->query("SELECT COUNT(*) AS total FROM (
                                 SELECT id_empleado FROM amonestaciones WHERE is_active = TRUE
                                 GROUP BY id_empleado HAVING COUNT(*) >= :lim) q");
-                $db->bind(':lim', Amonestacion::LIMITE_DESPIDO);
+                $db->bind(':lim', Amonestacion::limiteDespido());
                 $data['kpiAmonDespido'] = (int)($db->single()->total ?? 0);
 
                 // Impuntualidad del mes actual

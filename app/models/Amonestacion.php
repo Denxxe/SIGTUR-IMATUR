@@ -1,11 +1,26 @@
 <?php
 /**
  * Amonestación de un empleado, registrada manualmente por RRHH (D-RH28).
- * 3 amonestaciones activas = causa de despido (empleado Contratado).
+ * N amonestaciones activas = causa de despido (empleado Contratado). N es configurable
+ * (`amonestaciones_limite_despido`, mig. 093; por defecto 3): no se fija en el código.
  */
 class Amonestacion extends Model
 {
-    const LIMITE_DESPIDO = 3;
+    /** Valor por defecto si la clave no existe o es inválida. Leer siempre limiteDespido(). */
+    const LIMITE_DESPIDO_DEFAULT = 3;
+    const CLAVE_LIMITE = 'amonestaciones_limite_despido';
+
+    private static ?int $limite = null;
+
+    /** Amonestaciones activas que constituyen causa de despido (≥ 1). */
+    public static function limiteDespido(): int {
+        if (self::$limite === null) {
+            $v = 0;
+            try { $v = (int)ConfigSistema::get(self::CLAVE_LIMITE); } catch (Exception $e) {}
+            self::$limite = $v >= 1 ? $v : self::LIMITE_DESPIDO_DEFAULT;
+        }
+        return self::$limite;
+    }
 
     public static function porEmpleado($idEmpleado) {
         $db = new Database();

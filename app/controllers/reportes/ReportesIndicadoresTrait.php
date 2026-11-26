@@ -400,7 +400,7 @@ trait ReportesIndicadoresTrait {
             $db->query("SELECT COUNT(*) AS total FROM (
                             SELECT id_empleado FROM amonestaciones WHERE is_active = TRUE
                             GROUP BY id_empleado HAVING COUNT(*) >= :lim) q");
-            $db->bind(':lim', Amonestacion::LIMITE_DESPIDO);
+            $db->bind(':lim', Amonestacion::limiteDespido());
             $amonDespido = (int)($db->single()->total ?? 0);
 
             // ── RRHH: impuntualidad del mes actual ────────────────────────────────────

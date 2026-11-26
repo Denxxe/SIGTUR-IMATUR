@@ -1,6 +1,6 @@
 # Casos de Uso y Diagramas de Casos de Uso
 
-**SIGTUR-IMATUR** · **75 casos de uso** · **Última actualización:** 2026-09-19
+**SIGTUR-IMATUR** · **77 casos de uso** · **Última actualización:** 2026-11-25
 **Sistema descrito:** migraciones 001–084
 
 > **Para qué sirve.** Insumo para dibujar los **diagramas de casos de uso** (UML) y para
@@ -126,7 +126,7 @@ flowchart LR
 | CU-21 | Administrar cargos | A2 | RF-RH-02 |
 | CU-22 | Administrar horarios y modalidades | A2 | RF-RH-16 |
 | CU-23 | Marcar asistencia (entrada / salida) | A5, A2 | RF-RH-17…19 |
-| CU-24 | Registrar asistencia manual y consultar ausentismo | A2 | RF-RH-20, RF-RH-21 |
+| CU-24 | Consultar el ausentismo y el historial de asistencia | A2 | RF-RH-21 (RF-RH-20, registro manual, **no implementado**) |
 | CU-25 | Gestionar permisos y reposos | A2 | RF-RH-23 |
 | CU-26 | Gestionar vacaciones y feriados | A2 | RF-RH-24…27 |
 | CU-27 | Gestionar faltas y amonestaciones | A2 | RF-RH-28…31 |
@@ -199,7 +199,7 @@ flowchart LR
 | ID | Caso de uso | Actor principal | RF |
 |---|---|---|---|
 | CU-69 | Registrar un visitante | A5 | RF-REC-01 |
-| CU-70 | Registrar entrada / salida de una visita | A5 | RF-REC-02, RF-REC-03 |
+| CU-70 | Registrar la entrada de una visita | A5 | RF-REC-02, RF-REC-03 |
 | CU-71 | Consultar las visitas del día | A5, A2 | RF-REC-04, RF-REC-05 |
 
 ### 3.8 Análisis y Reportes
@@ -209,7 +209,7 @@ flowchart LR
 | CU-72 | Consultar el panel principal | Todos | RF-REP-01 |
 | CU-73 | Consultar un reporte y exportarlo | Según rol | RF-REP-02…04 |
 | CU-74 | Consultar los indicadores de gestión | Todos | RF-REP-05 |
-| CU-75 | Atender el centro de alertas y las notificaciones | A1, A2 (campana: todos) | RF-REP-06…08 |
+| CU-75 | Atender el centro de alertas y las notificaciones | Roles con Empleados, Talleres, Pasantes o Inventario (`CentroAlertas::MODULOS`) | RF-REP-06…08 |
 
 ---
 
@@ -268,7 +268,7 @@ flowchart LR
     CU18(("CU-18 Reingresar"))
     CU19(("CU-19 Emitir constancia"))
     CU23(("CU-23 Marcar asistencia"))
-    CU24(("CU-24 Asistencia manual / ausentismo"))
+    CU24(("CU-24 Ausentismo e historial"))
     CU25(("CU-25 Permisos y reposos"))
     CU26(("CU-26 Vacaciones y feriados"))
     CU27(("CU-27 Faltas y amonestaciones"))
@@ -408,7 +408,7 @@ flowchart LR
     CU41(("CU-41 Gestionar pasante"))
     CU42(("CU-42 Sedes de formacion"))
     CU69(("CU-69 Registrar visitante"))
-    CU70(("CU-70 Entrada / salida de visita"))
+    CU70(("CU-70 Entrada de visita"))
     CU71(("CU-71 Visitas del dia"))
     DUP(("Advertir duplicado"))
 
@@ -543,9 +543,6 @@ flowchart LR
 - **5a. Hay una asistencia abierta ⇒ registra la SALIDA.**
   - **5a.1** Si la hora actual es **anterior** a la de salida de su horario más la tolerancia de
     salida anticipada, el sistema **exige un motivo obligatorio** antes de guardar.
-- **3a. Marcaje masivo:** el actor marca a varios trabajadores a la vez; el sistema aplica la misma
-  lógica a cada uno.
-- **2a. Registro manual/retroactivo:** A2 captura fecha y horas a mano.
 
 **Flujos de excepción**
 - **5.1a. El trabajador no tiene horario:** `minutos_tarde` queda nulo y no se evalúa puntualidad.
@@ -569,7 +566,8 @@ flowchart LR
    días ya disfrutados, **ajuste inicial** y **saldo acumulado**.
 3. A2 registra un período con fecha de inicio y fin.
 4. El sistema calcula los **días hábiles** del período excluyendo fines de semana y **feriados**.
-5. El sistema valida que el período **no exceda el saldo** y guarda en estado *Pendiente*.
+5. El sistema guarda el período en estado *Pendiente*. Si excede el saldo, lo guarda igual y muestra
+   un **aviso** (no bloquea).
 6. A2 cambia el estado del período (Aprobado → En Curso → Completado, o Rechazado).
 
 **Flujos alternativos**
@@ -846,7 +844,7 @@ congelados. El cálculo **no consulta internet** en ningún momento.
 
 ---
 
-### CU-70 — Registrar entrada / salida de una visita
+### CU-70 — Registrar la entrada de una visita
 
 | Campo | Contenido |
 |---|---|
@@ -856,16 +854,16 @@ congelados. El cálculo **no consulta internet** en ningún momento.
 **Flujo principal**
 1. A5 ingresa la **cédula** del visitante y pulsa buscar.
 2. El sistema **normaliza la cédula** y busca al visitante.
-3. El sistema encuentra al visitante y verifica si tiene una **visita abierta** (sin hora de salida).
-4. **No hay visita abierta ⇒ registra la ENTRADA:** A5 indica el **motivo** (lista cerrada) y, si
-   aplica, el **empleado visitado**.
-5. El sistema guarda la visita con la hora de entrada actual.
+3. El sistema encuentra al visitante y muestra sus datos.
+4. A5 indica el **motivo** (lista cerrada), el **empleado visitado** y, si aplica, observaciones.
+5. El sistema guarda la visita con la hora de entrada actual. **No se marca salida** (decisión del
+   cliente del 2026-11-10; RN-VIS03).
 
 **Flujos alternativos**
-- **3a. Hay visita abierta ⇒ registra la SALIDA:** el sistema actualiza la hora de salida.
-- **3b. El visitante no existe (CU-69):** A5 lo registra con cédula, nombre, apellido,
+- **3a. El visitante no existe (CU-69):** A5 lo registra con cédula, nombre, apellido,
   institución/procedencia, teléfono, género y correo; luego continúa en el paso 4.
-- **1a.** Un mismo visitante puede entrar y salir **varias veces el mismo día**.
+- **4a. Motivo «Otro» sin observaciones:** el sistema exige indicar a qué viene.
+- **1a.** Un mismo visitante puede registrar **varias visitas el mismo día**: cada una es un registro.
 
 **Postcondición:** visita registrada. **Las visitas son bitácora: no se eliminan**, solo se
 consultan con *Ver detalles*.

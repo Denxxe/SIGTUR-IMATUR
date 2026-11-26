@@ -254,7 +254,7 @@ flowchart LR
 | RF-RH-17 | Debe registrar la asistencia con **patrón toggle**: la primera marca del día abre la entrada, la siguiente cierra la salida | A | ✅ |
 | RF-RH-18 | Al marcar entrada debe calcular los **minutos de retraso** contra el horario asignado y marcar impuntualidad si supera la tolerancia configurada | A | ✅ |
 | RF-RH-19 | Al marcar salida **antes de la hora** (más allá de su propia tolerancia, independiente de la de puntualidad) debe exigir **motivo obligatorio** | A | ✅ |
-| RF-RH-20 | Debe permitir el **registro manual/retroactivo** de asistencia | M | ✅ |
+| RF-RH-20 | Debe permitir el **registro manual/retroactivo** de asistencia | M | ❌ No implementado — el marcaje solo toma la hora actual. Si se construye, la marca retroactiva debe quedar auditada con motivo (la asistencia es bitácora y no se borra) |
 | RF-RH-21 | Debe excluir del ausentismo a quien esté **en ruta o en formación externa** ese día | M | ✅ |
 | RF-RH-22 | Las asistencias son **bitácora: no se eliminan** | A | ✅ |
 | RF-RH-23 | Debe gestionar **permisos y reposos** con categoría (Reposo/Permiso), taxonomía de tipo, fechas, duración y flujo Pendiente → Aprobado/Rechazado/Anulado | A | ✅ |
@@ -269,7 +269,7 @@ flowchart LR
 |---|---|---|---|
 | RF-RH-28 | Debe registrar **faltas** con tipo (inasistencia injustificada / incumplimiento) y **amonestaciones**, contarlas por trabajador y mostrarlas en un roster con semáforo | A | ✅ |
 | RF-RH-29 | Debe permitir **escalar una falta a amonestación**, conservando el vínculo con la falta de origen | M | ✅ |
-| RF-RH-30 | Con **3 amonestaciones activas** debe mostrar la alerta *"causa de despido"*. **El despido NO es automático**: el egreso es una acción manual | A | ✅ |
+| RF-RH-30 | Con **N amonestaciones activas** (configurable en `/config`, por defecto 3 — mig. 093) debe mostrar la alerta *"causa de despido"*. **El despido NO es automático**: el egreso es una acción manual | A | ✅ |
 | RF-RH-31 | Anular una falta o una amonestación debe exigir **motivo** | M | ✅ |
 
 ### 4.3 Nómina (RF-NOM)
@@ -300,7 +300,7 @@ flowchart LR
 | RF-FOR-01 | Debe registrar actividades formativas en tres tipos: **Taller, Charla e Inducción**, internas o externas | A | ✅ |
 | RF-FOR-02 | Para actividades **externas** debe registrar el **tipo de ente** destinatario (Escuela, Liceo, Comunidad, Prestador de Servicio) | A | ✅ |
 | RF-FOR-03 | Debe permitir inscribir participantes **con cédula** (personas registradas) o **sin cédula** en "modo libre" (niños y niñas), con datos demográficos propios | A | ✅ |
-| RF-FOR-04 | Al inscribir un menor en actividad externa debe registrar el **docente acompañante** (nombre y cédula) | M | ✅ |
+| RF-FOR-04 | Al inscribir un menor **sin cédula** (en cualquier actividad, interna o externa) debe registrar al **representante o docente** (nombre y cédula): es lo que identifica al menor (mig. 038). La edad admitida sin cédula es configurable en `/config` (por defecto 5 a 11, mig. 093) | M | ✅ |
 | RF-FOR-05 | Debe **advertir de participantes repetidos** al inscribir y ofrecer un reporte de posibles duplicados | M | ✅ |
 | RF-FOR-06 | Debe permitir el **marcaje de asistencia individual y masivo**, y emitir la **lista de asistencia imprimible** | A | ✅ |
 | RF-FOR-07 | Debe generar automáticamente el **informe demográfico** de la actividad (mujeres, hombres, niñas, niños) con total derivado | A | ✅ |
@@ -308,10 +308,10 @@ flowchart LR
 | RF-FOR-09 | Debe gestionar la máquina de estados Programado → En Curso → Finalizado, con Cancelado desde los dos primeros. La transición **Programado → En Curso** debe ocurrir **sola** (tarea programada) cuando llegue la fecha/hora de inicio y la actividad tenga al menos un participante; las demás son manuales | A | ✅ |
 | RF-FOR-10 | Un taller **Finalizado o Cancelado** no debe poder cambiar de estado | A | ✅ |
 | RF-FOR-11 | Debe gestionar **pasantes** con máquina de estados Postulado → Aceptado → En Curso → Culminado (+ Rechazado), asignación de tutor institucional y checklist de documentos | A | ✅ |
-| RF-FOR-12 | La transición **Postulado → Aceptado** debe estar restringida al Administrador | M | ✅ |
+| RF-FOR-12 | La transición **Postulado → Aceptado** debe estar restringida al Administrador, tanto al editar como en el botón **Aprobar** (individual o en grupo) | M | ✅ |
 | RF-FOR-13 | Debe emitir la **carta de postulación**, la **carta de aceptación** (con correlativo) y el **carnet de pasante** | A | ✅ |
 | RF-FOR-14 | Debe calcular y mostrar la **duración de la pasantía** en días | B | ✅ |
-| RF-FOR-15 | Debe mantener el catálogo de **sedes de formación** con su parroquia e indicador de sede propia | M | ✅ |
+| RF-FOR-15 | Debe mantener el catálogo de **sedes de formación** con su parroquia y el tipo de espacio | M | ✅ |
 | RF-FOR-16 | Debe emitir un **oficio de formación** numerado (`FORM-NNN/AAAA`) | B | ✅ **2026-10-11 (mig. 088)** — cuerpo editable, se guarda y se reimprime |
 
 ### 4.5 Turismo — Rutas (RF-TUR)
@@ -371,7 +371,7 @@ flowchart LR
 | RF-TUR-29 | Debe fijar en cada salida la **tarifa en USD** y la **tasa de cambio**, **congelándolas**: cambiar el catálogo o la tasa no debe alterar lo ya cobrado | A | ✅ |
 | RF-TUR-30 | Debe registrar la **fecha tope de pago** (pago anticipado) y señalar las salidas vencidas con saldo | A | ✅ |
 | RF-TUR-31 | Debe llevar la **cuenta completa** de lo cobrado: varios abonos, de pagadores distintos, con estado de cuenta por salida | A | ✅ |
-| RF-TUR-32 | Debe soportar tres formas de pago: **Transferencia** (con comprobante adjunto), **Efectivo** (con **acta numerada** `ACTP-`) y **Punto de venta** | A | ✅ |
+| RF-TUR-32 | Debe soportar tres formas de pago: **Transferencia** (con número de referencia obligatorio; la captura del comprobante es opcional), **Efectivo** (con **acta numerada** `ACTP-`) y **Punto de venta** | A | ✅ |
 | RF-TUR-33 | **Anular un pago no debe borrarlo**: se marca anulado con motivo obligatorio y deja de sumar | A | ✅ |
 | RF-TUR-34 | Debe permitir **exonerar** una salida registrando motivo obligatorio, quién lo asentó y cuándo. La exoneración es **por ruta**, nunca automática por ser institución pública | A | ✅ |
 
@@ -396,8 +396,8 @@ flowchart LR
 | RF-BIE-04 | El **código `codigo_bn` debe componerse** de sus cuatro partes y el **N° de orden no debe repetirse** | A | ✅ |
 | RF-BIE-05 | Debe separar el **estatus administrativo** (En espera de codificación, Activo, En mantenimiento, Extraviado, Robado, Desincorporado) de la **condición física** (Nuevo, Bueno, Regular, Dañado) | A | ✅ |
 | RF-BIE-06 | El **responsable de un bien debe derivarse** del departamento de su ubicación; **no debe almacenarse** | A | ✅ |
-| RF-BIE-07 | Debe registrar **movimientos**: asignación de responsable, traslado, salida y retorno de mantenimiento, y baja, con origen, destino y quién autoriza | A | ✅ |
-| RF-BIE-08 | Debe impedir los movimientos sin sentido: mover un bien desincorporado, trasladarlo al mismo sitio, sacarlo dos veces a mantenimiento o retornarlo sin mantenimiento abierto. Un bien sin codificar solo admite asignación de responsable | A | ✅ |
+| RF-BIE-07 | Debe registrar **movimientos**: traslado, salida y retorno de mantenimiento, y baja (desincorporación), con origen, destino y quién autoriza. El responsable no se asigna: se deriva del departamento donde está el bien (mig. 066) | A | ✅ |
+| RF-BIE-08 | Debe impedir los movimientos sin sentido: mover un bien desincorporado, trasladarlo al mismo sitio, sacarlo dos veces a mantenimiento o retornarlo sin mantenimiento abierto. Un bien en espera de codificación no admite movimientos | A | ✅ |
 | RF-BIE-09 | Debe gestionar **mantenimiento correctivo** (falla, trabajo realizado, costo, resultado) y **preventivo** (frecuencia en meses, próxima fecha, aviso de vencimiento) | A | ✅ |
 | RF-BIE-10 | Debe permitir **conteos de inventario** por cambio de gestión o auditoría: bien por bien, comparando esperado contra hallado, con **acta imprimible** al cerrar | A | ✅ |
 | RF-BIE-11 | Debe generar **etiquetas imprimibles** con el código oficial y un **QR** que abre la hoja de vida del bien, **funcionando sin internet** y solo para bienes codificados | M | ✅ |
@@ -414,10 +414,10 @@ flowchart LR
 | ID | Requerimiento | Prio | Estado |
 |---|---|---|---|
 | RF-REC-01 | Debe registrar **visitantes externos** con cédula, nombre, apellido, institución/procedencia, teléfono, género y correo | A | ✅ |
-| RF-REC-02 | Debe registrar entrada y salida con **patrón toggle**, admitiendo varias visitas del mismo visitante en un día | A | ✅ |
+| RF-REC-02 | Debe registrar la **entrada** de cada visita (no se marca salida, decisión del cliente del 2026-11-10), admitiendo varias visitas del mismo visitante en un día | A | ✅ |
 | RF-REC-03 | Debe permitir asociar la visita al **empleado visitado** y a un **motivo** de una lista cerrada | M | ✅ |
 | RF-REC-04 | Las visitas son **bitácora: no se eliminan**, solo se consultan | A | ✅ |
-| RF-REC-05 | Debe mostrar en el panel **Visitas hoy** y **Activas ahora** (entradas sin salida registrada) | M | ✅ |
+| RF-REC-05 | Debe mostrar en el panel las **Visitas hoy** | M | ✅ |
 
 ### 4.8 Análisis, reportes e indicadores (RF-REP)
 
@@ -716,7 +716,7 @@ Explícitamente **no** forma parte del sistema (decisiones registradas con el cl
 | RN-G01 (nada se borra) | RF-SEG-11 | `is_active` + `AuditoriaController::papelera()` |
 | RN-G02 (todo se audita) | RF-SEG-09 | `Model::audit()` / `AuditLog::log()` |
 | RN-G06 (anti doble envío) | RF-SEG-12 | `Router` + `sigtur_token_*` |
-| RN-RH06 (3 amonestaciones) | RF-RH-30 | `Amonestacion::LIMITE_DESPIDO` |
+| RN-RH06 (N amonestaciones, configurable) | RF-RH-30 | `Amonestacion::limiteDespido()` |
 | RN-RH07 (vacaciones) | RF-RH-24/25 | `Vacacion::diasPorAnios()`, `diasHabiles()` |
 | RN-NOM03 (congelar parámetros) | RF-NOM-07 | `Nomina::generarPeriodo()` |
 | RN-TUR05 (edad del recorrido) | RF-TUR-04/18 | `Ruta::motivoEdadNoValida()` |
@@ -729,7 +729,7 @@ Explícitamente **no** forma parte del sistema (decisiones registradas con el cl
 
 | RF | Estado | Motivo |
 |---|---|---|
-| RF-NOM-14 | 🛠️ No implementado | Desbloqueado: N-3 respondida el 2026-10-06 |
+| RF-RH-20 | ❌ No implementado | Registro manual/retroactivo de asistencia: solo si el cliente lo pide (BACKLOG §5.2) |
 | RF-BIE-18 | ✅ Construido, apagado | Para encenderlo faltan B-73 y B-75 |
 | RF-BIE-16 | 🟡 Imprimible provisional | Falta el formato oficial (R-2) |
 | RF-TUR-28 | 🟡 Imprimible provisional | Falta el formato oficial |

@@ -56,7 +56,11 @@ class PasantesController extends Controller {
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
             header('Location: ' . URL_ROOT . '/pasantes/detalle/' . (int)$id); return;
         }
-        $id     = (int)$id;
+        $id = (int)$id;
+        // RN-PS01: aprobar (Postulado → Aceptado) es exclusivo del Administrador, también en
+        // grupo. Antes solo lo exigía editar(): cualquier rol con el módulo aprobaba desde aquí.
+        $this->volverSinPermiso = '/pasantes/detalle/' . $id;
+        $this->requireAdmin();
         $userId = $this->getUserId();
         $tipo   = $_POST['tipo'] ?? 'individual';
 
@@ -235,8 +239,7 @@ class PasantesController extends Controller {
                 $estadoActual = $pasante->estado ?? '';
                 $estadoNuevo  = $pasanteData['estado'] ?? '';
                 if ($estadoActual === 'Postulado' && $estadoNuevo === 'Aceptado') {
-                    $rolActual = (int)($_SESSION['user_rol'] ?? 0);
-                    if ($rolActual !== 1) {
+                    if (!$this->esAdmin()) {
                         throw new Exception('Solo el Administrador puede aprobar el paso de Postulado a Aceptado (RN-PS01).');
                     }
                     // Cada aceptación genera su propio correlativo. Si el admin quiere agrupar
