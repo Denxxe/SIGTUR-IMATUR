@@ -471,6 +471,15 @@ class Inventario extends Model {
                                      ?int $idConsolidado = null,
                                      string $codificadoPor = CodificacionBienes::QUIEN_ALCALDIA): bool {
         $esPropia = ($codificadoPor === CodificacionBienes::QUIEN_IMATUR);
+        // Solo se codifica un bien que espera su código: uno ya codificado no se recodifica
+        // por aquí y uno desincorporado no vuelve a «Activo» (antes solo lo impedía la vista).
+        $actual = self::find($id);
+        if (!$actual || empty($actual->is_active)) {
+            throw new Exception('El bien no existe o está en la papelera.');
+        }
+        if (($actual->estatus ?? '') !== self::EST_SIN_CODIFICAR || !empty($actual->codigo_bn)) {
+            throw new Exception('Este bien no está en espera de codificación (estatus: ' . ($actual->estatus ?? '—') . ').');
+        }
         $g   = trim((string)($partes['codigo_grupo'] ?? ''));
         $sg  = trim((string)($partes['codigo_subgrupo'] ?? ''));
         $sec = trim((string)($partes['codigo_seccion'] ?? ''));

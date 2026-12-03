@@ -4542,7 +4542,7 @@ CREATE INDEX idx_inventario_garantia ON public.inventario USING btree (garantia_
 -- Name: idx_inventario_por_retirar; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX idx_inventario_por_retirar ON public.inventario USING btree (retirado_alcaldia) WHERE (((estatus)::text = 'Dado de baja'::text) AND (retirado_alcaldia = false));
+CREATE INDEX idx_inventario_por_retirar ON public.inventario USING btree (retirado_alcaldia) WHERE (((estatus)::text = 'Desincorporado'::text) AND (retirado_alcaldia = false));
 
 
 --
@@ -7326,6 +7326,14 @@ SELECT p.id_rol, 'VisitantesEscritura'
    AND p.id_rol <> 6
 ON CONFLICT (id_rol, modulo) DO NOTHING;
 
+-- ── Migración 096 — Índice «por retirar» con el estatus vigente ──
+-- La mig. 067 creó idx_inventario_por_retirar filtrando estatus = 'Dado de baja', pero la mig. 076
+-- renombró ese estatus a 'Desincorporado': el índice quedó sin usarse. Se recrea. Idempotente.
+DROP INDEX IF EXISTS idx_inventario_por_retirar;
+CREATE INDEX IF NOT EXISTS idx_inventario_por_retirar
+    ON inventario (retirado_alcaldia)
+    WHERE estatus = 'Desincorporado' AND retirado_alcaldia = FALSE;
+
 --
--- Fin del esquema consolidado SIGTUR-IMATUR (migraciones 001-095).
+-- Fin del esquema consolidado SIGTUR-IMATUR (migraciones 001-096).
 --

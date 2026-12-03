@@ -392,6 +392,97 @@
         </div>
     </div>
 
+    <!-- Bienes: quién autoriza los movimientos (mig. 063) -->
+    <?php
+    $deptoAut = (int)($cfg['bienes_depto_autoriza']['valor'] ?? 0);
+    $cargoAut = (int)($cfg['bienes_cargo_autoriza']['valor'] ?? 0);
+    ?>
+    <?php if (isset($cfg['bienes_depto_autoriza'], $cfg['bienes_cargo_autoriza'])): ?>
+    <div class="col-md-6">
+        <div class="sig-card h-100" style="border-top:3px solid #B45309;">
+            <div class="sig-card__head u-bdb-1px-solid-border-subtle" style="background:rgba(180,83,9,.04);">
+                <div class="sig-card__title">
+                    <i class="bi bi-box-seam" style="color:#B45309;"></i> Bienes: quién autoriza los movimientos
+                </div>
+            </div>
+            <div class="sig-card__body u-p-sp-4">
+                <p class="u-fs-11px u-c-text-tertiary" style="margin:0 0 var(--sp-3);">
+                    Los traslados, mantenimientos y desincorporaciones los autoriza quien ocupe este cargo en este
+                    departamento. Si el cargo queda vacante, el sistema no deja registrar movimientos.
+                </p>
+                <div class="row g-3">
+                    <div class="col-12">
+                        <div class="sig-field u-m-0">
+                            <label class="sig-field__label" for="bienes_depto_autoriza">Departamento</label>
+                            <select id="bienes_depto_autoriza" name="bienes_depto_autoriza" class="sig-select">
+                                <?php foreach ($data['departamentos'] ?? [] as $d): ?>
+                                    <option value="<?php echo (int)$d->id; ?>" <?php echo (int)$d->id === $deptoAut ? 'selected' : ''; ?>>
+                                        <?php echo htmlspecialchars($d->nombre); ?>
+                                    </option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="col-12">
+                        <div class="sig-field u-m-0">
+                            <label class="sig-field__label" for="bienes_cargo_autoriza">Cargo</label>
+                            <select id="bienes_cargo_autoriza" name="bienes_cargo_autoriza" class="sig-select">
+                                <?php foreach ($data['cargos'] ?? [] as $c): ?>
+                                    <option value="<?php echo (int)$c->id; ?>" <?php echo (int)$c->id === $cargoAut ? 'selected' : ''; ?>>
+                                        <?php echo htmlspecialchars($c->nombre); ?>
+                                    </option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <?php endif; ?>
+
+    <!-- Correlativos por tipo de documento: dónde continúa la numeración de cada uno -->
+    <?php
+    $correlativos = [];
+    foreach ($cfg as $clave => $info) {
+        if (str_starts_with($clave, 'correlativo_oficio_')) $correlativos[$clave] = $info;
+    }
+    ksort($correlativos);
+    ?>
+    <?php if ($correlativos): ?>
+    <div class="col-md-6">
+        <div class="sig-card h-100" style="border-top:3px solid #6366F1;">
+            <div class="sig-card__head u-bdb-1px-solid-border-subtle" style="background:rgba(99,102,241,.04);">
+                <div class="sig-card__title">
+                    <i class="bi bi-123 u-c-x6366F1"></i> Correlativos por documento
+                </div>
+                <span class="u-fs-11px u-c-text-tertiary">Último N° emitido; el próximo es el siguiente</span>
+            </div>
+            <div class="sig-card__body u-p-sp-4">
+                <p class="u-fs-11px u-c-text-tertiary" style="margin:0 0 var(--sp-3);">
+                    Si la institución ya venía numerando a mano, escriba aquí el último número usado este año para que el
+                    sistema continúe desde ahí y no repita oficios.
+                </p>
+                <?php foreach ($correlativos as $clave => $info):
+                    $mod  = substr($clave, strlen('correlativo_oficio_'));
+                    $anio = (int)($cfg['ano_correlativo_' . $mod]['valor'] ?? 0) ?: (int)date('Y');
+                    $desc = trim((string)($info['descripcion'] ?? '')) ?: ucfirst($mod);
+                ?>
+                <div class="u-ai-center u-jc-space-between u-gap-sp-3" style="display:flex;padding:6px 0;border-bottom:1px solid var(--border-subtle);">
+                    <label class="u-fs-12px u-c-text-secondary" for="<?php echo $clave; ?>" style="flex:1;">
+                        <?php echo htmlspecialchars($desc); ?>
+                        <span class="u-c-text-tertiary">· año <?php echo $anio; ?></span>
+                    </label>
+                    <input id="<?php echo $clave; ?>" type="number" name="<?php echo $clave; ?>" class="sig-input" min="0"
+                           style="width:84px;text-align:center;font-weight:700;"
+                           value="<?php echo (int)($info['valor'] ?? 0); ?>">
+                </div>
+                <?php endforeach; ?>
+            </div>
+        </div>
+    </div>
+    <?php endif; ?>
+
     <!-- Rutas Turísticas (mig. 079 — T-I) -->
     <div class="col-md-6">
         <div class="sig-card h-100" style="border-top:3px solid #0D9488;">

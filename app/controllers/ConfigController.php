@@ -11,8 +11,11 @@ class ConfigController extends Controller {
             flash('global_msg', 'Error al cargar configuración: ' . $e->getMessage(), 'danger');
         }
         $data = [
-            'titulo' => 'Configuración Institucional',
-            'config' => $config,
+            'titulo'        => 'Configuración Institucional',
+            'config'        => $config,
+            // Para elegir quién autoriza los movimientos de bienes (mig. 063).
+            'departamentos' => Departamento::all(),
+            'cargos'        => Cargo::all(),
         ];
         $this->view('config/index', $data);
     }
@@ -37,6 +40,20 @@ class ConfigController extends Controller {
                 if (!ctype_digit($v) || (int)$v < $min || (int)$v > $max) {
                     throw new Exception("El valor de «{$clave}» debe ser un entero entre {$min} y {$max}.");
                 }
+            }
+            // Correlativos de documentos: enteros >= 0 (el próximo documento usa valor + 1).
+            foreach ($_POST as $clave => $v) {
+                if (is_string($clave) && str_starts_with($clave, 'correlativo_oficio')
+                    && !ctype_digit(trim((string)$v))) {
+                    throw new Exception("El correlativo «{$clave}» debe ser un número entero (0 o más).");
+                }
+            }
+            // Autorizador de movimientos de bienes: un departamento y un cargo que existan.
+            if (isset($_POST['bienes_depto_autoriza']) && !Departamento::find((int)$_POST['bienes_depto_autoriza'])) {
+                throw new Exception('Elija un departamento válido para autorizar los movimientos de bienes.');
+            }
+            if (isset($_POST['bienes_cargo_autoriza']) && !Cargo::find((int)$_POST['bienes_cargo_autoriza'])) {
+                throw new Exception('Elija un cargo válido para autorizar los movimientos de bienes.');
             }
             if (isset($_POST['talleres_edad_libre_min'], $_POST['talleres_edad_libre_max'])
                 && (int)$_POST['talleres_edad_libre_max'] < (int)$_POST['talleres_edad_libre_min']) {
