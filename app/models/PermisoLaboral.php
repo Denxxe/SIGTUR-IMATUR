@@ -76,6 +76,10 @@ class PermisoLaboral extends Model
         if ($data['fecha_fin'] < $data['fecha_inicio']) {
             throw new Exception("La fecha 'hasta' no puede ser anterior a la fecha de inicio.");
         }
+        $choque = Vacacion::choqueAusencia((int)$data['id_empleado'], $data['fecha_inicio'], $data['fecha_fin'], null, $id);
+        if ($choque) {
+            throw new Exception('Esas fechas se cruzan con ' . $choque . '.');
+        }
         $dias = (int)((strtotime($data['fecha_fin']) - strtotime($data['fecha_inicio'])) / 86400) + 1;
 
         if ($id) {

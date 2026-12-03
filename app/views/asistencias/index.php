@@ -93,6 +93,17 @@ function asisUrl(array $f, int $p): string {
                         <span class="u-c-text-tertiary">· <?php echo htmlspecialchars($e->departamento ?? ''); ?></span>
                     </div>
                 <?php endforeach; endif; ?>
+                <?php if (!empty($data['justificados'])): ?>
+                    <p class="u-c-text-secondary u-fs-13px" style="margin:var(--sp-3) 0 0;font-weight:600;">
+                        Con permiso, reposo o vacaciones (<?php echo count($data['justificados']); ?>)
+                    </p>
+                    <?php foreach ($data['justificados'] as $e): ?>
+                    <div class="u-bdb-1px-solid-border-subtle u-fs-13px" style="padding:6px 0;">
+                        <?php echo htmlspecialchars(($e->nombre ?? '') . ' ' . ($e->apellido ?? '')); ?>
+                        <span class="u-c-text-tertiary">· <?php echo htmlspecialchars($e->motivo_ausencia ?? ''); ?></span>
+                    </div>
+                    <?php endforeach; ?>
+                <?php endif; ?>
             </div>
         </div>
     </div>

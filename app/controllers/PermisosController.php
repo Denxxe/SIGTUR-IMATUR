@@ -43,6 +43,11 @@ class PermisosController extends Controller {
     }
 
     private function cambiar($id, $estado, $msg, $tipo = 'success') {
+        // Cambia el estado de un permiso: solo por POST (con token), nunca por un enlace.
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            header('Location: ' . URL_ROOT . '/permisos/index');
+            return;
+        }
         try {
             PermisoLaboral::cambiarEstado($id, $estado, $this->getUserId());
             flash('global_msg', $msg, $tipo);

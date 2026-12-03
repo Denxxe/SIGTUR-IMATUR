@@ -731,8 +731,16 @@ class EmpleadosController extends Controller {
     // ── Constancias de trabajo (R-10) ──────────────────────────────────────────
 
     public function generarConstancia($idEmpleado, $tipo = 'trabajo') {
+        // Emite un documento y consume un correlativo: solo por POST (con token).
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') { $this->backToDetalle($idEmpleado); return; }
         try {
-            if (!array_key_exists($tipo, Constancia::TIPOS)) $tipo = 'trabajo';
+            $emp = Empleado::find((int)$idEmpleado);
+            if (!$emp) throw new Exception('Empleado no encontrado.');
+            $disponibles = Constancia::tiposDisponibles(!empty($emp->fecha_egreso));
+            if (!array_key_exists($tipo, $disponibles)) {
+                throw new Exception('Ese tipo de constancia no corresponde al estatus del trabajador ('
+                    . (!empty($emp->fecha_egreso) ? 'egresado' : 'activo') . ').');
+            }
             $idConst = Constancia::crear($idEmpleado, $tipo, $this->getUserId());
             if (!$idConst) throw new Exception("No se pudo generar la constancia.");
             flash('global_msg', 'Constancia generada. Ábrala para imprimir/PDF.');

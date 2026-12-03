@@ -58,8 +58,12 @@ $flt = $data['filtros'] ?? ['estado'=>'','categoria'=>''];
                     <td><span class="sig-badge <?php echo $estadoBadge[$pl->estado] ?? 'sig-badge--neutral'; ?>"><?php echo htmlspecialchars($pl->estado); ?></span></td>
                     <td class="col-actions">
                         <?php if ($pl->estado === 'Pendiente'): ?>
-                            <a href="<?php echo URL_ROOT; ?>/permisos/aprobar/<?php echo $pl->id; ?>" class="row-action" onclick="return confirm('¿Aprobar este permiso?')"><i class="bi bi-check2"></i> Aprobar</a>
-                            <a href="<?php echo URL_ROOT; ?>/permisos/rechazar/<?php echo $pl->id; ?>" class="row-action" onclick="return confirm('¿Rechazar este permiso?')"><i class="bi bi-x"></i> Rechazar</a>
+                            <form method="POST" action="<?php echo URL_ROOT; ?>/permisos/aprobar/<?php echo $pl->id; ?>" style="display:inline;" onsubmit="return confirm('¿Aprobar este permiso?')">
+                                <button type="submit" class="row-action" style="border:0;background:none;"><i class="bi bi-check2"></i> Aprobar</button>
+                            </form>
+                            <form method="POST" action="<?php echo URL_ROOT; ?>/permisos/rechazar/<?php echo $pl->id; ?>" style="display:inline;" onsubmit="return confirm('¿Rechazar este permiso?')">
+                                <button type="submit" class="row-action" style="border:0;background:none;"><i class="bi bi-x"></i> Rechazar</button>
+                            </form>
                         <?php endif; ?>
                         <a href="<?php echo URL_ROOT; ?>/permisos/delete/<?php echo $pl->id; ?>" class="row-action row-action--del delete-btn"><i class="bi bi-trash"></i></a>
                     </td>

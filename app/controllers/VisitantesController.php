@@ -11,6 +11,15 @@ class VisitantesController extends Controller {
         $this->model('Empleado');
     }
 
+    /**
+     * ¿El rol puede REGISTRAR visitas? Tener Recepción da consulta; registrar exige además
+     * la casilla «Recepción: registrar visitas» (`VisitantesEscritura`, mig. 095). Así el
+     * rol Solo Lectura ve el historial sin poder escribir en la bitácora.
+     */
+    public static function puedeRegistrar(): bool {
+        return RolesController::roleHasModulo('VisitantesEscritura');
+    }
+
     public function index() {
         $porPagina = 12;
         $pagina    = max(1, (int)($_GET['p'] ?? 1));
@@ -68,12 +77,23 @@ class VisitantesController extends Controller {
 
     public function registrar() {
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') return;
+        if (!self::puedeRegistrar()) {
+            flash('global_msg', 'Tu rol solo puede consultar la Recepción; no registra visitas.', 'danger');
+            header('Location: ' . URL_ROOT . '/visitantes/index');
+            return;
+        }
 
         $_POST  = $this->sanitizePost();
         $userId = $this->getUserId();
 
         try {
-            $cedula   = trim($_POST['cedula']   ?? '') ?: null;
+            // Cédula opcional, pero si se escribe debe ser válida: solo dígitos, 6 a 8.
+            $cedulaRaw = trim($_POST['cedula'] ?? '');
+            $cedula    = preg_replace('/\D/', '', $cedulaRaw);
+            if ($cedulaRaw !== '' && !preg_match('/^\d{6,8}$/', $cedula)) {
+                throw new Exception('La cédula no es válida: solo números, de 6 a 8 dígitos.');
+            }
+            $cedula = $cedula !== '' ? $cedula : null;
             $nombre   = trim($_POST['nombre']   ?? '');
             $apellido = trim($_POST['apellido'] ?? '');
 
@@ -112,6 +132,9 @@ class VisitantesController extends Controller {
             $observaciones = trim($_POST['observaciones'] ?? '');
             $idEmpleado    = !empty($_POST['id_empleado']) ? (int)$_POST['id_empleado'] : null;
 
+            if ($motivo !== '' && !in_array($motivo, Visita::MOTIVOS, true)) {
+                throw new Exception('Motivo de visita no válido.');
+            }
             if ($motivo === 'Otro' && $observaciones === '') {
                 throw new Exception('Con motivo "Otro" hay que indicar en Observaciones a qué viene el visitante.');
             }

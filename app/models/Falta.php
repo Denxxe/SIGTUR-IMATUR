@@ -28,6 +28,9 @@ class Falta extends Model
         $id = !empty($data['id']) ? (int)$data['id'] : null;
         if (empty($data['id_empleado'])) throw new Exception("Empleado obligatorio.");
         $tipo = in_array($data['tipo'] ?? '', self::TIPOS, true) ? $data['tipo'] : self::TIPO_DEFAULT;
+        if (!empty($data['fecha']) && $data['fecha'] > date('Y-m-d')) {
+            throw new Exception('No se puede registrar una falta con fecha futura.');
+        }
         if ($id) {
             $previos = self::find($id);
             $db->query("UPDATE faltas SET fecha=:fecha, motivo=:motivo, tipo=:tipo, updated_at=CURRENT_TIMESTAMP, updated_by=:uid WHERE id=:id");

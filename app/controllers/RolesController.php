@@ -67,6 +67,8 @@ class RolesController extends Controller {
             'AmonestacionesController'        => ['label' => 'Amonestaciones y Faltas', 'icon' => 'bi-exclamation-triangle', 'grupo' => 'RRHH'],
             'VisitantesController'            => ['label' => 'Recepción (Visitas)',  'icon' => 'bi-door-open',         'grupo' => 'Recepción'],
             'VisitasController'               => ['label' => 'Visitas (acceso directo)', 'icon' => 'bi-door-open',   'grupo' => 'Recepción'],
+            // Capacidad, no controlador: sin ella Recepción es de solo consulta (mig. 095).
+            'VisitantesEscritura'             => ['label' => 'Recepción: registrar visitas', 'icon' => 'bi-pencil-square', 'grupo' => 'Recepción'],
             'TalleresController'              => ['label' => 'Talleres/Formación',    'icon' => 'bi-mortarboard',       'grupo' => 'Formación'],
             'UbicacionesformacionController'  => ['label' => 'Sedes de Formación',    'icon' => 'bi-geo-alt',           'grupo' => 'Formación'],
             'PasantesController'              => ['label' => 'Pasantes',              'icon' => 'bi-person-workspace',  'grupo' => 'Formación'],

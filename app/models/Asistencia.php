@@ -61,6 +61,26 @@ class Asistencia extends Model {
      * IDs de empleados que ese día están "En actividad" (ruta o formación externa),
      * por lo que su ausencia presencial no se considera falta (RN-RH15).
      */
+    /**
+     * Empleados con ausencia justificada en la fecha: permiso/reposo APROBADO o vacaciones
+     * aprobadas/en curso que la cubren. Devuelve [id_empleado => motivo legible].
+     */
+    public static function ausenciasJustificadas($fecha): array {
+        $db = new Database();
+        $db->query("SELECT id_empleado, tipo_permiso AS motivo FROM permisos_laborales
+                     WHERE is_active = TRUE AND estado = 'Aprobado'
+                       AND :f1 BETWEEN fecha_inicio AND fecha_fin
+                    UNION ALL
+                    SELECT id_empleado, 'Vacaciones' FROM vacaciones
+                     WHERE is_active = TRUE AND estado IN ('Aprobado', 'En Curso')
+                       AND :f2 BETWEEN fecha_inicio AND fecha_fin");
+        $db->bind(':f1', $fecha);
+        $db->bind(':f2', $fecha);
+        $out = [];
+        foreach ($db->resultSet() ?: [] as $r) $out[(int)$r->id_empleado] ??= $r->motivo;
+        return $out;
+    }
+
     public static function empleadosEnActividad($fecha): array {
         $db = new Database();
         $db->query("SELECT DISTINCT e.id

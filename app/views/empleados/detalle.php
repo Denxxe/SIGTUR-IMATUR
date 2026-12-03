@@ -336,12 +336,7 @@ $rec = $data['recaudos'] ?? ['items' => [], 'faltan_obligatorios' => 0];
         <?php
         // Tipos disponibles según el estatus: egreso solo para egresados;
         // bancaria/horario solo para activos.
-        $tiposDisponibles = [];
-        foreach (Constancia::TIPOS as $k => $label) {
-            if ($k === 'egreso' && !$egresado) continue;
-            if (in_array($k, ['bancaria', 'horario'], true) && $egresado) continue;
-            $tiposDisponibles[$k] = $label;
-        }
+        $tiposDisponibles = Constancia::tiposDisponibles((bool)$egresado);
         ?>
         <div class="dropdown">
             <button class="btn-sig btn-sig--primary btn-sig--sm dropdown-toggle" data-bs-toggle="dropdown" type="button">
@@ -350,10 +345,12 @@ $rec = $data['recaudos'] ?? ['items' => [], 'faltan_obligatorios' => 0];
             <ul class="dropdown-menu dropdown-menu-end">
                 <?php foreach ($tiposDisponibles as $k => $label): ?>
                     <li>
-                        <a class="dropdown-item" href="<?php echo URL_ROOT; ?>/empleados/generarConstancia/<?php echo $eid; ?>/<?php echo $k; ?>"
-                           onclick="return confirm('¿Generar <?php echo htmlspecialchars($label, ENT_QUOTES); ?>?')">
-                            <i class="bi bi-file-earmark-text"></i> <?php echo htmlspecialchars($label); ?>
-                        </a>
+                        <form method="POST" action="<?php echo URL_ROOT; ?>/empleados/generarConstancia/<?php echo $eid; ?>/<?php echo $k; ?>"
+                              onsubmit="return confirm('¿Generar <?php echo htmlspecialchars($label, ENT_QUOTES); ?>?')">
+                            <button type="submit" class="dropdown-item">
+                                <i class="bi bi-file-earmark-text"></i> <?php echo htmlspecialchars($label); ?>
+                            </button>
+                        </form>
                     </li>
                 <?php endforeach; ?>
             </ul>

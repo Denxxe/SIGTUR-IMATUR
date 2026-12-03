@@ -1,6 +1,10 @@
 <?php
 class Visita extends Model {
 
+    /** RN-VIS05: lista cerrada de motivos (vacío = «Sin especificar»). */
+    public const MOTIVOS = ['Reunión de trabajo', 'Trámite administrativo', 'Entrega de documentos',
+                            'Visita institucional', 'Pasantías', 'Otro'];
+
     public static function getRecientesToday() {
         $db = new Database();
         $db->query("

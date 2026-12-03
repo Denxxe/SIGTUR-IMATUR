@@ -25,9 +25,10 @@ $filtro = $data['filtro'] ?? '';
         <a href="<?php echo URL_ROOT; ?>/inventario/conteos" class="btn-sig btn-sig--ghost"><i class="bi bi-arrow-left"></i> Conteos</a>
         <a href="<?php echo URL_ROOT; ?>/inventario/actaConteo/<?php echo (int)$c->id; ?>" target="_blank" class="btn-sig btn-sig--ghost"><i class="bi bi-file-earmark-text"></i> Acta</a>
         <?php if ($abierto && $puedeEscribir): ?>
-            <a href="<?php echo URL_ROOT; ?>/inventario/cerrarConteo/<?php echo (int)$c->id; ?>" class="btn-sig btn-sig--primary"
-               onclick="return confirm('¿Cerrar el conteo? Después no se podrán registrar más verificaciones.');">
-               <i class="bi bi-lock"></i> Cerrar conteo</a>
+            <form method="POST" action="<?php echo URL_ROOT; ?>/inventario/cerrarConteo/<?php echo (int)$c->id; ?>" style="display:inline;"
+                  onsubmit="return confirm('¿Cerrar el conteo? Después no se podrán registrar más verificaciones.');">
+                <button type="submit" class="btn-sig btn-sig--primary"><i class="bi bi-lock"></i> Cerrar conteo</button>
+            </form>
         <?php endif; ?>
     </div>
 </div>

@@ -23,6 +23,7 @@ ksort($empPorDepto);
         <h1 class="page__title"><?php echo $data['titulo'] ?? 'Recepción'; ?></h1>
         <p class="page__subtitle">Control de entrada de visitantes — historial completo con búsqueda.</p>
     </div>
+    <?php if (VisitantesController::puedeRegistrar()): ?>
     <div class="page__actions">
         <button type="button" class="btn-sig btn-sig--primary"
                 data-bs-toggle="modal" data-bs-target="#modalMarcaje"
@@ -30,6 +31,7 @@ ksort($empPorDepto);
             <i class="bi bi-person-plus"></i> Registrar Visitante
         </button>
     </div>
+    <?php endif; ?>
 </div>
 
 <!-- Filtros (servidor) -->

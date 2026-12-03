@@ -60,6 +60,9 @@ class VacacionesController extends Controller {
             $fin = trim($_POST['fecha_fin'] ?? '');
             if ($ini === '' || $fin === '') throw new Exception('Indica las fechas de inicio y fin.');
             if ($fin < $ini) throw new Exception('La fecha de fin no puede ser anterior a la de inicio.');
+            if ($choque = Vacacion::choqueAusencia($idEmp, $ini, $fin)) {
+                throw new Exception('Ese período se cruza con ' . $choque . '.');
+            }
             $dias = Vacacion::diasHabiles($ini, $fin);
             if ($dias < 1) throw new Exception('El período no contiene días hábiles (solo fines de semana o feriados).');
             $saldo = Vacacion::saldo($emp);

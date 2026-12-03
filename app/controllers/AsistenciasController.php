@@ -33,15 +33,23 @@ class AsistenciasController extends Controller {
                 if ($a->minutos_tarde !== null && (int)$a->minutos_tarde > $tolerancia) $impuntuales++;
             }
 
-            // Ausentes = activos que ni marcaron ni están en actividad
+            // Ausentes = activos que ni marcaron, ni están en actividad, ni tienen
+            // permiso/reposo/vacaciones aprobados que cubran hoy (esos van aparte).
+            $justificadas = Asistencia::ausenciasJustificadas($hoy);
             $ausentes = [];
+            $justificados = [];
             $actividadDetalle = [];
             foreach ($empleados as $e) {
                 $eid = (int)$e->id;
                 if (in_array($eid, $idsActividad, true)) {
                     $actividadDetalle[] = $e;
                 } elseif (!in_array($eid, $idsPresentes, true)) {
-                    $ausentes[] = $e;
+                    if (isset($justificadas[$eid])) {
+                        $e->motivo_ausencia = $justificadas[$eid];
+                        $justificados[] = $e;
+                    } else {
+                        $ausentes[] = $e;
+                    }
                 }
             }
 
@@ -56,7 +64,7 @@ class AsistenciasController extends Controller {
             $asistencias = []; $empleados = []; $tolerancia = 15;
             $totalReg = 0; $totalPaginas = 1;
             $resumen = ['activos'=>0,'presentes'=>0,'impuntuales'=>0,'en_actividad'=>0,'ausentes'=>0];
-            $ausentes = []; $actividadDetalle = [];
+            $ausentes = []; $justificados = []; $actividadDetalle = [];
             flash('global_msg', 'Error al cargar datos: ' . $e->getMessage(), 'danger');
         }
 
@@ -67,6 +75,7 @@ class AsistenciasController extends Controller {
             'tolerancia'       => $tolerancia,
             'resumen'          => $resumen,
             'ausentes'         => $ausentes,
+            'justificados'     => $justificados,
             'actividadDetalle' => $actividadDetalle,
             'pagina'           => $pagina,
             'total_paginas'    => $totalPaginas,
@@ -91,7 +100,9 @@ class AsistenciasController extends Controller {
 
                 if ($asistenciaAbierta) {
                     $horaSalida  = date('H:i:s');
-                    $observacion = 'Marcaje de salida automático';
+                    // Se conserva lo anotado a la entrada (p. ej. «Impuntual (N min)»).
+                    $obsEntrada  = trim((string)($asistenciaAbierta->observacion ?? ''));
+                    $observacion = ($obsEntrada !== '' ? $obsEntrada . ' · ' : '') . 'Marcaje de salida automático';
 
                     $empleado = Empleado::find($id_empleado);
                     if (!empty($empleado->hora_salida)) {

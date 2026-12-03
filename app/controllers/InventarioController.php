@@ -974,6 +974,7 @@ class InventarioController extends Controller {
     }
 
     public function cerrarConteo($id = 0) {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') { header('Location: ' . URL_ROOT . '/inventario/verConteo/' . (int)$id); return; }
         if (!$this->requireEscritura('/inventario/conteos')) return;
         try {
             ConteoInventario::cerrar((int)$id, $this->getUserId());

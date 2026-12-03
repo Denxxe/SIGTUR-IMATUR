@@ -131,6 +131,32 @@ class Vacacion extends Model {
     }
 
     // ── Períodos ──────────────────────────────────────────────────────────────
+    /**
+     * ¿El rango choca con otro período de vacaciones (no rechazado) o con un permiso/reposo
+     * pendiente o aprobado del mismo empleado? Devuelve la descripción del choque o null.
+     * La usan Vacaciones y Permisos para no registrar dos ausencias encima.
+     */
+    public static function choqueAusencia(int $idEmpleado, string $inicio, string $fin,
+                                          ?int $excluirVacacion = null, ?int $excluirPermiso = null): ?string {
+        $db = new Database();
+        $db->query("SELECT 'vacaciones (' || estado || ')' AS que, fecha_inicio, fecha_fin FROM vacaciones
+                     WHERE id_empleado = :e1 AND is_active = TRUE AND estado <> 'Rechazado'
+                       AND fecha_inicio <= :f1 AND fecha_fin >= :i1 AND id <> :xv
+                    UNION ALL
+                    SELECT tipo_permiso || ' (' || estado || ')', fecha_inicio, fecha_fin FROM permisos_laborales
+                     WHERE id_empleado = :e2 AND is_active = TRUE AND estado IN ('Pendiente', 'Aprobado')
+                       AND fecha_inicio <= :f2 AND fecha_fin >= :i2 AND id <> :xp
+                    ORDER BY fecha_inicio LIMIT 1");
+        $db->bind(':e1', $idEmpleado); $db->bind(':e2', $idEmpleado);
+        $db->bind(':i1', $inicio);     $db->bind(':i2', $inicio);
+        $db->bind(':f1', $fin);        $db->bind(':f2', $fin);
+        $db->bind(':xv', $excluirVacacion ?? 0);
+        $db->bind(':xp', $excluirPermiso ?? 0);
+        $r = $db->single();
+        if (!$r) return null;
+        return $r->que . ' del ' . date('d/m/Y', strtotime($r->fecha_inicio)) . ' al ' . date('d/m/Y', strtotime($r->fecha_fin));
+    }
+
     public static function porEmpleado(int $idEmpleado): array {
         $db = new Database();
         $db->query("SELECT * FROM vacaciones WHERE id_empleado = :id AND is_active = TRUE

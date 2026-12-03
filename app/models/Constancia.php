@@ -15,6 +15,20 @@ class Constancia extends Model
         'egreso'     => 'Constancia de Egreso / Cesación de Funciones',
     ];
 
+    /**
+     * Tipos que se pueden emitir según el estatus (RN-RH14): la de egreso solo a quien egresó;
+     * la bancaria y la de horario solo a quien está activo.
+     */
+    public static function tiposDisponibles(bool $egresado): array {
+        $out = [];
+        foreach (self::TIPOS as $k => $label) {
+            if ($k === 'egreso' && !$egresado) continue;
+            if (in_array($k, ['bancaria', 'horario'], true) && $egresado) continue;
+            $out[$k] = $label;
+        }
+        return $out;
+    }
+
     /** Etiqueta legible de un tipo (soporta filas antiguas con texto libre). */
     public static function labelTipo($clave) {
         return self::TIPOS[$clave] ?? 'Constancia de Trabajo';
