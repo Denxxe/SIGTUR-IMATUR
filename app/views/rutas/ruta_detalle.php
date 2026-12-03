@@ -1,4 +1,6 @@
-<?php require_once '../app/views/inc/header.php';
+<?php require_once '../app/views/inc/header.php'; ?>
+<link rel="stylesheet" href="<?php echo URL_ROOT; ?>/assets/css/leaflet.min.css">
+<?php
 /**
  * Ficha de un recorrido del CATÁLOGO (mig. 078): sus puntos y el histórico de
  * salidas. La gestión de participantes, asistencia e informe **no** está aquí:
@@ -70,22 +72,51 @@ $tieneRestr = $r->edad_min !== null || $r->edad_max !== null
         <div class="sig-card h-100">
             <div class="sig-card__head">
                 <div class="sig-card__title"><i class="bi bi-pin-map"></i> Paradas del recorrido (<?php echo count($puntos); ?>)</div>
+                <button type="button" class="btn-sig btn-sig--primary btn-sig--sm" style="background:var(--teal-600);"
+                        data-bs-toggle="modal" data-bs-target="#modalPunto" onclick="nuevoPunto()">
+                    <i class="bi bi-plus-lg"></i> Agregar parada
+                </button>
             </div>
             <div class="sig-card__body u-p-sp-4">
                 <?php if (empty($puntos)): ?>
                     <p class="u-c-text-tertiary u-m-0">
-                        Este recorrido todavía no tiene paradas cargadas.
+                        Este recorrido todavía no tiene paradas cargadas. Agréguelas aquí: las usarán
+                        todas sus salidas.
                     </p>
                 <?php else: ?>
                     <ol class="u-m-0 u-pl-sp-5">
                         <?php foreach ($puntos as $p): ?>
                         <li class="u-mb-sp-3">
-                            <strong><?php echo htmlspecialchars($p->nombre); ?></strong>
-                            <?php if (!empty($p->descripcion)): ?>
-                                <div class="u-fs-12px u-c-text-secondary">
-                                    <?php echo htmlspecialchars($p->descripcion); ?>
+                            <div style="display:flex;justify-content:space-between;gap:var(--sp-3);align-items:flex-start;">
+                                <div>
+                                    <strong><?php echo htmlspecialchars($p->nombre); ?></strong>
+                                    <?php if (!empty($p->tiene_guia_externo) && $p->tiene_guia_externo !== 'f'): ?>
+                                        <span class="sig-badge sig-badge--sm sig-badge--info" title="El punto pone su propio guía (R-31)"><i class="bi bi-person-badge"></i> Guía propio</span>
+                                    <?php endif; ?>
+                                    <?php if (!empty($p->descripcion)): ?>
+                                        <div class="u-fs-12px u-c-text-secondary"><?php echo htmlspecialchars($p->descripcion); ?></div>
+                                    <?php endif; ?>
+                                    <?php if (!empty($p->ente_custodio)): ?>
+                                        <div class="u-fs-11px u-c-text-tertiary"><i class="bi bi-building"></i> Permiso: <?php echo htmlspecialchars($p->ente_custodio); ?></div>
+                                    <?php endif; ?>
                                 </div>
-                            <?php endif; ?>
+                                <div style="display:flex;gap:4px;flex-shrink:0;">
+                                    <?php if ($p->latitud !== null && $p->longitud !== null): ?>
+                                    <button type="button" class="row-action" title="Ver en el mapa"
+                                            onclick="verEnMapa(<?php echo (float)$p->latitud; ?>, <?php echo (float)$p->longitud; ?>, '<?php echo htmlspecialchars(addslashes($p->nombre ?? ''), ENT_QUOTES); ?>')">
+                                        <i class="bi bi-geo-alt"></i>
+                                    </button>
+                                    <?php endif; ?>
+                                    <button type="button" class="row-action row-action--edit" title="Editar parada"
+                                            onclick='editarPunto(<?php echo htmlspecialchars(json_encode($p), ENT_QUOTES); ?>)'>
+                                        <i class="bi bi-pencil"></i>
+                                    </button>
+                                    <a href="<?php echo URL_ROOT; ?>/rutas/deletePunto/<?php echo (int)$p->id; ?>/<?php echo (int)$r->id; ?>"
+                                       class="row-action row-action--del delete-btn" title="Quitar parada">
+                                        <i class="bi bi-trash"></i>
+                                    </a>
+                                </div>
+                            </div>
                         </li>
                         <?php endforeach; ?>
                     </ol>
@@ -136,5 +167,8 @@ $tieneRestr = $r->edad_min !== null || $r->edad_max !== null
         </div>
     </div>
 </div>
+
+<?php $puntoIdRuta = (int)$r->id; $puntoIdEjec = 0;
+      require '../app/views/rutas/_punto_modales.php'; ?>
 
 <?php require_once '../app/views/inc/footer.php'; ?>
