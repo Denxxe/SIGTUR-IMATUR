@@ -87,9 +87,13 @@ class RutaFicha extends Model {
      * 28-08-2026): 22 niños + 9 docentes + 2 de Protección Civil = 33.
      */
     public static function totales(object $cab, array $grupos): array {
-        $ninas = 0; $ninos = 0; $apoyoF = 0; $apoyoM = 0;
+        $ninas = 0; $ninos = 0; $apoyoF = 0; $apoyoM = 0; $adulF = 0; $adulM = 0;
         foreach ($grupos as $g) {
-            if ($g->tipo === self::TIPO_INSTITUCION) {
+            if ($g->tipo === self::TIPO_INSTITUCION && self::esAdulto($g)) {
+                // Grupo de adultos (mig. 097): se cuenta aparte, nunca como niños.
+                $adulF += (int)$g->femenino;
+                $adulM += (int)$g->masculino;
+            } elseif ($g->tipo === self::TIPO_INSTITUCION) {
                 $ninas += (int)$g->femenino;
                 $ninos += (int)$g->masculino;
             } else {
@@ -100,16 +104,19 @@ class RutaFicha extends Model {
         $docF = (int)($cab->docentes_f ?? 0);       $docM = (int)($cab->docentes_m ?? 0);
         $repF = (int)($cab->representantes_f ?? 0); $repM = (int)($cab->representantes_m ?? 0);
 
-        // «mujeres»/«hombres» = todos los ADULTOS de la hoja. Es lo que esperan
-        // los reportes que ya existen, y coincide con el formato: los menores
-        // van en su propio bloque.
-        $mujeres = $docF + $repF + $apoyoF;
-        $hombres = $docM + $repM + $apoyoM;
+        // «mujeres»/«hombres» = todos los ADULTOS de la hoja (grupos de adultos,
+        // acompañantes y apoyo). Es lo que esperan los reportes que ya existen:
+        // los menores van en su propio bloque.
+        $mujeres = $adulF + $docF + $repF + $apoyoF;
+        $hombres = $adulM + $docM + $repM + $apoyoM;
 
         return [
             'ninas'           => $ninas,
             'ninos'           => $ninos,
             'ninos_total'     => $ninas + $ninos,
+            'adultos_f'       => $adulF,
+            'adultos_m'       => $adulM,
+            'adultos_total'   => $adulF + $adulM,
             'docentes'        => $docF + $docM,
             'representantes'  => $repF + $repM,
             'apoyo_f'         => $apoyoF,
@@ -120,6 +127,11 @@ class RutaFicha extends Model {
             'acompanantes'    => $docF + $docM + $repF + $repM,
             'total'           => $ninas + $ninos + $mujeres + $hombres,
         ];
+    }
+
+    /** ¿El renglón es un grupo de adultos? (mig. 097; antes de ella no existía la columna). */
+    public static function esAdulto(object $g): bool {
+        return !empty($g->es_adulto) && $g->es_adulto !== 'f';
     }
 
     // ── Generación automática (R-50) ─────────────────────────────────────────
@@ -161,11 +173,12 @@ class RutaFicha extends Model {
             if ($inst !== '') {
                 $sug = self::sugerenciaDesdeParticipantes($idEjecucion);
                 $db->query("INSERT INTO ruta_ficha_grupos
-                                (id_informe, tipo, nombre, femenino, masculino, edad_min, edad_max, orden, created_by)
-                            VALUES (:f, :t, :n, :fem, :mas, :emin, :emax, 0, :u)");
+                                (id_informe, tipo, nombre, femenino, masculino, edad_min, edad_max, es_adulto, orden, created_by)
+                            VALUES (:f, :t, :n, :fem, :mas, :emin, :emax, :adu, 0, :u)");
                 $db->bind(':f',    $idFicha);
                 $db->bind(':t',    self::TIPO_INSTITUCION);
                 $db->bind(':n',    $inst);
+                $db->bind(':adu',  $sug['es_adulto'], PDO::PARAM_BOOL);
                 $db->bind(':fem',  $sug['femenino']);
                 $db->bind(':mas',  $sug['masculino']);
                 $db->bind(':emin', $sug['edad_min']);
@@ -197,6 +210,8 @@ class RutaFicha extends Model {
         $db->query("SELECT
                         COUNT(CASE WHEN COALESCE(p.genero, pr.genero_libre) = 'F' THEN 1 END) AS femenino,
                         COUNT(CASE WHEN COALESCE(p.genero, pr.genero_libre) = 'M' THEN 1 END) AS masculino,
+                        COUNT(*) AS total,
+                        COUNT(CASE WHEN pr.id_persona IS NULL THEN 1 END) AS libres,
                         MIN(EXTRACT(YEAR FROM age(COALESCE(p.fecha_nacimiento, pr.fecha_nac_libre)))) AS emin,
                         MAX(EXTRACT(YEAR FROM age(COALESCE(p.fecha_nacimiento, pr.fecha_nac_libre)))) AS emax
                       FROM participantes_ruta pr
@@ -209,6 +224,9 @@ class RutaFicha extends Model {
             'masculino' => (int)($r->masculino ?? 0),
             'edad_min'  => $r && $r->emin !== null ? (int)$r->emin : null,
             'edad_max'  => $r && $r->emax !== null ? (int)$r->emax : null,
+            // Todos inscritos como «Adulto (con cédula)» y ningún niño sin cédula:
+            // el renglón arranca marcado como grupo de adultos. Turismo lo corrige si no.
+            'es_adulto' => $r && (int)$r->total > 0 && (int)$r->libres === 0,
         ];
     }
 
@@ -243,8 +261,8 @@ class RutaFicha extends Model {
 
             foreach ($limpios as $i => $g) {
                 $db->query("INSERT INTO ruta_ficha_grupos
-                                (id_informe, tipo, nombre, femenino, masculino, edad_min, edad_max, orden, created_by)
-                            VALUES (:f, :t, :n, :fem, :mas, :emin, :emax, :o, :u)");
+                                (id_informe, tipo, nombre, femenino, masculino, edad_min, edad_max, es_adulto, orden, created_by)
+                            VALUES (:f, :t, :n, :fem, :mas, :emin, :emax, :adu, :o, :u)");
                 $db->bind(':f',    $idFicha);
                 $db->bind(':t',    $g['tipo']);
                 $db->bind(':n',    $g['nombre']);
@@ -252,6 +270,7 @@ class RutaFicha extends Model {
                 $db->bind(':mas',  $g['masculino']);
                 $db->bind(':emin', $g['edad_min']);
                 $db->bind(':emax', $g['edad_max']);
+                $db->bind(':adu',  $g['es_adulto'], PDO::PARAM_BOOL);
                 $db->bind(':o',    $i);
                 $db->bind(':u',    $userId);
                 $db->execute();
@@ -317,8 +336,11 @@ class RutaFicha extends Model {
                 throw new Exception("En «{$nombre}» la edad mínima no puede ser mayor que la máxima.");
             }
 
+            $adulto = $tipo === self::TIPO_INSTITUCION && !empty($g['es_adulto']);
+
             $out[] = ['tipo' => $tipo, 'nombre' => $nombre, 'femenino' => $fem,
-                      'masculino' => $mas, 'edad_min' => $emin, 'edad_max' => $emax];
+                      'masculino' => $mas, 'edad_min' => $emin, 'edad_max' => $emax,
+                      'es_adulto' => $adulto];
         }
         return $out;
     }

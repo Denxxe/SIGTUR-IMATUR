@@ -26,6 +26,9 @@ $apoyos        = array_values(array_filter($grupos, fn($g) => $g->tipo === RutaF
 // conservan en blanco: es parte del formato, no relleno.
 $FILAS_INST  = max(8, count($instituciones));
 $FILAS_APOYO = max(4, count($apoyos));
+// Grupos de adultos (mig. 097): van en el mismo bloque pero marcados, y la
+// cabecera deja de decir «Niños» si alguno lo es.
+$hayAdultos = (bool)array_filter($instituciones, fn($g) => RutaFicha::esAdulto($g));
 
 $edades = function ($g): string {
     $min = $g->edad_min ?? null; $max = $g->edad_max ?? null;
@@ -154,7 +157,7 @@ $edades = function ($g): string {
                 <thead>
                     <tr>
                         <th rowspan="2" style="width:42%;">Institución</th>
-                        <th colspan="2">Niños</th>
+                        <th colspan="2"><?php echo $hayAdultos ? 'Personas' : 'Niños'; ?></th>
                         <th rowspan="2" style="width:22%;">Edades</th>
                         <th rowspan="2" style="width:15%;">Total A.</th>
                     </tr>
@@ -164,13 +167,29 @@ $edades = function ($g): string {
                 <?php for ($i = 0; $i < $FILAS_INST; $i++):
                     $g = $instituciones[$i] ?? null; ?>
                     <tr>
-                        <td><?php echo $g ? $v($g->nombre) : ''; ?></td>
+                        <td><?php echo $g ? $v($g->nombre) . (RutaFicha::esAdulto($g) ? ' <em style="font-size:8pt;">(adultos)</em>' : '') : ''; ?></td>
                         <td class="n"><?php echo $g && (int)$g->femenino  ? (int)$g->femenino  : ''; ?></td>
                         <td class="n"><?php echo $g && (int)$g->masculino ? (int)$g->masculino : ''; ?></td>
                         <td class="n" style="font-size:8pt;"><?php echo $g ? $v($edades($g)) : ''; ?></td>
                         <td class="n"><?php echo $g ? ((int)$g->femenino + (int)$g->masculino) ?: '' : ''; ?></td>
                     </tr>
                 <?php endfor; ?>
+                <?php if ($hayAdultos): ?>
+                    <tr class="total-row">
+                        <td class="lbl">Niños</td>
+                        <td class="n"><?php echo (int)$tot['ninas']; ?></td>
+                        <td class="n"><?php echo (int)$tot['ninos']; ?></td>
+                        <td></td>
+                        <td class="n"><?php echo (int)$tot['ninos_total']; ?></td>
+                    </tr>
+                    <tr class="total-row">
+                        <td class="lbl">Adultos</td>
+                        <td class="n"><?php echo (int)$tot['adultos_f']; ?></td>
+                        <td class="n"><?php echo (int)$tot['adultos_m']; ?></td>
+                        <td></td>
+                        <td class="n"><?php echo (int)$tot['adultos_total']; ?></td>
+                    </tr>
+                <?php endif; ?>
                 </tbody>
             </table>
         </div>

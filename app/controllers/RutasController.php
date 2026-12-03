@@ -1135,6 +1135,7 @@ class RutasController extends Controller {
                 'masculino' => $_POST['grp_masculino'][$i] ?? 0,
                 'edad_min'  => $_POST['grp_edad_min'][$i]  ?? '',
                 'edad_max'  => $_POST['grp_edad_max'][$i]  ?? '',
+                'es_adulto' => ($_POST['grp_grupo'][$i] ?? '') === 'adultos',
             ];
         }
         return $out;
@@ -1200,16 +1201,19 @@ class RutasController extends Controller {
             fputcsv($out, ['Lugar',       $informe->lugar_exacto ?? ''], ';');
             fputcsv($out, [''], ';');
 
-            fputcsv($out, ['INSTITUCIÓN', 'NIÑOS F', 'NIÑOS M', 'EDADES', 'TOTAL'], ';');
+            fputcsv($out, ['INSTITUCIÓN', 'GRUPO', 'F', 'M', 'EDADES', 'TOTAL'], ';');
             foreach ($grupos as $g) {
                 if ($g->tipo !== RutaFicha::TIPO_INSTITUCION) continue;
                 $ed = '';
                 if ($g->edad_min !== null && $g->edad_max !== null)  $ed = "{$g->edad_min} a {$g->edad_max} años";
                 elseif ($g->edad_min !== null)                       $ed = "desde {$g->edad_min} años";
                 elseif ($g->edad_max !== null)                       $ed = "hasta {$g->edad_max} años";
-                fputcsv($out, [$g->nombre, (int)$g->femenino, (int)$g->masculino, $ed,
+                fputcsv($out, [$g->nombre, RutaFicha::esAdulto($g) ? 'Adultos' : 'Niños',
+                               (int)$g->femenino, (int)$g->masculino, $ed,
                                (int)$g->femenino + (int)$g->masculino], ';');
             }
+            fputcsv($out, ['Total niños', '', $t['ninas'], $t['ninos'], '', $t['ninos_total']], ';');
+            fputcsv($out, ['Total adultos del grupo', '', $t['adultos_f'], $t['adultos_m'], '', $t['adultos_total']], ';');
             fputcsv($out, [''], ';');
 
             fputcsv($out, ['ACOMPAÑANTES', 'F', 'M', 'TOTAL'], ';');

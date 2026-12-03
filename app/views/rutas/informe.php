@@ -139,15 +139,16 @@ $v = fn($x) => htmlspecialchars((string)$x);
 <div class="sig-card anim-slide-up" style="margin-bottom:var(--sp-5);border-top:3px solid var(--teal-500);">
     <div class="sig-card__head">
         <div class="sig-card__title"><i class="bi bi-people u-c-teal-500"></i> Grupo atendido</div>
-        <span class="u-fs-11px u-c-text-tertiary">Una línea por institución · el desglose es por sexo</span>
+        <span class="u-fs-11px u-c-text-tertiary">Una línea por institución · indique si el grupo es de niños o de adultos</span>
     </div>
     <div class="sig-table-wrap" data-no-export>
         <table class="sig-table" id="tblInstituciones">
             <thead>
                 <tr>
                     <th style="min-width:220px;">Institución</th>
-                    <th class="text-center" style="width:90px;">Niños F</th>
-                    <th class="text-center" style="width:90px;">Niños M</th>
+                    <th class="text-center" style="width:120px;">Grupo</th>
+                    <th class="text-center" style="width:90px;">F</th>
+                    <th class="text-center" style="width:90px;">M</th>
                     <th class="text-center" style="width:150px;">Edades</th>
                     <th class="text-center" style="width:80px;">Total</th>
                     <th class="col-actions" style="width:60px;"></th>
@@ -160,6 +161,17 @@ $v = fn($x) => htmlspecialchars((string)$x);
                     <td><input type="text" name="grp_nombre[]" class="sig-input" data-nombre-libre
                                value="<?php echo $v($g->nombre); ?>" placeholder="Colegio, comuna, brigada…"
                                <?php echo $cerrada ? 'readonly' : ''; ?>></td>
+                    <td><?php $adu = RutaFicha::esAdulto($g); ?>
+                        <?php if ($cerrada): ?>
+                            <input type="hidden" name="grp_grupo[]" value="<?php echo $adu ? 'adultos' : 'ninos'; ?>">
+                            <span class="sig-badge <?php echo $adu ? 'sig-badge--info' : 'sig-badge--success'; ?>"><?php echo $adu ? 'Adultos' : 'Niños'; ?></span>
+                        <?php else: ?>
+                        <select name="grp_grupo[]" class="sig-select js-grupo" aria-label="Tipo de grupo">
+                            <option value="ninos" <?php echo $adu ? '' : 'selected'; ?>>Niños</option>
+                            <option value="adultos" <?php echo $adu ? 'selected' : ''; ?>>Adultos</option>
+                        </select>
+                        <?php endif; ?>
+                    </td>
                     <td><input type="number" name="grp_femenino[]" class="sig-input text-center js-conteo" min="0" max="999"
                                value="<?php echo (int)$g->femenino; ?>" <?php echo $cerrada ? 'readonly' : ''; ?>></td>
                     <td><input type="number" name="grp_masculino[]" class="sig-input text-center js-conteo" min="0" max="999"
@@ -254,6 +266,7 @@ $v = fn($x) => htmlspecialchars((string)$x);
                             <input type="hidden" name="grp_tipo[]" value="<?php echo RutaFicha::TIPO_APOYO; ?>">
                             <input type="hidden" name="grp_edad_min[]" value="">
                             <input type="hidden" name="grp_edad_max[]" value="">
+                            <input type="hidden" name="grp_grupo[]" value="">
                             <td><input type="text" name="grp_nombre[]" class="sig-input" data-nombre-libre
                                        value="<?php echo $v($g->nombre); ?>" placeholder="Ej: Protección Civil"
                                        <?php echo $cerrada ? 'readonly' : ''; ?>></td>
@@ -293,6 +306,8 @@ $v = fn($x) => htmlspecialchars((string)$x);
                 <div class="u-fwr-wrap" style="display:flex; gap:var(--sp-5);">
                     <div><span class="u-fs-11px u-fw-700 u-c-text-tertiary u-tt-uppercase">Niños</span>
                         <div style="font-size:22px;font-weight:800;" id="kpiNinos">0</div></div>
+                    <div><span class="u-fs-11px u-fw-700 u-c-text-tertiary u-tt-uppercase">Adultos del grupo</span>
+                        <div style="font-size:22px;font-weight:800;" id="kpiAdultos">0</div></div>
                     <div><span class="u-fs-11px u-fw-700 u-c-text-tertiary u-tt-uppercase">Acompañantes</span>
                         <div style="font-size:22px;font-weight:800;" id="kpiAcomp">0</div></div>
                     <div><span class="u-fs-11px u-fw-700 u-c-text-tertiary u-tt-uppercase">Apoyo</span>
@@ -352,6 +367,8 @@ $v = fn($x) => htmlspecialchars((string)$x);
         tr.innerHTML =
             '<input type="hidden" name="grp_tipo[]" value="<?php echo RutaFicha::TIPO_INSTITUCION; ?>">' +
             '<td><input type="text" name="grp_nombre[]" class="sig-input" data-nombre-libre placeholder="Colegio, comuna, brigada…"></td>' +
+            '<td><select name="grp_grupo[]" class="sig-select js-grupo" aria-label="Tipo de grupo">' +
+              '<option value="ninos" selected>Niños</option><option value="adultos">Adultos</option></select></td>' +
             '<td><input type="number" name="grp_femenino[]" class="sig-input text-center js-conteo" min="0" max="999" value="0"></td>' +
             '<td><input type="number" name="grp_masculino[]" class="sig-input text-center js-conteo" min="0" max="999" value="0"></td>' +
             '<td><div style="display:flex;align-items:center;gap:4px;">' +
@@ -371,6 +388,7 @@ $v = fn($x) => htmlspecialchars((string)$x);
             '<input type="hidden" name="grp_tipo[]" value="<?php echo RutaFicha::TIPO_APOYO; ?>">' +
             '<input type="hidden" name="grp_edad_min[]" value="">' +
             '<input type="hidden" name="grp_edad_max[]" value="">' +
+            '<input type="hidden" name="grp_grupo[]" value="">' +
             '<td><input type="text" name="grp_nombre[]" class="sig-input" data-nombre-libre placeholder="Ej: Protección Civil"></td>' +
             '<td><input type="number" name="grp_femenino[]" class="sig-input text-center js-conteo" min="0" max="999" value="0"></td>' +
             '<td><input type="number" name="grp_masculino[]" class="sig-input text-center js-conteo" min="0" max="999" value="0"></td>' +
@@ -408,10 +426,11 @@ $v = fn($x) => htmlspecialchars((string)$x);
     // El total del pie es la suma de los tres bloques — el mismo cálculo que
     // hace el servidor en RutaFicha::totales().
     function recalcular() {
-        var ninos = 0, apoyo = 0;
+        var ninos = 0, adultos = 0, apoyo = 0;
         document.querySelectorAll('#tblInstituciones tbody tr').forEach(function (tr) {
             var t = num(tr, 'grp_femenino[]') + num(tr, 'grp_masculino[]');
-            ninos += t;
+            var g = tr.querySelector('[name="grp_grupo[]"]');
+            if (g && g.value === 'adultos') adultos += t; else ninos += t;
             var c = tr.querySelector('.js-total-fila'); if (c) c.textContent = t;
         });
         document.querySelectorAll('#tblApoyo tbody tr').forEach(function (tr) {
@@ -424,9 +443,10 @@ $v = fn($x) => htmlspecialchars((string)$x);
         document.getElementById('totDocentes').textContent = doc;
         document.getElementById('totRepres').textContent   = rep;
         document.getElementById('kpiNinos').textContent = ninos;
+        document.getElementById('kpiAdultos').textContent = adultos;
         document.getElementById('kpiAcomp').textContent = doc + rep;
         document.getElementById('kpiApoyo').textContent = apoyo;
-        document.getElementById('kpiTotal').textContent = ninos + doc + rep + apoyo;
+        document.getElementById('kpiTotal').textContent = ninos + adultos + doc + rep + apoyo;
     }
     function num(tr, name) {
         var el = tr.querySelector('[name="' + name + '"]');
@@ -439,6 +459,9 @@ $v = fn($x) => htmlspecialchars((string)$x);
 
     document.addEventListener('input', function (e) {
         if (e.target.classList && e.target.classList.contains('js-conteo')) recalcular();
+    });
+    document.addEventListener('change', function (e) {
+        if (e.target.classList && e.target.classList.contains('js-grupo')) recalcular();
     });
     recalcular();
 
