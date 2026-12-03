@@ -29,6 +29,9 @@ if (!function_exists('kpiSt')) {
     }
 }
 
+// Indicadores de volumen (visitas, formados…): con movimiento = Óptimo, en cero = Regular.
+$stVol = fn($v): string => ((int)$v) > 0 ? 'good' : 'warning';
+
 // ── KPI cards agrupadas por área/módulo ──────────────────────────────────
 $kpiSections = [];
 
@@ -39,17 +42,25 @@ if ($ve('personal')) {
     $alPend  = ($data['kpiPermisosPendientes'] ?? 0) > 0;
     $pctImp  = (int)($data['kpiImpuntualPct'] ?? 0);
     $colImp  = $pctImp >= 25 ? '#DC2626' : ($pctImp >= 10 ? '#D97706' : '#059669');
+    $stImp   = $pctImp >= 25 ? 'bad' : ($pctImp >= 10 ? 'warning' : 'good');
+    $cobAs   = $data['kpiCoberturaAsist'] ?? null;
+    $stAsist = $cobAs === null ? 'neutral' : kpiSt($cobAs, 90, 75);
+    $subAsist = $cobAs === null ? 'registros este mes'
+              : $cobAs . '% de lo esperado (' . (int)($data['kpiDiasHabilesMes'] ?? 0) . ' día(s) hábil(es))';
+    $pendP   = (int)($data['kpiPermisosPendientes'] ?? 0);
     $kpiSections[] = ['label'=>'Recursos Humanos','color'=>'#3B82F6','icon'=>'bi-people','cards'=>[
         ['label'=>'Empleados Activos',    'value'=>number_format($data['kpiEmpleados']??0),        'sub'=>'en nómina institucional',            'icon'=>'bi-people-fill',               'bg'=>'#3B82F6','href'=>URL_ROOT.'/empleados/index',
-            'status'=>kpiSt($data['kpiEmpleados']??0,1,1)],
-        ['label'=>'Asistencias '.$mesCorto,'value'=>number_format($data['kpiAsistenciaMes']??0),   'sub'=>'registros este mes',                 'icon'=>'bi-calendar-check-fill',       'bg'=>'#059669','href'=>URL_ROOT.'/asistencias/index',
-            'delta'=>$data['deltaAsistenciaMes']??null],
+            'status'=>($data['kpiEmpleados']??0)>0?'good':'bad'],
+        ['label'=>'Asistencias '.$mesCorto,'value'=>number_format($data['kpiAsistenciaMes']??0),   'sub'=>$subAsist,                            'icon'=>'bi-calendar-check-fill',       'bg'=>'#059669','href'=>URL_ROOT.'/asistencias/index',
+            'status'=>$stAsist, 'delta'=>$data['deltaAsistenciaMes']??null],
         ['label'=>'Contratos por Vencer', 'value'=>number_format($data['kpiContratosVencen']??0),  'sub'=>'próximos a vencer',                  'icon'=>'bi-person-badge-fill',         'bg'=>$alContr?'#DC2626':'#64748B','alert'=>$alContr,
             'status'=>kpiSt($data['kpiContratosVencen']??0,0,2,true)],
-        ['label'=>'Permisos/Reposos Hoy', 'value'=>number_format($data['kpiPermisosVigentes']??0), 'sub'=>($data['kpiPermisosPendientes']??0).' pendiente(s) de aprobar','icon'=>'bi-calendar2-week-fill','bg'=>$alPend?'#0EA5E9':'#0891B2','href'=>URL_ROOT.'/permisos/index','alert'=>$alPend],
+        ['label'=>'Permisos/Reposos Hoy', 'value'=>number_format($data['kpiPermisosVigentes']??0), 'sub'=>($data['kpiPermisosPendientes']??0).' pendiente(s) de aprobar','icon'=>'bi-calendar2-week-fill','bg'=>$alPend?'#0EA5E9':'#0891B2','href'=>URL_ROOT.'/permisos/index',
+            'status'=>$pendP === 0 ? 'good' : ($pendP <= 2 ? 'warning' : 'bad')],
         ['label'=>'Amonestaciones',       'value'=>number_format($data['kpiAmonDespido']??0),      'sub'=>'en causa de despido (3+)',           'icon'=>'bi-flag-fill',                 'bg'=>$alDesp?'#DC2626':'#64748B','href'=>URL_ROOT.'/amonestaciones/index','alert'=>$alDesp,
             'status'=>kpiSt($data['kpiAmonDespido']??0,0,1,true)],
-        ['label'=>'Impuntualidad '.$mesCorto,'value'=>$pctImp.'%',                                 'sub'=>($data['kpiImpuntualMes']??0).' marcaje(s) tarde','icon'=>'bi-alarm-fill',       'bg'=>$colImp,'href'=>URL_ROOT.'/reportes/asistencia'],
+        ['label'=>'Impuntualidad '.$mesCorto,'value'=>$pctImp.'%',                                 'sub'=>($data['kpiImpuntualMes']??0).' marcaje(s) tarde','icon'=>'bi-alarm-fill',       'bg'=>$colImp,'href'=>URL_ROOT.'/reportes/asistencia',
+            'status'=>$stImp],
         ['label'=>'Ausencias '.$mesCorto,    'value'=>number_format($data['kpiAusenciasMes']??0),    'sub'=>'inasistencias registradas','icon'=>'bi-person-x-fill', 'bg'=>($data['kpiAusenciasMes']??0)>0?'#DC2626':'#64748B','href'=>URL_ROOT.'/amonestaciones/index',
             'status'=>kpiSt($data['kpiAusenciasMes']??0,0,1,true)],
     ]];
@@ -59,13 +70,13 @@ if ($ve('personal')) {
 if ($ve('visitas')) {
     $recCards = [
         ['label'=>'Visitas Hoy',       'value'=>number_format($data['kpiVisitasHoy']??0),       'sub'=>'registradas en la jornada',     'icon'=>'bi-door-open-fill', 'bg'=>'#0891B2','href'=>URL_ROOT.'/visitantes/index',
-            'delta'=>$data['deltaVisitasHoy']??null],
+            'status'=>$stVol($data['kpiVisitasHoy']??0), 'delta'=>$data['deltaVisitasHoy']??null],
         ['label'=>'Visitantes Semana','value'=>number_format($data['kpiVisitasSemana']??0),'sub'=>'únicos en la semana actual','icon'=>'bi-people-fill',     'bg'=>'#7C3AED',
-            'delta'=>$data['deltaVisitasSemana']??null],
+            'status'=>$stVol($data['kpiVisitasSemana']??0), 'delta'=>$data['deltaVisitasSemana']??null],
         ['label'=>'Visitantes Mes',   'value'=>number_format($data['kpiVisitantesMes']??0), 'sub'=>'únicos en el mes actual',   'icon'=>'bi-calendar-month', 'bg'=>'#059669',
-            'status'=>($data['kpiVisitantesMes']??0)>0?'good':'neutral'],
+            'status'=>$stVol($data['kpiVisitantesMes']??0)],
         ['label'=>'Pasantes (Visitas)','value'=>number_format($data['kpiVisitantesPasantes']??0),'sub'=>'motivo «Pasantías» — mes actual','icon'=>'bi-person-video3','bg'=>'#DB2777','href'=>URL_ROOT.'/visitantes/index',
-            'status'=>($data['kpiVisitantesPasantes']??0)>0?'good':'neutral'],
+            'status'=>$stVol($data['kpiVisitantesPasantes']??0)],
     ];
     $kpiSections[] = ['label'=>'Recepción','color'=>'#0891B2','icon'=>'bi-door-open','cards'=>$recCards];
 }
@@ -79,11 +90,11 @@ if ($ve('talleres') || $ve('rutas') || $ve('pasantes')) {
         $ve('talleres') ? ['label'=>'Actividades Activas',   'value'=>number_format($data['kpiActividadesActivas']??0),'sub'=>'en curso o programadas',         'icon'=>'bi-mortarboard-fill',    'bg'=>'#7C3AED','href'=>URL_ROOT.'/talleres/index',
             'status'=>($data['kpiActividadesActivas']??0)>0?'good':'warning'] : null,
         $ve('talleres') ? ['label'=>'Formados '.$anio,       'value'=>number_format($data['kpiFormadosAnio']??0),      'sub'=>'participantes inscritos en el año','icon'=>'bi-person-check-fill',  'bg'=>'#059669',
-            'delta'=>$data['deltaFormados']??null] : null,
+            'status'=>$stVol($data['kpiFormadosAnio']??0), 'delta'=>$data['deltaFormados']??null] : null,
         $ve('rutas') ? ['label'=>'Rutas Operativas',      'value'=>number_format($data['kpiRutas']??0),             'sub'=>'en estado Activa',               'icon'=>'bi-geo-alt-fill',        'bg'=>'#D97706','href'=>URL_ROOT.'/rutas/index',
             'status'=>($data['kpiRutas']??0)>0?'good':'warning'] : null,
         $ve('pasantes') ? ['label'=>'Pasantes en Curso',     'value'=>number_format($data['kpiPasantes']??0),          'sub'=>'realizando pasantías',           'icon'=>'bi-journal-text',        'bg'=>'#0EA5E9','href'=>URL_ROOT.'/pasantes/index',
-            'status'=>($data['kpiPasantes']??0)>0?'good':'neutral'] : null,
+            'status'=>$stVol($data['kpiPasantes']??0)] : null,
         $ve('talleres') ? ['label'=>'Ocupación Actividades', 'value'=>($data['tasaOcupacion']??0).'%',                 'sub'=>($data['ocupInscritos']??0).' ins / '.($data['ocupCupos']??0).' cupos','icon'=>'bi-bar-chart-fill','bg'=>$colOcup,
             'status'=>kpiSt($data['tasaOcupacion']??0,75,50)] : null,
         $ve('talleres') ? ['label'=>'Tasa Finalización',     'value'=>($data['tasaFinaliz']??0).'%',                   'sub'=>'actividades completadas '.$anio, 'icon'=>'bi-check-circle-fill',   'bg'=>$colFin,
@@ -144,8 +155,34 @@ if ($ve('inventario')) {
 <?php endif; ?>
 
 <!-- KPI Cards agrupadas por área ────────────────────────────────────────── -->
+<style>
+/* Todas las tarjetas del panel miden lo mismo: misma altura y mismas filas
+   (título + ícono · valor · subtítulo · semáforo). El semáforo va siempre abajo. */
+.kpi-uni { flex:1; display:flex; flex-direction:column; height:150px; padding:var(--sp-4);
+           text-decoration:none; color:inherit; overflow:hidden; }
+.kpi-uni:hover { color:inherit; }
+.kpi-uni__top { display:flex; justify-content:space-between; align-items:flex-start; gap:var(--sp-3); }
+.kpi-uni__label { font-size:.67rem; font-weight:600; text-transform:uppercase; letter-spacing:.07em;
+                  color:var(--text-secondary); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+                  min-width:0; padding-top:4px; }
+.kpi-uni__icon { flex-shrink:0; width:38px; height:38px; border-radius:10px; display:flex;
+                 align-items:center; justify-content:center; }
+.kpi-uni__icon i { font-size:1.05rem; color:#fff; }
+.kpi-uni__value { font-size:1.75rem; font-weight:800; line-height:1; margin-top:2px; }
+.kpi-uni__sub { font-size:.69rem; color:var(--text-tertiary); margin-top:6px;
+                white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.kpi-uni__foot { margin-top:auto; display:flex; align-items:center; justify-content:space-between; gap:var(--sp-2); }
+.kpi-uni__st { display:inline-flex; align-items:center; gap:4px; font-size:10.5px; font-weight:700;
+               padding:2px 9px; border-radius:20px; white-space:nowrap; }
+.kpi-uni__st i { font-size:9px; }
+.kpi-uni__delta { font-size:10.5px; font-weight:700; white-space:nowrap; }
+</style>
 <?php
-$sMap = ['good'=>['#059669','bi-check-circle-fill','Óptimo'],'warning'=>['#D97706','bi-dash-circle-fill','Atención'],'bad'=>['#DC2626','bi-x-circle-fill','Alerta']];
+// Semáforo: verde = óptimo, ámbar = regular (dentro del margen), rojo = crítico.
+$sMap = ['good'    => ['#059669','bi-check-circle-fill','Óptimo',   'rgba(5,150,105,.10)'],
+         'warning' => ['#D97706','bi-dash-circle-fill', 'Regular',  'rgba(217,119,6,.12)'],
+         'bad'     => ['#DC2626','bi-x-circle-fill',    'Crítico',  'rgba(220,38,38,.10)'],
+         'neutral' => ['#64748B','bi-circle',           'Sin datos','rgba(100,116,139,.10)']];
 foreach ($kpiSections as $sec):
     if (empty($sec['cards'])) continue;
 ?>
@@ -159,37 +196,36 @@ foreach ($kpiSections as $sec):
 </div>
 <div class="row g-3 mb-5 anim-slide-up">
     <?php foreach ($sec['cards'] as $k):
-        $isAlert = !empty($k['alert']);
-        $vColor  = $isAlert ? '#DC2626' : 'var(--text-primary)';
-        $border  = $isAlert ? 'border-left:3px solid #DC2626;' : '';
+        $st      = $k['status'] ?? 'neutral';
+        [$sCol, $sIco, $sTxt, $sBg] = $sMap[$st] ?? $sMap['neutral'];
+        $vColor  = $st === 'bad' ? '#DC2626' : 'var(--text-primary)';
         $hasHref = !empty($k['href']);
+        $tag     = $hasHref ? 'a' : 'div';
     ?>
-    <div class="col-6 col-md-3">
-        <div class="sig-card<?php echo $hasHref?' sig-card--hover':''; ?>" style="<?php echo $border; ?>">
-            <?php if ($hasHref): ?><a href="<?php echo $k['href']; ?>" style="display:block;text-decoration:none;color:inherit;padding:var(--sp-4);"><?php else: ?><div class="u-p-sp-4"><?php endif; ?>
-                <div class="u-ai-flex-start u-jc-space-between u-gap-sp-3" style="display:flex;">
-                    <div class="u-minw-0 u-flex-1">
-                        <div class="u-fs-0_67rem u-fw-600 u-tt-uppercase u-ls-_07em u-c-text-secondary u-mb-4px u-ws-nowrap u-ov-hidden u-textov-ellipsis"><?php echo htmlspecialchars($k['label']); ?></div>
-                        <div style="font-size:1.75rem;font-weight:800;color:<?php echo $vColor;?>;line-height:1;margin-bottom:4px;"><?php echo $k['value']; ?></div>
-                        <div class="u-c-text-tertiary u-ws-nowrap u-ov-hidden u-textov-ellipsis" style="font-size:0.69rem;"><?php echo htmlspecialchars($k['sub']); ?></div>
-                        <?php if (!empty($k['delta'])): $d=$k['delta']; ?>
-                        <div style="font-size:10px;font-weight:700;color:<?php echo $d['color'];?>;margin-top:3px;white-space:nowrap;">
-                            <?php echo $d['arrow']; ?> <?php echo $d['pct']; ?>% <span class="u-fw-400 u-c-text-tertiary"><?php echo htmlspecialchars($d['label']); ?></span>
-                        </div>
-                        <?php elseif (!empty($k['status']) && $k['status'] !== 'neutral'):
-                            [$sCol,$sIco,$sTxt] = $sMap[$k['status']] ?? ['#64748B','bi-dash','—'];
-                        ?>
-                        <div style="font-size:10px;font-weight:700;color:<?php echo $sCol;?>;margin-top:3px;white-space:nowrap;">
-                            <i class="bi <?php echo $sIco;?>" style="font-size:9px;"></i> <?php echo $sTxt; ?>
-                        </div>
-                        <?php endif; ?>
-                    </div>
-                    <div style="flex-shrink:0;width:42px;height:42px;border-radius:10px;background:<?php echo $k['bg'];?>;display:flex;align-items:center;justify-content:center;">
-                        <i class="bi <?php echo $k['icon']; ?>" style="font-size:1.15rem;color:white;"></i>
-                    </div>
+    <div class="col-6 col-md-3 d-flex">
+        <<?php echo $tag; ?> <?php echo $hasHref ? 'href="' . $k['href'] . '"' : ''; ?>
+             class="sig-card kpi-uni<?php echo $hasHref ? ' sig-card--hover' : ''; ?>"
+             style="border-left:3px solid <?php echo $sCol; ?>;"
+             title="<?php echo htmlspecialchars($k['label'] . ': ' . $sTxt); ?>">
+            <div class="kpi-uni__top">
+                <div class="kpi-uni__label"><?php echo htmlspecialchars($k['label']); ?></div>
+                <div class="kpi-uni__icon" style="background:<?php echo $k['bg']; ?>;">
+                    <i class="bi <?php echo $k['icon']; ?>"></i>
                 </div>
-            <?php if ($hasHref): ?></a><?php else: ?></div><?php endif; ?>
-        </div>
+            </div>
+            <div class="kpi-uni__value" style="color:<?php echo $vColor; ?>;"><?php echo $k['value']; ?></div>
+            <div class="kpi-uni__sub" title="<?php echo htmlspecialchars($k['sub']); ?>"><?php echo htmlspecialchars($k['sub']); ?></div>
+            <div class="kpi-uni__foot">
+                <span class="kpi-uni__st" style="color:<?php echo $sCol; ?>;background:<?php echo $sBg; ?>;">
+                    <i class="bi <?php echo $sIco; ?>"></i> <?php echo $sTxt; ?>
+                </span>
+                <?php if (!empty($k['delta'])): $d = $k['delta']; ?>
+                <span class="kpi-uni__delta" style="color:<?php echo $d['color']; ?>;" title="<?php echo htmlspecialchars($d['label']); ?>">
+                    <?php echo $d['arrow']; ?> <?php echo $d['pct']; ?>%
+                </span>
+                <?php endif; ?>
+            </div>
+        </<?php echo $tag; ?>>
     </div>
     <?php endforeach; ?>
 </div>

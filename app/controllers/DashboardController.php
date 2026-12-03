@@ -87,7 +87,8 @@ class DashboardController extends Controller {
             // ══════════════════════════════════════════════════════════════
             $pu = $data['puede'];
             if ($pu['personal']) {
-                $db->query("SELECT COUNT(*) AS total FROM empleados WHERE is_active = TRUE");
+                // Activos = sin egreso: el egresado sigue con is_active = TRUE como histórico (RN-RH20).
+                $db->query("SELECT COUNT(*) AS total FROM empleados WHERE is_active = TRUE AND fecha_egreso IS NULL");
                 $data['kpiEmpleados'] = (int)($db->single()->total ?? 0);
 
                 $db->query("SELECT COUNT(*) AS total FROM asistencias
@@ -95,12 +96,25 @@ class DashboardController extends Controller {
                               AND date_trunc('month', fecha) = date_trunc('month', CURRENT_DATE)");
                 $data['kpiAsistenciaMes'] = (int)($db->single()->total ?? 0);
 
-                // Delta asistencias: vs mes anterior
+                // Delta asistencias: contra el MISMO tramo del mes anterior (del 1 al día de hoy).
+                // Comparar el mes en curso con el mes anterior completo daba siempre una caída
+                // falsa a principio de mes (p. ej. −89 % el día 3).
                 $db->query("SELECT COUNT(*) AS total FROM asistencias
                             WHERE is_active = TRUE
-                              AND date_trunc('month', fecha) = date_trunc('month', CURRENT_DATE - INTERVAL '1 month')");
+                              AND fecha >= date_trunc('month', CURRENT_DATE - INTERVAL '1 month')
+                              AND fecha <= (CURRENT_DATE - INTERVAL '1 month')");
                 $prevAsist = (int)($db->single()->total ?? 0);
-                $data['deltaAsistenciaMes'] = $mkDelta($data['kpiAsistenciaMes'], $prevAsist, 'vs mes anterior');
+                $data['deltaAsistenciaMes'] = $mkDelta($data['kpiAsistenciaMes'], $prevAsist, 'vs mismo tramo del mes anterior');
+
+                // Cobertura: asistencias registradas / (personal activo × días hábiles transcurridos).
+                // Es lo que dice si la asistencia del mes va bien, no el conteo bruto.
+                try {
+                    $habiles = Vacacion::diasHabiles(date('Y-m-01'), date('Y-m-d'));
+                } catch (\Throwable $e) { $habiles = 0; }
+                $esperadas = $habiles * $data['kpiEmpleados'];
+                $data['kpiCoberturaAsist'] = $esperadas > 0
+                    ? (int)round(min(100, $data['kpiAsistenciaMes'] * 100 / $esperadas)) : null;
+                $data['kpiDiasHabilesMes'] = $habiles;
 
                 // Contratos por vencer: usa el vencimiento del contrato (no la fecha de egreso real, que es R-12).
                 $db->query("SELECT COUNT(*) AS total FROM empleados
