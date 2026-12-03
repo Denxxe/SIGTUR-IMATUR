@@ -20,6 +20,11 @@ class XlsxMultiSheet
     const S_DATA         = 5;
     const S_ZEBRA        = 6;
     const S_TOTAL        = 7;
+    // Celdas numéricas (int/float): se escriben como número con formato #.##0,00 para que
+    // Excel pueda sumar y filtrar. Los textos siguen como texto (cédulas, cuentas, etc.).
+    const S_NUM          = 8;
+    const S_NUM_ZEBRA    = 9;
+    const S_NUM_TOTAL    = 10;
 
     /** Hojas ya cerradas: cada una ['nombre','xml','merges','widths','ncol']. */
     private array $sheets = [];
@@ -75,8 +80,14 @@ class XlsxMultiSheet
         $c = ''; $i = 0;
         foreach ($celdas as $v) {
             $i++;
-            $c .= '<c r="' . self::colLetter($i) . $this->rnum . '" s="' . $style . '" t="inlineStr"><is><t xml:space="preserve">'
-                . self::esc($v) . '</t></is></c>';
+            $ref = self::colLetter($i) . $this->rnum;
+            if ((is_int($v) || is_float($v)) && is_finite((float)$v)) {
+                $sn = [self::S_ZEBRA => self::S_NUM_ZEBRA, self::S_TOTAL => self::S_NUM_TOTAL][$style] ?? self::S_NUM;
+                $c .= '<c r="' . $ref . '" s="' . $sn . '"><v>' . (is_int($v) ? $v : rtrim(rtrim(sprintf('%.6F', $v), '0'), '.')) . '</v></c>';
+            } else {
+                $c .= '<c r="' . $ref . '" s="' . $style . '" t="inlineStr"><is><t xml:space="preserve">'
+                    . self::esc($v) . '</t></is></c>';
+            }
             $this->anchosActual[$i - 1] = max($this->anchosActual[$i - 1] ?? 8, strlen((string)$v));
         }
         $this->filas .= '<row r="' . $this->rnum . '">' . $c . '</row>';
@@ -269,7 +280,7 @@ class XlsxMultiSheet
             . '<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border>'
             . '<border><left style="thin"><color rgb="FFCBD5E1"/></left><right style="thin"><color rgb="FFCBD5E1"/></right><top style="thin"><color rgb="FFCBD5E1"/></top><bottom style="thin"><color rgb="FFCBD5E1"/></bottom></border></borders>'
             . '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
-            . '<cellXfs count="8">'
+            . '<cellXfs count="11">'
             . '<xf numFmtId="0" fontId="0" fillId="0" borderId="0"/>'
             . '<xf numFmtId="0" fontId="1" fillId="0" borderId="0" applyFont="1" applyAlignment="1"><alignment horizontal="center"/></xf>'
             . '<xf numFmtId="0" fontId="3" fillId="0" borderId="0" applyFont="1" applyAlignment="1"><alignment horizontal="center"/></xf>'
@@ -278,6 +289,9 @@ class XlsxMultiSheet
             . '<xf numFmtId="164" fontId="0" fillId="0" borderId="1" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>'
             . '<xf numFmtId="164" fontId="0" fillId="3" borderId="1" applyNumberFormat="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>'
             . '<xf numFmtId="0" fontId="1" fillId="3" borderId="1" applyFont="1" applyFill="1" applyBorder="1"/>'
+            . '<xf numFmtId="4" fontId="0" fillId="0" borderId="1" applyNumberFormat="1" applyBorder="1"/>'
+            . '<xf numFmtId="4" fontId="0" fillId="3" borderId="1" applyNumberFormat="1" applyFill="1" applyBorder="1"/>'
+            . '<xf numFmtId="4" fontId="1" fillId="3" borderId="1" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1"/>'
             . '</cellXfs>'
             . '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>'
             . '</styleSheet>';

@@ -239,6 +239,10 @@ class RutaEjecucion extends Model {
             throw new Exception('Esta salida ya está «' . $previo->estado . '»: no se puede modificar. Si hay que rehacerla, repórtala como no ejecutada y reprográmala.');
         }
         if (empty($d['fecha'])) throw new Exception('La fecha de la salida es obligatoria.');
+        // Igual que al crearla: no se puede mover a una fecha pasada (sí conservar la que ya tenía).
+        if ($d['fecha'] !== substr((string)$previo->fecha, 0, 10) && $d['fecha'] < date('Y-m-d')) {
+            throw new Exception('No se puede mover la salida a una fecha pasada.');
+        }
 
         $origen = in_array($d['origen'] ?? '', self::ORIGENES, true) ? $d['origen'] : $previo->origen;
         if ($origen === 'Institucional' && trim($d['institucion_nombre'] ?? '') === '') {
@@ -765,6 +769,16 @@ class RutaEjecucion extends Model {
 
     public static function desinscribir(int $idParticipante, int $userId) {
         $db = new Database();
+        // Una salida ejecutada o no ejecutada es histórico: su lista de participantes no cambia.
+        $db->query("SELECT e.estado FROM participantes_ruta pr
+                      JOIN ruta_ejecuciones e ON e.id = pr.id_ejecucion
+                     WHERE pr.id = :id");
+        $db->bind(':id', $idParticipante);
+        $row = $db->single();
+        if (!$row) throw new Exception('El participante no existe.');
+        if (in_array($row->estado, self::ESTADOS_TERMINALES, true)) {
+            throw new Exception('La salida ya está «' . $row->estado . '»: no se pueden quitar participantes del histórico.');
+        }
         $db->query("UPDATE participantes_ruta
                        SET is_active = FALSE, deleted_at = CURRENT_TIMESTAMP, deleted_by = :u
                      WHERE id = :id");

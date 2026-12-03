@@ -865,7 +865,7 @@ class RutasController extends Controller {
 
                 // Anti-duplicado en la MISMA ruta (mismo niño/a sin cédula)
                 if (RutaEjecucion::estaInscritoLibre($id_ruta, $nombre, $apellidoLibre, $fechaNacLibreRaw, $cedulaLibre)) {
-                    throw new Exception('Ya hay un participante con ese nombre y fecha de nacimiento inscrito en esta ruta.');
+                    throw new Exception('Ya hay en esta salida un participante sin cédula con el mismo nombre y fecha de nacimiento, o con el mismo ID escolar.');
                 }
 
                 RutaEjecucion::inscribirLibre($id_ruta, [
@@ -885,7 +885,7 @@ class RutasController extends Controller {
                 if (empty($cedula)) throw new Exception('Ingrese la cédula del participante.');
 
                 $cedulaN = strtoupper(preg_replace('/[\s.\-]/', '', $cedula));
-                if (!preg_match('/^[VEJGCP]?[1-9]\d{5,8}$/', $cedulaN)) {
+                if (!preg_match('/^[VEJGCP]?[1-9]\d{5,7}$/', $cedulaN)) {
                     throw new Exception('La cédula no es válida. Use solo números (6 a 8 dígitos).');
                 }
                 // Guardar/buscar siempre con solo dígitos (formato normalizado)
@@ -942,10 +942,12 @@ class RutasController extends Controller {
                 $ejecFor = RutaEjecucion::find($id_ruta);
                 $ruta    = $ejecFor ? Ruta::find((int)$ejecFor->id_ruta) : null;
 
-                // T-B: misma restricción de edad que en el flujo sin cédula, si
-                // la persona tiene fecha de nacimiento registrada.
-                if ($ruta && $fechaNac
-                    && ($errEdad = Ruta::motivoEdadNoValida($ruta, (int)Util::edad($fechaNac))) !== null) {
+                // T-B: misma restricción de edad que en el flujo sin cédula. Se usa la fecha de
+                // nacimiento ya registrada de la persona y, si no tiene, la del formulario
+                // (antes, sin fecha en el formulario, una persona existente se saltaba el rango).
+                $fechaEdad = (!empty($persona->fecha_nacimiento) ? substr((string)$persona->fecha_nacimiento, 0, 10) : null) ?: $fechaNac;
+                if ($ruta && $fechaEdad
+                    && ($errEdad = Ruta::motivoEdadNoValida($ruta, (int)Util::edad($fechaEdad))) !== null) {
                     throw new Exception($errEdad);
                 }
 

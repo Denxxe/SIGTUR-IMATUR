@@ -361,6 +361,7 @@ class NominaController extends Controller {
         $grupos  = Nomina::detallePorPeriodo((int)$id);
         $resumen = Nomina::resumen((int)$id);
         $fmt     = fn($v) => number_format((float)$v, 2, ',', '.');
+        $num     = fn($v) => round((float)$v, 2);   // celda numérica en el Excel
         $etiqueta = 'QUINCENA ' . $periodo->quincena . ' — ' . $periodo->periodo;
 
         // Encabezados comunes. La hoja de Comisión de Servicio agrega dos
@@ -405,41 +406,41 @@ class NominaController extends Controller {
                     $f->fecha_ingreso_administracion ?: $f->fecha_ingreso,
                     (int)$f->anios_administracion,
                     $f->codigo_grado ?: '—',
-                    number_format((float)$f->pct_profesionalizacion, 2, ',', '.'),
-                    number_format((float)$f->pct_antiguedad, 2, ',', '.'),
-                    $fmt($f->sueldo_base_mensual),
-                    $fmt($f->sueldo_base_quincenal),
-                    $fmt($f->prima_profesionalizacion),
-                    $fmt($f->prima_antiguedad),
-                    $fmt($f->bono_transporte),
+                    round((float)$f->pct_profesionalizacion, 2),
+                    round((float)$f->pct_antiguedad, 2),
+                    $num($f->sueldo_base_mensual),
+                    $num($f->sueldo_base_quincenal),
+                    $num($f->prima_profesionalizacion),
+                    $num($f->prima_antiguedad),
+                    $num($f->bono_transporte),
                     (int)$f->n_hijos,
-                    $fmt($f->prima_por_hijos),
-                    $fmt($f->total_asignaciones),
-                    $fmt($f->total_sueldo_normal),
-                    $fmt($f->sso_trabajador),
-                    $fmt($f->faov_trabajador),
-                    $fmt($f->lrppf_trabajador),
-                    $fmt($f->total_deducciones),
-                    $fmt($f->neto_a_cobrar),
-                    $fmt($f->sso_patronal),
-                    $fmt($f->faov_patronal),
-                    $fmt($f->rpe_patronal),
-                    $fmt($f->total_aportes),
-                    $fmt($f->sueldo_normal_diario),
-                    $fmt($f->alicuota_bono_vac),
-                    $fmt($f->alicuota_bono_fin_anio),
-                    $fmt($f->sueldo_integral_diario),
+                    $num($f->prima_por_hijos),
+                    $num($f->total_asignaciones),
+                    $num($f->total_sueldo_normal),
+                    $num($f->sso_trabajador),
+                    $num($f->faov_trabajador),
+                    $num($f->lrppf_trabajador),
+                    $num($f->total_deducciones),
+                    $num($f->neto_a_cobrar),
+                    $num($f->sso_patronal),
+                    $num($f->faov_patronal),
+                    $num($f->rpe_patronal),
+                    $num($f->total_aportes),
+                    $num($f->sueldo_normal_diario),
+                    $num($f->alicuota_bono_vac),
+                    $num($f->alicuota_bono_fin_anio),
+                    $num($f->sueldo_integral_diario),
                     (int)$f->dias_habiles_bono_vac,
-                    $fmt($f->becas),
-                    $fmt($f->bono_50),
-                    $fmt($f->bono_responsabilidad),
+                    $num($f->becas),
+                    $num($f->bono_50),
+                    $num($f->bono_responsabilidad),
                     $f->banco_nomina ?: '—',
                     $f->cuenta_nomina ?: '—',
                     $f->advertencias ?: '',
                 ];
                 if ($esComision) {
-                    $fila[] = $fmt($f->sueldo_dependencia_origen);
-                    $fila[] = $fmt($f->diferencia_comision);
+                    $fila[] = $num($f->sueldo_dependencia_origen);
+                    $fila[] = $num($f->diferencia_comision);
                 }
                 $xlsx->filaCeldas($fila, ($i % 2 ? XlsxMultiSheet::S_ZEBRA : XlsxMultiSheet::S_DATA));
             }
@@ -599,6 +600,7 @@ class NominaController extends Controller {
         $ncol = count($encabezados);
 
         $fmt = fn($v) => number_format((float)$v, 2, ',', '.');
+        $num = fn($v) => round((float)$v, 2);   // celda numérica en el Excel
 
         $xlsx = new XlsxMultiSheet();
         foreach (BonoVacacional::TIPOS as $tipo) {
@@ -624,26 +626,26 @@ class NominaController extends Controller {
                     (int)$f->dias_vacaciones,
                     $f->grado_escala ?: '—',
                     $f->codigo_grado ?: '—',
-                    number_format((float)$f->pct_profesionalizacion, 2, ',', '.'),
-                    number_format((float)$f->pct_antiguedad, 2, ',', '.'),
-                    $fmt($f->sueldo_basico),
-                    $fmt($f->sueldo_base_quincenal),
-                    $fmt($f->prima_profesional),
-                    $fmt($f->prima_antiguedad),
+                    round((float)$f->pct_profesionalizacion, 2),
+                    round((float)$f->pct_antiguedad, 2),
+                    $num($f->sueldo_basico),
+                    $num($f->sueldo_base_quincenal),
+                    $num($f->prima_profesional),
+                    $num($f->prima_antiguedad),
                     (int)$f->n_hijos,
-                    $fmt($f->monto_hijo),
-                    $fmt($f->prima_por_hijo),
-                    $fmt($f->bono_transporte),
-                    $fmt($f->prima_discapacidad),
-                    $fmt($f->caja_ahorro),
-                    $fmt($f->sueldo_integral),
-                    $fmt($f->sueldo_normal_diario),
+                    $num($f->monto_hijo),
+                    $num($f->prima_por_hijo),
+                    $num($f->bono_transporte),
+                    $num($f->prima_discapacidad),
+                    $num($f->caja_ahorro),
+                    $num($f->sueldo_integral),
+                    $num($f->sueldo_normal_diario),
                     $f->cuenta_bancaria ?: '—',
-                    $fmt($f->monto_cesta_ticket),
-                    $fmt($f->alicuotas),
-                    $tCalc !== null ? $fmt($tCalc) : '',
-                    $tConf !== null ? $fmt($tConf) : '',
-                    $dif !== null ? $fmt($dif) : '',
+                    $num($f->monto_cesta_ticket),
+                    $num($f->alicuotas),
+                    $tCalc !== null ? $num($tCalc) : '',
+                    $tConf !== null ? $num($tConf) : '',
+                    $dif !== null ? $num($dif) : '',
                     $f->advertencias ?: '',
                 ], ($i % 2 ? XlsxMultiSheet::S_ZEBRA : XlsxMultiSheet::S_DATA));
             }
@@ -663,13 +665,13 @@ class NominaController extends Controller {
         $tc = 0.0; $tf = 0.0; $cant = 0; $sc = 0;
         foreach ($resumen as $tipo => $r) {
             $xlsx->filaCeldas([
-                $tipo, $r['cantidad'], $fmt($r['total_calculado']), $fmt($r['total']),
-                $fmt($r['total'] - $r['total_calculado']), $r['sin_confirmar'],
+                $tipo, $r['cantidad'], $num($r['total_calculado']), $num($r['total']),
+                $num($r['total'] - $r['total_calculado']), $r['sin_confirmar'],
             ], XlsxMultiSheet::S_DATA);
             $tc += $r['total_calculado']; $tf += $r['total'];
             $cant += $r['cantidad'];      $sc += $r['sin_confirmar'];
         }
-        $xlsx->filaCeldas(['TOTAL', $cant, $fmt($tc), $fmt($tf), $fmt($tf - $tc), $sc], XlsxMultiSheet::S_TOTAL);
+        $xlsx->filaCeldas(['TOTAL', $cant, $num($tc), $num($tf), $num($tf - $tc), $sc], XlsxMultiSheet::S_TOTAL);
 
         $xlsx->descargar('bono_vacacional_' . $periodo->periodo);
     }

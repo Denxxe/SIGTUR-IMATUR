@@ -737,11 +737,12 @@ $llevaDivisas  = Nomina::cobraResponsabilidad($e);   // solo alto nivel, aunque 
                     </small>
                 </div>
                 <div class="sig-field">
-                    <label class="sig-field__label" for="dn_origen">Sueldo de la dependencia de origen</label>
+                    <label class="sig-field__label" for="dn_origen">Sueldo de la dependencia de origen (quincenal)</label>
                     <input type="number" step="0.01" min="0" name="sueldo_dependencia_origen" id="dn_origen" class="sig-input"
                            value="<?php echo (float)($e->sueldo_dependencia_origen ?? 0); ?>">
                     <small class="u-c-text-tertiary u-fs-12px">
-                        Solo comisión de servicio: IMATUR paga la diferencia contra este monto.
+                        Solo comisión de servicio. Monto <strong>por quincena</strong> (la mitad del mensual):
+                        IMATUR paga la diferencia entre el sueldo normal de la quincena y este monto.
                     </small>
                 </div>
             </div>

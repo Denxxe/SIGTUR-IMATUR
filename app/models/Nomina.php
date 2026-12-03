@@ -496,7 +496,7 @@ class Nomina extends Model
      */
     public static function guardarParametrosMes(string $periodo, float $cesta, float $tasa, ?string $obs, ?int $userId = null, array $origenTasa = []): bool
     {
-        if (!preg_match('/^\d{4}-\d{2}$/', $periodo)) {
+        if (!preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $periodo)) {
             throw new Exception('Formato de período inválido (use AAAA-MM, ej. 2026-08).');
         }
         if ($cesta < 0 || $tasa < 0) throw new Exception('Los montos no pueden ser negativos.');
@@ -842,7 +842,12 @@ class Nomina extends Model
     // =====================================================================
 
     /** Empleados activos con todo lo que el cálculo necesita, en una consulta. */
-    public static function empleadosParaNomina(): array
+    /**
+     * Trabajadores que entran en un período. Con $desde (primer día del período) también
+     * entran los que egresaron ese día o después: generar o recalcular un mes pasado no
+     * debe sacar a quien sí trabajó en él.
+     */
+    public static function empleadosParaNomina(?string $desde = null): array
     {
         $db = new Database();
         $db->query("SELECT e.*, p.id AS id_persona, p.cedula, p.nombre, p.apellido, p.genero,
@@ -853,8 +858,11 @@ class Nomina extends Model
                       INNER JOIN personas p ON e.id_persona = p.id
                       INNER JOIN cargos c   ON e.id_cargo = c.id
                       LEFT  JOIN departamentos d ON e.id_departamento = d.id
-                     WHERE e.is_active = TRUE AND p.is_active = TRUE AND e.fecha_egreso IS NULL
+                     WHERE e.is_active = TRUE AND p.is_active = TRUE
+                       AND (e.fecha_egreso IS NULL OR (CAST(:desde AS DATE) IS NOT NULL AND e.fecha_egreso >= CAST(:desde2 AS DATE)))
                      ORDER BY p.apellido, p.nombre");
+        $db->bind(':desde', $desde);
+        $db->bind(':desde2', $desde);
         return $db->resultSet();
     }
 
@@ -889,7 +897,7 @@ class Nomina extends Model
      */
     public static function generarPeriodo(string $periodo, int $quincena, ?int $semanas = null, ?int $userId = null): int
     {
-        if (!preg_match('/^\d{4}-\d{2}$/', $periodo)) {
+        if (!preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $periodo)) {
             throw new Exception('Formato de período inválido (use AAAA-MM, ej. 2026-08).');
         }
         if (!in_array($quincena, [1, 2], true)) {
@@ -936,7 +944,7 @@ class Nomina extends Model
             $db->bind(':u', $userId);
             $idPeriodo = (int)$db->single()->id;
 
-            foreach (self::empleadosParaNomina() as $emp) {
+            foreach (self::empleadosParaNomina($periodo . ($quincena === 1 ? '-01' : '-16')) as $emp) {
                 $c = self::calcularQuincena($emp, $fechaCorte, $cesta, $tasa, $semanas);
                 self::insertarDetalle($db, $idPeriodo, (int)$emp->id, $emp, $c);
                 $n++;
@@ -1121,7 +1129,7 @@ class Nomina extends Model
             $db->bind(':id', $idPeriodo);
             $db->execute();
 
-            foreach (self::empleadosParaNomina() as $emp) {
+            foreach (self::empleadosParaNomina($per->periodo . ((int)$per->quincena === 1 ? '-01' : '-16')) as $emp) {
                 $c = self::calcularQuincena($emp, $per->fecha_corte, $cesta, $tasa, (int)$per->semanas);
                 self::insertarDetalle($db, $idPeriodo, (int)$emp->id, $emp, $c);
                 $n++;

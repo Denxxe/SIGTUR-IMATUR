@@ -115,7 +115,7 @@ class BonoVacacional extends Model
      */
     public static function generarPeriodo(string $periodo, string $fechaCorte, ?int $userId = null): int
     {
-        if (!preg_match('/^\d{4}-\d{2}$/', $periodo)) {
+        if (!preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $periodo)) {
             throw new Exception('Formato de período inválido (use AAAA-MM, ej. 2026-08).');
         }
 
@@ -146,7 +146,7 @@ class BonoVacacional extends Model
             $db->bind(':u', $userId);
             $idPeriodo = (int)$db->single()->id;
 
-            foreach (Nomina::empleadosParaNomina() as $emp) {
+            foreach (Nomina::empleadosParaNomina($periodo . '-01') as $emp) {
                 self::insertarDetalle($db, $idPeriodo, $emp, $fechaCorte, $cesta, $tasa);
                 $n++;
             }
@@ -272,7 +272,7 @@ class BonoVacacional extends Model
             $db->bind(':id', $idPeriodo);
             $db->execute();
 
-            foreach (Nomina::empleadosParaNomina() as $emp) {
+            foreach (Nomina::empleadosParaNomina($per->periodo . '-01') as $emp) {
                 self::insertarDetalle($db, $idPeriodo, $emp, $per->fecha_corte, $cesta, $tasa);
                 $n++;
 
