@@ -122,13 +122,19 @@ class PasantesController extends Controller {
         if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             $_POST = $this->sanitizePost();
 
-            $cedula    = trim($_POST['cedula']    ?? '');
+            $cedula    = preg_replace('/\D/', '', (string)($_POST['cedula'] ?? ''));
             $nombre    = trim($_POST['nombre']    ?? '');
             $apellido  = trim($_POST['apellido']  ?? '');
             $userId    = $this->getUserId();
 
             $fechaInicio = !empty($_POST['fecha_inicio']) ? $_POST['fecha_inicio'] : null;
             $fechaFin    = !empty($_POST['fecha_fin'])    ? $_POST['fecha_fin']    : null;
+
+            if (!preg_match('/^\d{6,8}$/', $cedula)) {
+                flash('global_msg', 'La cédula debe tener entre 6 y 8 dígitos, solo números.', 'danger');
+                header('Location: ' . URL_ROOT . '/pasantes/crear');
+                return;
+            }
 
             if ($fechaInicio && $fechaFin && $fechaFin < $fechaInicio) {
                 flash('global_msg', 'La fecha de fin (' . date('d/m/Y', strtotime($fechaFin)) . ') no puede ser anterior a la fecha de inicio (' . date('d/m/Y', strtotime($fechaInicio)) . ').', 'danger');
@@ -193,7 +199,8 @@ class PasantesController extends Controller {
         if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             $_POST = $this->sanitizePost();
 
-            $idPersona = (int)($_POST['id_persona'] ?? $pasante->id_persona);
+            // La persona es siempre la del expediente: no se acepta un id_persona del formulario.
+            $idPersona = (int)$pasante->id_persona;
             $userId    = $this->getUserId();
 
             $personaData = [
@@ -224,9 +231,57 @@ class PasantesController extends Controller {
                 'nota'                   => $_POST['nota'] ?? ''
             ];
 
-            // Agrupamiento manual: si el admin editó el oficio_aceptacion, actualizarlo.
+            // Cédula: solo dígitos, 6 a 8 (misma regla que el resto del sistema).
+            $personaData['cedula'] = preg_replace('/\D/', '', $personaData['cedula']);
+            if (!preg_match('/^\d{6,8}$/', $personaData['cedula'])) {
+                flash('global_msg', 'La cédula debe tener entre 6 y 8 dígitos, solo números.', 'danger');
+                header('Location: ' . URL_ROOT . '/pasantes/editar/' . $id);
+                return;
+            }
+
+            // Nota: escala de 0 a 20.
+            $notaRaw = trim((string)($pasanteData['nota'] ?? ''));
+            if ($notaRaw !== '' && (!is_numeric($notaRaw) || (float)$notaRaw < 0 || (float)$notaRaw > 20)) {
+                flash('global_msg', 'La nota debe ser un número entre 0 y 20.', 'danger');
+                header('Location: ' . URL_ROOT . '/pasantes/editar/' . $id);
+                return;
+            }
+
+            // RN-PS01: máquina de estados. Postulado → Aceptado|Rechazado (solo Administrador);
+            // Aceptado → En Curso; En Curso → Culminado. El Administrador puede corregir
+            // estados posteriores, pero nadie sale de Postulado sin pasar por la aprobación.
+            $estadoActual = $pasante->estado ?? 'Postulado';
+            $estadoNuevo  = $pasanteData['estado'];
+            $permitidos = [
+                'Postulado' => ['Aceptado', 'Rechazado'],
+                'Aceptado'  => ['En Curso'],
+                'En Curso'  => ['Culminado'],
+                'Culminado' => [],
+                'Rechazado' => [],
+            ];
+            if (!array_key_exists($estadoNuevo, $permitidos)) {
+                flash('global_msg', 'Estado no válido.', 'danger');
+                header('Location: ' . URL_ROOT . '/pasantes/editar/' . $id);
+                return;
+            }
+            if ($estadoNuevo !== $estadoActual) {
+                $okTransicion = in_array($estadoNuevo, $permitidos[$estadoActual] ?? [], true)
+                    || ($this->esAdmin() && $estadoActual !== 'Postulado' && $estadoNuevo !== 'Postulado');
+                if (!$okTransicion) {
+                    flash('global_msg', "No se puede pasar de «{$estadoActual}» a «{$estadoNuevo}» (RN-PS01).", 'danger');
+                    header('Location: ' . URL_ROOT . '/pasantes/editar/' . $id);
+                    return;
+                }
+                if ($estadoActual === 'Postulado' && !$this->esAdmin()) {
+                    flash('global_msg', 'Solo el Administrador puede aprobar o rechazar una postulación (RN-PS01).', 'danger');
+                    header('Location: ' . URL_ROOT . '/pasantes/editar/' . $id);
+                    return;
+                }
+            }
+
+            // Agrupamiento manual del oficio: solo el Administrador lo edita.
             $oficioEditado = trim($_POST['oficio_aceptacion'] ?? '');
-            if ($oficioEditado !== '') {
+            if ($oficioEditado !== '' && $this->esAdmin() && $oficioEditado !== (string)$pasante->oficio_aceptacion) {
                 $db2 = new Database();
                 $db2->query("UPDATE pasantes SET oficio_aceptacion = :o WHERE id = :id");
                 $db2->bind(':o', $oficioEditado);
@@ -235,13 +290,8 @@ class PasantesController extends Controller {
             }
 
             try {
-                // RN-PS01: Solo el Administrador puede aprobar (Postulado → Aceptado)
-                $estadoActual = $pasante->estado ?? '';
-                $estadoNuevo  = $pasanteData['estado'] ?? '';
+                // Aprobación (ya validada arriba): generar el oficio si no lo tiene.
                 if ($estadoActual === 'Postulado' && $estadoNuevo === 'Aceptado') {
-                    if (!$this->esAdmin()) {
-                        throw new Exception('Solo el Administrador puede aprobar el paso de Postulado a Aceptado (RN-PS01).');
-                    }
                     // Cada aceptación genera su propio correlativo. Si el admin quiere agrupar
                     // varios pasantes en una misma carta, puede editar oficio_aceptacion manualmente
                     // para asignarles el mismo número (campo editable en el formulario de edición).

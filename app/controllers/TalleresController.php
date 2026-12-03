@@ -241,6 +241,10 @@ class TalleresController extends Controller {
                 throw new Exception('Error al guardar la actividad.');
             }
 
+        } catch (PDOException $e) {
+            // Un error de BD no se le muestra al usuario (podría exponer SQL): se registra.
+            error_log('TalleresController::store ' . $e->getMessage());
+            flash('global_msg', 'No se pudo guardar la actividad por un error interno. Intente de nuevo o avise al administrador.', 'danger');
         } catch (Exception $e) {
             flash('global_msg', $e->getMessage(), 'danger');
         }
@@ -398,10 +402,10 @@ class TalleresController extends Controller {
                     throw new Exception('La cédula es obligatoria para participantes adultos. Para menores sin cédula, use la opción «Niño/a sin cédula».');
                 }
 
-                // Validar formato de cédula venezolana (V/E/J/G/C/P + 6-9 dígitos)
+                // Validar formato de cédula venezolana (V/E/J/G/C/P opcional + 6 a 8 dígitos)
                 if ($cedula !== null) {
                     $cedulaN = strtoupper(preg_replace('/[\s\.\-]/', '', $cedula));
-                    if (!preg_match('/^[VEJGCP]?[1-9]\d{5,8}$/', $cedulaN)) {
+                    if (!preg_match('/^[VEJGCP]?[1-9]\d{5,7}$/', $cedulaN)) {
                         throw new Exception('La cédula no es válida. Use solo números (6 a 8 dígitos).');
                     }
                     // Guardar/buscar siempre con solo dígitos (formato normalizado)
@@ -851,10 +855,9 @@ class TalleresController extends Controller {
 
             Taller::cambiarEstado((int)$id, $nuevoEstado, $motivo, $userId);
 
-            // RN-F12: al finalizar, todos los participantes activos quedan marcados como asistentes
-            if ($nuevoEstado === 'Finalizado') {
-                Taller::marcarAsistenciaMasiva((int)$id, $userId);
-            }
+            // La asistencia es la que se tomó (uno a uno o con «Marcar todos asistieron»):
+            // finalizar ya no marca a todos, porque convertía en asistentes a quienes faltaron
+            // y les habilitaba las rutas que exigen formación previa (RN-F12).
 
             flash('global_msg', 'Estado actualizado a "' . $nuevoEstado . '" correctamente.');
 
