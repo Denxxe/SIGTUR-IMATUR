@@ -101,13 +101,49 @@ class Vacacion extends Model {
         return (int)($db->single()->t ?? 0);
     }
 
+    /** Guarda los días disfrutados antes del sistema y marca el saldo como verificable (mig. 098). */
+    public static function guardarAjusteInicial($empleado, int $dias, $userId = null): void {
+        $db = new Database();
+        $db->query("UPDATE empleados SET vacaciones_ajuste_dias = :d, vacaciones_ajuste_cargado = TRUE,
+                           updated_at = CURRENT_TIMESTAMP, updated_by = :u WHERE id = :id");
+        $db->bind(':d', $dias);
+        $db->bind(':u', $userId);
+        $db->bind(':id', (int)$empleado->id);
+        $db->execute();
+        self::auditStatic('empleados', 'UPDATE', (int)$empleado->id,
+            ['vacaciones_ajuste_dias' => (int)($empleado->vacaciones_ajuste_dias ?? 0)],
+            ['vacaciones_ajuste_dias' => $dias, 'vacaciones_ajuste_cargado' => true], $userId);
+    }
+
+    /** Días disfrutados/comprometidos de TODO el personal en una consulta: [id_empleado => días]. */
+    public static function disfrutadoPorEmpleado(): array {
+        $db = new Database();
+        $in = "'" . implode("','", self::ESTADOS_CONSUMEN) . "'";
+        $db->query("SELECT id_empleado, COALESCE(SUM(dias_tomados),0) AS t FROM vacaciones
+                    WHERE is_active = TRUE AND estado IN ($in) GROUP BY id_empleado");
+        $out = [];
+        foreach ($db->resultSet() as $r) $out[(int)$r->id_empleado] = (int)$r->t;
+        return $out;
+    }
+
+    /**
+     * ¿El saldo es confiable? Solo si Talento Humano ya cargó los días disfrutados
+     * antes del sistema (mig. 098), o si el trabajador no tiene ni un año de
+     * servicio (no ha generado derecho que pudiera haber disfrutado).
+     */
+    public static function saldoVerificado($empleado): bool {
+        if (!empty($empleado->vacaciones_ajuste_cargado) && $empleado->vacaciones_ajuste_cargado !== 'f') return true;
+        return self::aniosServicio($empleado) < 1;
+    }
+
     /**
      * Saldo disponible = derecho acumulado − ajuste inicial (días disfrutados antes
      * del sistema) − días ya disfrutados/comprometidos en períodos registrados.
      */
-    public static function saldo($empleado): int {
+    public static function saldo($empleado, ?int $disfrutado = null): int {
         $ajuste = (int)($empleado->vacaciones_ajuste_dias ?? 0);
-        return self::derechoAcumulado($empleado) - $ajuste - self::totalDisfrutado((int)$empleado->id);
+        $disfrutado = $disfrutado ?? self::totalDisfrutado((int)$empleado->id);
+        return self::derechoAcumulado($empleado) - $ajuste - $disfrutado;
     }
 
     // ── Conteo de días hábiles (sin fines de semana ni feriados) ──────────────

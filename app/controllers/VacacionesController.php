@@ -10,19 +10,27 @@ class VacacionesController extends Controller {
     /** Resumen de saldos de todo el personal activo. */
     public function index() {
         $filas = [];
+        $sinVerificar = 0;
+        // Una sola consulta para lo disfrutado de todos (antes era una por empleado).
+        $disfrutados = Vacacion::disfrutadoPorEmpleado();
         foreach (Empleado::all() as $e) {
+            $disf = $disfrutados[(int)$e->id] ?? 0;
+            $ok   = Vacacion::saldoVerificado($e);
+            if (!$ok) $sinVerificar++;
             $filas[] = [
                 'emp'         => $e,
                 'anios'       => Vacacion::aniosServicio($e),
                 'derechoAnio' => Vacacion::derechoAnioActual($e),
                 'acumulado'   => Vacacion::derechoAcumulado($e),
-                'disfrutado'  => Vacacion::totalDisfrutado((int)$e->id),
-                'saldo'       => Vacacion::saldo($e),
+                'disfrutado'  => $disf,
+                'saldo'       => Vacacion::saldo($e, $disf),
+                'verificado'  => $ok,
             ];
         }
         $this->view('vacaciones/index', [
             'titulo'        => 'Vacaciones',
             'filas'         => $filas,
+            'sinVerificar'  => $sinVerificar,
             'totalFeriados' => count(Feriado::all()),
         ]);
     }
@@ -44,6 +52,7 @@ class VacacionesController extends Controller {
             'ajuste'      => (int)($e->vacaciones_ajuste_dias ?? 0),
             'disfrutado'  => Vacacion::totalDisfrutado((int)$e->id),
             'saldo'       => Vacacion::saldo($e),
+            'verificado'  => Vacacion::saldoVerificado($e),
             'periodos'    => Vacacion::porEmpleado((int)$e->id),
         ]);
     }
@@ -56,6 +65,9 @@ class VacacionesController extends Controller {
         try {
             $emp = Empleado::find($idEmp);
             if (!$emp) throw new Exception('Empleado no válido.');
+            if (!Vacacion::saldoVerificado($emp)) {
+                throw new Exception('Antes de registrar vacaciones, cargue los días que este trabajador ya disfrutó antes del sistema (ajuste de saldo inicial; ponga 0 si no disfrutó ninguno). Sin eso su saldo no es real.');
+            }
             $ini = trim($_POST['fecha_inicio'] ?? '');
             $fin = trim($_POST['fecha_fin'] ?? '');
             if ($ini === '' || $fin === '') throw new Exception('Indica las fechas de inicio y fin.');
@@ -104,15 +116,20 @@ class VacacionesController extends Controller {
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') { header('Location: ' . URL_ROOT . '/vacaciones/index'); return; }
         $_POST = $this->sanitizePost();
         $idEmp = (int)($_POST['id_empleado'] ?? 0);
-        $dias  = max(0, (int)($_POST['ajuste'] ?? 0));
+        $crudo = trim((string)($_POST['ajuste'] ?? ''));
         try {
-            $db = new Database();
-            $db->query("UPDATE empleados SET vacaciones_ajuste_dias = :d, updated_at = CURRENT_TIMESTAMP, updated_by = :u WHERE id = :id");
-            $db->bind(':d', $dias);
-            $db->bind(':u', $this->getUserId());
-            $db->bind(':id', $idEmp);
-            $db->execute();
-            flash('global_msg', 'Ajuste de saldo inicial guardado.');
+            $emp = Empleado::find($idEmp);
+            if (!$emp) throw new Exception('Empleado no válido.');
+            if (!ctype_digit($crudo)) {
+                throw new Exception('Indique los días ya disfrutados como un número entero (0 si no disfrutó ninguno).');
+            }
+            $dias = (int)$crudo;
+            $acum = Vacacion::derechoAcumulado($emp);
+            if ($dias > $acum) {
+                throw new Exception("No puede haber disfrutado {$dias} días: con su antigüedad solo ha generado {$acum}.");
+            }
+            Vacacion::guardarAjusteInicial($emp, $dias, $this->getUserId());
+            flash('global_msg', 'Días disfrutados antes del sistema guardados: el saldo ya es verificable.');
         } catch (Exception $e) {
             flash('global_msg', $e->getMessage(), 'danger');
         }

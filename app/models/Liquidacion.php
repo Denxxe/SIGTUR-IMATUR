@@ -867,6 +867,9 @@ class Liquidacion extends Model
                    - (int)($emp->vacaciones_ajuste_dias ?? 0)
                    - Vacacion::totalDisfrutado((int)$emp->id);
         $pendiente = max(0, $pendiente);
+        if (!Vacacion::saldoVerificado($emp)) {
+            $adv[] = 'Los días de vacaciones disfrutados antes del sistema no se han cargado (Vacaciones → ajuste de saldo inicial): las vacaciones vencidas de esta liquidación no son confiables hasta cargarlos.';
+        }
         if ($pendiente > 0) {
             $adv[] = 'Incluye ' . $pendiente . ' día(s) de vacaciones vencidas no disfrutadas según el módulo Vacaciones: verifíquelos (si se disfrutaron antes del sistema, cárguelos como ajuste inicial).';
         }

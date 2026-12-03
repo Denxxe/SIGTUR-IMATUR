@@ -251,6 +251,10 @@ y **no es falta**: `Asistencia::empleadosEnActividad()` lo detecta y lo excluye 
   un año queda sin ellos, el conteo falla en silencio; la pantalla avisa cuando faltan.
 - **No se pierden** (D-RH06): lo no disfrutado se acumula al período siguiente y se toma en cualquier
   momento. **Ajuste inicial** para arrancar con el saldo histórico real.
+- **El saldo no se muestra sin el ajuste inicial** (mig. 098, decisión del cliente 2026-12-03): a quien
+  tiene al menos un año de servicio y no tiene cargados sus días disfrutados antes del sistema, el saldo
+  sale **«Sin verificar»** y no se le registran vacaciones hasta cargarlo (0 si no disfrutó ninguno). El
+  ajuste va de 0 al derecho acumulado y queda en la bitácora. Así el contador nunca da un saldo inflado.
 - Comisión de servicio: las vacaciones se coordinan con el ente de origen (coordinación operativa, fuera
   del sistema).
 - El **monto** (bono vacacional) es de Nómina: ver `REGLAS_NEGOCIO_Nomina.md`.

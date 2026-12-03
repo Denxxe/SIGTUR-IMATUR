@@ -19,6 +19,17 @@ $baseServ = Vacacion::fechaBaseServicio($e);
     </div>
 </div>
 
+<?php if (empty($data['verificado'])): ?>
+<div class="sig-alert sig-alert--warning anim-slide-up u-mb-sp-4">
+    <i class="bi bi-exclamation-triangle"></i>
+    <div>
+        <strong>Saldo sin verificar.</strong> Este trabajador tiene <?php echo (int)$data['anios']; ?> año(s) de servicio
+        y todavía no se cargaron los días que disfrutó antes del sistema. Cárguelos en «Ajuste de saldo inicial»
+        (0 si no disfrutó ninguno); hasta entonces no se le pueden registrar vacaciones.
+    </div>
+</div>
+<?php endif; ?>
+
 <!-- Resumen de saldo -->
 <div class="anim-slide-up u-gap-sp-3 u-mb-sp-4" style="display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr));">
     <?php
@@ -41,7 +52,11 @@ $baseServ = Vacacion::fechaBaseServicio($e);
     <div class="sig-card" style="border-top:3px solid <?php echo $sc; ?>; background:<?php echo $sc; ?>0f;">
         <div class="sig-card__body u-p-sp-3">
             <div class="u-fs-11px u-tt-uppercase u-c-text-tertiary" style="letter-spacing:.5px;"><i class="bi bi-wallet2"></i> Saldo disponible</div>
+            <?php if (empty($data['verificado'])): ?>
+            <div style="font-size:18px;font-weight:800;color:#dc2626;margin-top:4px">Sin verificar</div>
+            <?php else: ?>
             <div style="font-size:24px;font-weight:800;color:<?php echo $sc; ?>;margin-top:4px"><?php echo $s; ?> días</div>
+            <?php endif; ?>
         </div>
     </div>
 </div>
@@ -76,8 +91,11 @@ $baseServ = Vacacion::fechaBaseServicio($e);
                 <form action="<?php echo URL_ROOT; ?>/vacaciones/guardarAjuste" method="POST">
                     <input type="hidden" name="id_empleado" value="<?php echo (int)$e->id; ?>">
                     <div class="sig-field"><label class="sig-field__label" for="ajuste">Días ya disfrutados antes del sistema</label>
-                        <input id="ajuste" type="number" name="ajuste" class="sig-input" min="0" value="<?php echo (int)$data['ajuste']; ?>"></div>
-                    <small class="u-c-text-tertiary" style="display:block; margin:6px 0;">Se resta del saldo. Cárgalo una sola vez al poner el módulo en marcha.</small>
+                        <input id="ajuste" type="number" name="ajuste" class="sig-input" min="0" max="<?php echo (int)$data['acumulado']; ?>" required
+                               value="<?php echo empty($data['verificado']) && (int)$data['ajuste'] === 0 ? '' : (int)$data['ajuste']; ?>"
+                               placeholder="0 si no disfrutó ninguno"></div>
+                    <small class="u-c-text-tertiary" style="display:block; margin:6px 0;">Se resta del saldo. Cárgalo una sola vez al poner el módulo en marcha
+                        (como máximo los <?php echo (int)$data['acumulado']; ?> días que ha generado).</small>
                     <button type="submit" class="btn-sig btn-sig--ghost"><i class="bi bi-floppy"></i> Guardar ajuste</button>
                 </form>
             </div>

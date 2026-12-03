@@ -749,9 +749,9 @@ trait ReportesRrhhTrait {
         $this->requireModulo('EmpleadosController');
         try {
             $regs = $this->queryVacacionesSaldo();
-            $filas = []; $totSaldo = 0;
+            $filas = []; $totSaldo = 0; $sinVerif = 0;
             foreach ($regs as $r) {
-                $totSaldo += $r['saldo'];
+                if (!$r['verificado']) $sinVerif++; else $totSaldo += $r['saldo'];
                 $badge = $r['saldo'] <= 0 ? 'sig-badge--neutral' : ($r['saldo'] > 30 ? 'sig-badge--warning' : 'sig-badge--success');
                 $filas[] = [
                     ['raw' => '<span class="cell-strong">' . htmlspecialchars($r['empleado']) . '</span>'],
@@ -763,14 +763,17 @@ trait ReportesRrhhTrait {
                     (string)$r['acumulado'],
                     (string)$r['ajuste'],
                     (string)$r['disfrutado'],
-                    ['raw' => '<span class="sig-badge ' . $badge . '">' . $r['saldo'] . ' días</span>'],
+                    ['raw' => $r['verificado']
+                        ? '<span class="sig-badge ' . $badge . '">' . $r['saldo'] . ' días</span>'
+                        : '<span class="sig-badge sig-badge--danger" title="Falta cargar los días disfrutados antes del sistema">Sin verificar</span>'],
                 ];
             }
             $deptos = []; foreach (Departamento::all() as $d) $deptos[$d->id] = $d->nombre;
             $this->renderReporte([
                 'eyebrow' => 'RRHH · Reporte', 'titulo' => 'Saldo de Vacaciones',
                 'subtitulo' => 'Derecho acumulado, días disfrutados y saldo disponible por empleado (15 días hábiles + 1 por año de servicio, tope 30).',
-                'resumen' => ['Empleados' => count($regs), 'Saldo total (días)' => $totSaldo],
+                'resumen' => ['Empleados' => count($regs), 'Saldo total verificado (días)' => $totSaldo,
+                              'Sin verificar' => $sinVerif],
                 'columnas' => ['Empleado', 'Cédula', 'Cargo', 'Departamento', 'Años serv.', 'Derecho año', 'Acumulado', 'Ajuste', 'Disfrutado', 'Saldo'],
                 'filas' => $filas,
                 'accion' => URL_ROOT . '/reportes/vacacionesSaldo',
@@ -792,7 +795,8 @@ trait ReportesRrhhTrait {
         $rows = [];
         foreach ($this->queryVacacionesSaldo() as $r) {
             $rows[] = [$r['empleado'], $r['cedula'], $r['cargo'], $r['departamento'],
-                       $r['anios'], $r['derecho'], $r['acumulado'], $r['ajuste'], $r['disfrutado'], $r['saldo']];
+                       $r['anios'], $r['derecho'], $r['acumulado'], $r['ajuste'], $r['disfrutado'],
+                       $r['verificado'] ? $r['saldo'] : 'Sin verificar'];
         }
         $this->exportCsv('saldo_vacaciones', ['Empleado', 'Cédula', 'Cargo', 'Departamento', 'Años servicio', 'Derecho año', 'Acumulado', 'Ajuste', 'Disfrutado', 'Saldo'], $rows);
     }
@@ -801,6 +805,7 @@ trait ReportesRrhhTrait {
         $buscar = trim($_GET['buscar'] ?? '');
         $depto  = trim($_GET['departamento'] ?? '');
         $out = [];
+        $disfrutados = Vacacion::disfrutadoPorEmpleado();
         foreach (Empleado::all() as $e) {
             if ($depto !== '' && (int)$e->id_departamento !== (int)$depto) continue;
             if ($buscar !== '') {
@@ -808,6 +813,7 @@ trait ReportesRrhhTrait {
                     || stripos((string)($e->cedula ?? ''), $buscar) !== false;
                 if (!$hay) continue;
             }
+            $disf = $disfrutados[(int)$e->id] ?? 0;
             $out[] = [
                 'empleado'    => trim(($e->nombre ?? '') . ' ' . ($e->apellido ?? '')),
                 'cedula'      => $e->cedula ?? null,
@@ -817,8 +823,9 @@ trait ReportesRrhhTrait {
                 'derecho'     => Vacacion::derechoAnioActual($e),
                 'acumulado'   => Vacacion::derechoAcumulado($e),
                 'ajuste'      => (int)($e->vacaciones_ajuste_dias ?? 0),
-                'disfrutado'  => Vacacion::totalDisfrutado((int)$e->id),
-                'saldo'       => Vacacion::saldo($e),
+                'disfrutado'  => $disf,
+                'saldo'       => Vacacion::saldo($e, $disf),
+                'verificado'  => Vacacion::saldoVerificado($e),
             ];
         }
         return $out;
