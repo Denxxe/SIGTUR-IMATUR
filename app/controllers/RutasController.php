@@ -144,12 +144,19 @@ class RutasController extends Controller {
         header('Location: ' . URL_ROOT . '/rutas/detalle/' . $id);
     }
 
-    /** R-13: la Presidencia aprueba la salida. */
+    /**
+     * R-13: la Presidencia aprueba la salida. En el sistema la registra solo el
+     * Administrador (decisión del cliente 2026-12-03): los demás roles ven la
+     * salida «pendiente de aprobación» hasta que él la apruebe.
+     */
     public function aprobarSalida() {
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') { header('Location: ' . URL_ROOT . '/rutas/salidas'); return; }
         $_POST = $this->sanitizePost();
         $id    = (int)($_POST['id'] ?? 0);
         try {
+            if (!$this->esAdmin()) {
+                throw new Exception('Solo el Administrador puede registrar la aprobación de la salida.');
+            }
             RutaEjecucion::aprobar($id, $this->getUserId());
             flash('global_msg', 'Salida aprobada.');
         } catch (Exception $e) {
@@ -383,12 +390,18 @@ class RutasController extends Controller {
         header('Location: ' . URL_ROOT . '/rutas/detalle/' . $id);
     }
 
-    /** R-42: la exonera la Presidenta; el sistema deja constancia de quién y por qué. */
+    /**
+     * R-42: la exonera la Presidenta; el sistema deja constancia de quién y por qué.
+     * Exonerar o quitar la exoneración lo registra solo el Administrador (2026-12-03).
+     */
     public function exonerarSalida() {
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') { header('Location: ' . URL_ROOT . '/rutas/salidas'); return; }
         $_POST = $this->sanitizePost();
         $id    = (int)($_POST['id'] ?? 0);
         try {
+            if (!$this->esAdmin()) {
+                throw new Exception('Solo el Administrador puede exonerar una salida o quitar la exoneración.');
+            }
             if (($_POST['accion'] ?? '') === 'quitar') {
                 PagoRuta::quitarExoneracion($id, $this->getUserId());
                 flash('global_msg', 'Exoneración retirada: la salida vuelve a cobrarse.', 'warning');

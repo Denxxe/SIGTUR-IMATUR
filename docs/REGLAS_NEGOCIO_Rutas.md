@@ -89,7 +89,7 @@ Programado ──► Ejecutado                      (terminal)
 | Fecha | Una salida nueva no puede programarse en el pasado. Varias salidas el mismo día, de la misma ruta o de otras (R-09) |
 | Origen (R-11) | `Particular` o `Institucional`. La institucional **exige** el nombre de la institución solicitante; la particular no lo guarda |
 | Oficio de solicitud (R-12) | Es **entrante**: lo redacta cada institución (no hay formato único) e IMATUR lo **archiva**. PDF/JPG/PNG ≤ 5 MB, MIME real, fuera del web root, servido por `DescargaController::oficioRuta()`. Quitarlo desvincula pero no borra el archivo |
-| Aprobación (R-13) | La da la **Presidencia**, a toda salida (particular o institucional). Se registra quién la asentó y la fecha; no se aprueba dos veces. Es un **hito**, no un estado |
+| Aprobación (R-13) | La da la **Presidencia**, a toda salida (particular o institucional). Se registra quién la asentó y la fecha; no se aprueba dos veces. Es un **hito**, no un estado. **Solo el Administrador la registra**, y sin ella la salida no puede marcarse «Ejecutado» (2026-12-03) |
 | Cancelar | **No es un estado.** Cancele el grupo o IMATUR (clima, agua, gasolina…), el resultado es `No ejecutado` con **motivo obligatorio** (R-15) |
 | Ejecutado | No se marca con fecha futura. Al marcarlo **nace la Ficha Institucional** (RN-RT08) |
 | Terminales | `Ejecutado` y `No ejecutado` no vuelven atrás ni se editan: ni datos, ni cobro, ni itinerario, ni inscripciones |
@@ -147,7 +147,7 @@ grupo, pagos de representantes distintos. Cobra **IMATUR**, en una cuenta exclus
 | Pago anticipado (R-38) | La fecha tope no puede ser posterior a la salida. **Vencido** = pasó el tope, no está exonerada y falta por cobrar |
 | Esperado | Tarifa × participantes registrados × tasa. Sin tarifa, a convenir o exonerada no hay saldo: manda lo cobrado |
 | Formas (R-39) | *Transferencia* (exige referencia; captura/voucher adjunto, servido por `DescargaController::comprobantePago()`) · *Efectivo* (**acta de pago numerada** `ACTP-NNN/AAAA`, solo para efectivo) · *Punto de venta*. Monto > 0, fecha no futura |
-| Exoneración (R-42) | La autoriza la **Presidenta**; el sistema no decide: exige motivo y registra quién y cuándo. Una salida exonerada no admite pagos |
+| Exoneración (R-42) | La autoriza la **Presidenta**; el sistema no decide: exige motivo y registra quién y cuándo. Una salida exonerada no admite pagos. **Solo el Administrador** exonera o quita la exoneración (2026-12-03) |
 | Anular un pago | **No lo borra** (es dinero): queda con motivo y deja de sumar. El número de acta no se recicla |
 
 ## RN-RT08 — Ficha Institucional (cierre de la salida, mig. 080)

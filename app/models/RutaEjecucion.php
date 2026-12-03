@@ -311,6 +311,11 @@ class RutaEjecucion extends Model {
         if ($estado === self::EST_EJECUTADO && $previo->fecha > date('Y-m-d')) {
             throw new Exception('No se puede marcar como ejecutada una salida con fecha futura.');
         }
+        // Una salida no se realiza sin la aprobación de la Presidencia, registrada
+        // por el Administrador (R-13, decisión del cliente 2026-12-03).
+        if ($estado === self::EST_EJECUTADO && empty($previo->fecha_aprobacion)) {
+            throw new Exception('La salida todavía no está aprobada: el Administrador debe registrar la aprobación antes de marcarla como ejecutada.');
+        }
 
         $db = new Database();
         $db->query("UPDATE ruta_ejecuciones

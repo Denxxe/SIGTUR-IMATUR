@@ -69,6 +69,7 @@
                     </span>
                 <?php endif; ?>
                 <?php if (($data['ejecucion']->estado ?? '') === RutaEjecucion::EST_PROGRAMADO): ?>
+                    <?php if (!empty($data['ejecucion']->fecha_aprobacion)): ?>
                     <form method="POST" action="<?php echo URL_ROOT; ?>/rutas/cambiarEstadoSalida"
                           style="display:inline;margin:0 0 0 6px;">
                         <input type="hidden" name="id" value="<?php echo (int)$data['ejecucion']->id; ?>">
@@ -77,6 +78,12 @@
                             <i class="bi bi-check2-circle"></i> Marcar ejecutada
                         </button>
                     </form>
+                    <?php else: ?>
+                    <span class="sig-badge sig-badge--sm sig-badge--warning" style="margin-left:6px;"
+                          title="El Administrador debe registrar la aprobación de la Presidencia">
+                        <i class="bi bi-hourglass-split"></i> Esperando aprobación
+                    </span>
+                    <?php endif; ?>
                     <button type="button" class="btn-sig btn-sig--ghost btn-sig--sm"
                             data-bs-toggle="modal" data-bs-target="#modalNoEjecutada">
                         <i class="bi bi-x-circle"></i> No se ejecutó
@@ -286,6 +293,13 @@ $conOficio = !empty($ej->oficio_archivo);
                         <?php if (!empty($data['aprobada_por'])): ?>
                             · <?php echo htmlspecialchars($data['aprobada_por']); ?>
                         <?php endif; ?>
+                    </div>
+                <?php elseif (!sigtur_es_admin()): ?>
+                    <div style="font-size:14px;font-weight:700;color:var(--warning-600);">
+                        <i class="bi bi-hourglass-split"></i> Pendiente de aprobación
+                    </div>
+                    <div style="font-size:11px;color:var(--text-tertiary);margin-top:4px;">
+                        La aprueba la <strong>Presidencia</strong> (R-13) y la registra el <strong>Administrador</strong>.
                     </div>
                 <?php else: ?>
                     <form method="POST" action="<?php echo URL_ROOT; ?>/rutas/aprobarSalida" style="margin:0;">
@@ -508,7 +522,7 @@ $bs   = fn($n) => number_format((float)$n, 2, ',', '.');
                     Registrada el <?php echo $ejc->fecha_exoneracion ? date('d/m/Y', strtotime($ejc->fecha_exoneracion)) : '—'; ?>.
                     Quien autoriza es la <strong>Presidencia</strong> (R-42).
                 </div>
-                <?php if ($abrt): ?>
+                <?php if ($abrt && sigtur_es_admin()): ?>
                 <form method="POST" action="<?php echo URL_ROOT; ?>/rutas/exonerarSalida" style="margin-top:var(--sp-3);">
                     <input type="hidden" name="id" value="<?php echo (int)$ejc->id; ?>">
                     <input type="hidden" name="accion" value="quitar">
@@ -580,11 +594,15 @@ $bs   = fn($n) => number_format((float)$n, 2, ',', '.');
                             Todavía no se fijó la tarifa de esta salida.
                         </div>
                     <?php endif; ?>
-                    <?php if ($abrt): ?>
+                    <?php if ($abrt && sigtur_es_admin()): ?>
                     <button type="button" class="btn-sig btn-sig--ghost btn-sig--sm" style="margin-top:var(--sp-2);"
                             data-bs-toggle="modal" data-bs-target="#modalExonerar">
                         <i class="bi bi-patch-check"></i> Exonerar
                     </button>
+                    <?php elseif ($abrt): ?>
+                    <div style="margin-top:var(--sp-2);font-size:11px;color:var(--text-tertiary);">
+                        Para exonerarla, el <strong>Administrador</strong> registra la autorización de la Presidencia.
+                    </div>
                     <?php endif; ?>
                 </div>
             </div>
