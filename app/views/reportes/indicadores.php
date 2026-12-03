@@ -1127,8 +1127,8 @@ function pctDR($v,$t){return $t>0?round(($v/$t)*100,1):0;}
     <?php foreach ([
         ['Mujeres', $drMuj, '#EC4899', 'bi-gender-female'],
         ['Hombres', $drHom, '#3B82F6', 'bi-gender-male'],
-        ['Niñas (5-11)', $drNia, '#F59E0B', 'bi-person-heart'],
-        ['Niños (5-11)', $drNio, '#10B981', 'bi-person'],
+        ['Niñas', $drNia, '#F59E0B', 'bi-person-heart'],
+        ['Niños', $drNio, '#10B981', 'bi-person'],
         ['Total', $drTot, '#D97706', 'bi-people-fill'],
     ] as [$lbl,$val,$color,$ico]): ?>
     <div class="col-md col-4">
@@ -1157,7 +1157,7 @@ function pctDR($v,$t){return $t>0?round(($v/$t)*100,1):0;}
             <div class="sig-card__head"><div class="sig-card__title"><i class="bi bi-info-circle u-c-xD97706"></i> Notas sobre los datos</div></div>
             <div class="sig-card__body u-p-sp-5 u-fs-13px u-c-text-secondary" style="line-height:1.8;">
                 <p><i class="bi bi-check-circle u-c-x059669"></i> <strong>Mujeres y Hombres</strong>: adultos con cédula registrados en el sistema (género del perfil de personas).</p>
-                <p><i class="bi bi-check-circle u-c-x059669"></i> <strong>Niñas y Niños (5-11)</strong>: participantes libres con género y fecha de nacimiento capturados al inscribirse.</p>
+                <p><i class="bi bi-check-circle u-c-x059669"></i> <strong>Niñas y Niños</strong>: participantes libres (sin cédula, dentro del rango de edad de cada recorrido) con género y fecha de nacimiento capturados al inscribirse.</p>
                 <p><i class="bi bi-exclamation-circle u-c-xD97706"></i> Participantes sin género registrado o sin fecha de nacimiento no se contabilizan en esta gráfica.</p>
             </div>
         </div>
@@ -1514,6 +1514,9 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 
     // ── NEW: Demografía formación (donut) ────────────────────────────
+    // Solo si el rol ve la sección de Formación: sin ella las variables no existen
+    // y la serie quedaba `[, , , ]`, un error de sintaxis que tumbaba el resto de gráficas.
+    <?php if ($ve('talleres')): ?>
     apex('#chartDemografia', {
         chart: { type: 'donut', height: 280, background: 'transparent' },
         series: [<?php echo $demMujeres; ?>, <?php echo $demHombres; ?>, <?php echo $demNinas; ?>, <?php echo $demNinos; ?>],
@@ -1525,6 +1528,7 @@ document.addEventListener('DOMContentLoaded', function () {
         dataLabels: { enabled: false },
         theme, noData
     });
+    <?php endif; ?>
 
     // ── NEW: Tipo de entidad atendida (barras horizontales) ──────────
     <?php
@@ -1593,7 +1597,7 @@ document.addEventListener('DOMContentLoaded', function () {
     apex('#chartDemografiaRutas', {
         chart: { type: 'donut', height: 280, background: 'transparent' },
         series: [<?php echo $drMuj; ?>, <?php echo $drHom; ?>, <?php echo $drNia; ?>, <?php echo $drNio; ?>],
-        labels: ['Mujeres', 'Hombres', 'Niñas (5-11)', 'Niños (5-11)'],
+        labels: ['Mujeres', 'Hombres', 'Niñas', 'Niños'],
         colors: ['#EC4899', '#3B82F6', '#F59E0B', '#10B981'],
         legend: { position: 'bottom', labels: { colors: tp }, fontSize: '11px' },
         stroke: { show: false },

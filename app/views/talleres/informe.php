@@ -98,13 +98,13 @@
                 </div>
                 <div class="col-md-2">
                     <div class="sig-field">
-                        <label class="sig-field__label" for="inf_ninas">Niñas <span style="font-size:10px; font-weight:400; color:var(--text-tertiary);">(5–11 años)</span></label>
+                        <label class="sig-field__label" for="inf_ninas">Niñas <span style="font-size:10px; font-weight:400; color:var(--text-tertiary);">(<?php $el = Taller::edadLibre(); echo (int)$el['min'] . '–' . (int)$el['max']; ?> años)</span></label>
                         <input type="number" id="inf_ninas" name="ninas" class="sig-input" style="text-align:center;" min="0" value="<?php echo $data['informe']->ninas ?? 0; ?>" required>
                     </div>
                 </div>
                 <div class="col-md-2">
                     <div class="sig-field">
-                        <label class="sig-field__label" for="inf_ninos">Niños <span style="font-size:10px; font-weight:400; color:var(--text-tertiary);">(5–11 años)</span></label>
+                        <label class="sig-field__label" for="inf_ninos">Niños <span style="font-size:10px; font-weight:400; color:var(--text-tertiary);">(<?php $el = Taller::edadLibre(); echo (int)$el['min'] . '–' . (int)$el['max']; ?> años)</span></label>
                         <input type="number" id="inf_ninos" name="ninos" class="sig-input" style="text-align:center;" min="0" value="<?php echo $data['informe']->ninos ?? 0; ?>" required>
                     </div>
                 </div>

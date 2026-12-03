@@ -132,11 +132,11 @@ $fechaFormato = !empty($taller->fecha_inicio) ? date('d/m/Y', strtotime($taller-
             <div class="demo-value"><?php echo (int)($informe->hombres ?? 0); ?></div>
         </div>
         <div class="demo-box">
-            <div class="demo-label">Niñas (5-11)</div>
+            <div class="demo-label">Niñas (<?php $el = Taller::edadLibre(); echo (int)$el['min'] . '–' . (int)$el['max']; ?>)</div>
             <div class="demo-value"><?php echo (int)($informe->ninas ?? 0); ?></div>
         </div>
         <div class="demo-box">
-            <div class="demo-label">Niños (5-11)</div>
+            <div class="demo-label">Niños (<?php $el = Taller::edadLibre(); echo (int)$el['min'] . '–' . (int)$el['max']; ?>)</div>
             <div class="demo-value"><?php echo (int)($informe->ninos ?? 0); ?></div>
         </div>
     </div>
