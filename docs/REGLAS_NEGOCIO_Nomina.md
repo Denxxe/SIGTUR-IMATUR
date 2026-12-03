@@ -184,6 +184,12 @@ liquidación los del año de **cada mes**, así que un mes de 2022 sale con 120 
 
 ## RN-NO09 — Bono vacacional
 
+**A quién (decisión del cliente, 2026-12-03):** el bono se paga por **aniversario**, no a todo el
+personal cada mes. Un período `AAAA-MM` incluye solo a quien cumple años de servicio en ese mes
+(fecha base `Vacacion::fechaBaseServicio()`: ingreso a la administración o, si falta, a IMATUR) y
+tiene **al menos un año** cumplido al cierre del mes (`BonoVacacional::cumpleAniversarioEn()`). Si
+nadie cumple, el período no se genera.
+
 **Días (N-1, mig. 085):** van por **condición** del trabajador (`tipo_contrato`), no por tipo de
 personal: **fijo 85, contratado 45** por defecto (`bono_vac_dias_fijo`, `bono_vac_dias_contratado`),
 **+1 por año** en la administración pública **a todos**. Alto nivel y comisión siguen la misma regla
@@ -300,6 +306,13 @@ sistema calcula los dos, paga el mayor y **dice cuál aplicó**.
 Interés simple sobre el subtotal, desde el mes siguiente al egreso hasta el mes del pago, a
 `TRUNC(tasa anual / 12; 2)`: la tasa activa si está cargada; si no, la de prestaciones. Sin fecha de
 pago no hay mora.
+
+### Montos vigentes para meses viejos (decisión del cliente, 2026-12-03)
+
+El bono de transporte y la prima por hijo de **todos** los meses de la liquidación se toman con el
+**monto vigente**, no con el que regía en cada mes. Es intencional: mientras la liquidación no se
+pague sigue siendo una deuda viva, y al trabajador se le paga con los montos actuales hasta que
+cobre la totalidad. No es un error a corregir.
 
 ### Lo que el sistema no sabe, lo dice
 

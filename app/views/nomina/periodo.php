@@ -252,7 +252,7 @@ $delta = $totConf - $totCalc;
 <?php if (array_sum(array_map('count', $grupos)) === 0): ?>
     <div class="sig-alert sig-alert--info anim-slide-up">
         <i class="bi bi-info-circle"></i>
-        <div>No hay trabajadores en este período. Revise que haya personal activo sin fecha de egreso.</div>
+        <div>Nadie cumple aniversario de servicio en este mes, así que no hay bono vacacional que pagar.</div>
     </div>
 <?php endif; ?>
 

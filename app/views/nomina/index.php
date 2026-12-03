@@ -104,7 +104,8 @@
             </div>
             <div class="modal-body">
                 <p class="text-muted" style="font-size:13px;">
-                    Calcula y congela el bono vacacional de todo el personal activo a la fecha de corte:
+                    Calcula y congela el bono vacacional del personal que <strong>cumple aniversario de servicio
+                    en ese mes</strong> (con al menos un año cumplido), a la fecha de corte:
                     primas derivadas, sueldo diario, alícuota y días según su tipo de personal.
                 </p>
                 <div class="sig-field mb-3">

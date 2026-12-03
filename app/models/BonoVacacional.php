@@ -70,6 +70,32 @@ class BonoVacacional extends Model
         return self::diasBase($empleado) + Nomina::aniosAdministracion($empleado, $fechaCorte);
     }
 
+    /**
+     * ¿Le toca el bono vacacional en este mes? Solo a quien cumple aniversario de
+     * servicio en el mes del período (misma fecha base que las vacaciones:
+     * `Vacacion::fechaBaseServicio()`) y ya tiene al menos un año cumplido al
+     * cierre del mes. Decisión del cliente 2026-12-03: es un bono por aniversario,
+     * no un pago mensual a todo el personal.
+     */
+    public static function cumpleAniversarioEn($empleado, string $periodo): bool
+    {
+        $base = Vacacion::fechaBaseServicio($empleado);
+        if (!$base) return false;
+        $mesBase = (int)substr($base, 5, 2);
+        if ($mesBase !== (int)substr($periodo, 5, 2)) return false;
+        $finMes = date('Y-m-t', strtotime($periodo . '-01'));
+        return Nomina::aniosAdministracion($empleado, $finMes) >= 1;
+    }
+
+    /** Personal al que le corresponde el bono en el período (activos o egresados en él, con aniversario). */
+    public static function empleadosDelPeriodo(string $periodo): array
+    {
+        return array_values(array_filter(
+            Nomina::empleadosParaNomina($periodo . '-01'),
+            fn($emp) => self::cumpleAniversarioEn($emp, $periodo)
+        ));
+    }
+
     /** Listado de períodos generados (más reciente primero). */
     public static function periodos(): array
     {
@@ -102,7 +128,8 @@ class BonoVacacional extends Model
     }
 
     /**
-     * Genera un período nuevo: calcula el snapshot de todo el personal activo
+     * Genera un período nuevo: calcula el snapshot del personal que cumple
+     * aniversario de servicio en el mes (`cumpleAniversarioEn()`)
      * con `Nomina::calcular()` (v2 — antes copiaba las primas capturadas a mano
      * en `empleado_salarios`).
      *
@@ -129,6 +156,10 @@ class BonoVacacional extends Model
         $db->bind(':p', $periodo);
         if ($db->single()) throw new Exception('Ya existe un período generado para ' . $periodo . '.');
 
+        if (!self::empleadosDelPeriodo($periodo)) {
+            throw new Exception('Nadie cumple aniversario de servicio en ' . $periodo . ': no hay bono vacacional que generar ese mes.');
+        }
+
         $cesta = (float)$pm->monto_cesta_ticket;
         $tasa  = (float)$pm->tasa_dolar;
 
@@ -146,7 +177,7 @@ class BonoVacacional extends Model
             $db->bind(':u', $userId);
             $idPeriodo = (int)$db->single()->id;
 
-            foreach (Nomina::empleadosParaNomina($periodo . '-01') as $emp) {
+            foreach (self::empleadosDelPeriodo($periodo) as $emp) {
                 self::insertarDetalle($db, $idPeriodo, $emp, $fechaCorte, $cesta, $tasa);
                 $n++;
             }
@@ -272,7 +303,7 @@ class BonoVacacional extends Model
             $db->bind(':id', $idPeriodo);
             $db->execute();
 
-            foreach (Nomina::empleadosParaNomina($per->periodo . '-01') as $emp) {
+            foreach (self::empleadosDelPeriodo($per->periodo) as $emp) {
                 self::insertarDetalle($db, $idPeriodo, $emp, $per->fecha_corte, $cesta, $tasa);
                 $n++;
 
