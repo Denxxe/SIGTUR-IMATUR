@@ -68,6 +68,7 @@ class DashboardController extends Controller {
                     if ($row->clave === 'dias_preaviso_pasante'  && (int)$row->valor > 0) $diasPasante  = (int)$row->valor;
                 }
             } catch (\Exception $ignored) {}
+            $data['diasPreavisoContrato'] = $diasContrato;
 
             // Helper: calcula delta % entre período actual y anterior
             $mkDelta = function(int $curr, int $prev, string $label): ?array {
@@ -106,15 +107,46 @@ class DashboardController extends Controller {
                 $prevAsist = (int)($db->single()->total ?? 0);
                 $data['deltaAsistenciaMes'] = $mkDelta($data['kpiAsistenciaMes'], $prevAsist, 'vs mismo tramo del mes anterior');
 
-                // Cobertura: asistencias registradas / (personal activo × días hábiles transcurridos).
-                // Es lo que dice si la asistencia del mes va bien, no el conteo bruto.
+                // Cobertura: asistencias registradas / asistencias esperadas en los días hábiles
+                // YA CERRADOS del mes (hoy sigue en curso: contarlo daba una caída falsa por la
+                // mañana). Solo es hoy si es el primer día hábil del mes.
+                // Esperadas por día = personal que ya había ingresado y no ha egresado, menos quien
+                // está de permiso/reposo aprobado o de vacaciones; la rotación A/B (días alternos)
+                // cuenta medio día porque el sistema no guarda qué días le tocan a cada grupo.
+                $diasCob = [];
                 try {
-                    $habiles = Vacacion::diasHabiles(date('Y-m-01'), date('Y-m-d'));
-                } catch (\Throwable $e) { $habiles = 0; }
-                $esperadas = $habiles * $data['kpiEmpleados'];
-                $data['kpiCoberturaAsist'] = $esperadas > 0
-                    ? (int)round(min(100, $data['kpiAsistenciaMes'] * 100 / $esperadas)) : null;
-                $data['kpiDiasHabilesMes'] = $habiles;
+                    for ($d = strtotime(date('Y-m-01')); $d < strtotime(date('Y-m-d')); $d += 86400) {
+                        if (Vacacion::diasHabiles(date('Y-m-d', $d), date('Y-m-d', $d)) > 0) $diasCob[] = date('Y-m-d', $d);
+                    }
+                    if (!$diasCob && Vacacion::diasHabiles(date('Y-m-d'), date('Y-m-d')) > 0) $diasCob[] = date('Y-m-d');
+                } catch (\Throwable $e) { $diasCob = []; }
+                $data['kpiCoberturaAsist'] = null;
+                $data['kpiDiasHabilesMes'] = count($diasCob);
+                if ($diasCob) {
+                    $arr = '{' . implode(',', $diasCob) . '}';
+                    $db->query("SELECT COALESCE(SUM(CASE WHEN h.dias_laborales ILIKE '%rotaci%' THEN 0.5 ELSE 1 END), 0) AS esperadas
+                                  FROM unnest(CAST(:dias AS date[])) AS d(dia)
+                                  JOIN empleados e ON e.is_active = TRUE
+                                       AND (e.fecha_ingreso IS NULL OR e.fecha_ingreso <= d.dia)
+                                       AND (e.fecha_egreso  IS NULL OR e.fecha_egreso  >  d.dia)
+                                  LEFT JOIN horarios h ON h.id = e.id_horario
+                                 WHERE NOT EXISTS (SELECT 1 FROM permisos_laborales p
+                                                    WHERE p.id_empleado = e.id AND p.is_active = TRUE AND p.estado = 'Aprobado'
+                                                      AND d.dia BETWEEN p.fecha_inicio AND p.fecha_fin)
+                                   AND NOT EXISTS (SELECT 1 FROM vacaciones v
+                                                    WHERE v.id_empleado = e.id AND v.is_active = TRUE
+                                                      AND v.estado IN ('Aprobado','En Curso','Completado')
+                                                      AND d.dia BETWEEN v.fecha_inicio AND v.fecha_fin)");
+                    $db->bind(':dias', $arr);
+                    $esperadas = (float)($db->single()->esperadas ?? 0);
+                    $db->query("SELECT COUNT(*) AS total FROM asistencias
+                                 WHERE is_active = TRUE AND fecha = ANY(CAST(:dias AS date[]))");
+                    $db->bind(':dias', $arr);
+                    $registradas = (int)($db->single()->total ?? 0);
+                    if ($esperadas > 0) {
+                        $data['kpiCoberturaAsist'] = (int)round(min(100, $registradas * 100 / $esperadas));
+                    }
+                }
 
                 // Contratos por vencer: usa el vencimiento del contrato (no la fecha de egreso real, que es R-12).
                 $db->query("SELECT COUNT(*) AS total FROM empleados
@@ -224,10 +256,12 @@ class DashboardController extends Controller {
                 // o En Curso con fecha de fin pasada sin finalizar (U4).
                 $data['kpiTalleresVencidos'] = Taller::contarVencidos();
 
+                // Una actividad cancelada no formó a nadie: no cuenta.
                 $db->query("SELECT COUNT(*) AS total
                             FROM participantes_taller pt
                             JOIN talleres t ON pt.id_taller = t.id
                             WHERE EXTRACT(YEAR FROM t.fecha_inicio) = :anio
+                              AND t.estado <> 'Cancelado'
                               AND pt.is_active = TRUE AND t.is_active = TRUE");
                 $db->bind(':anio', $anio);
                 $data['kpiFormadosAnio'] = (int)($db->single()->total ?? 0);
@@ -237,6 +271,7 @@ class DashboardController extends Controller {
                             FROM participantes_taller pt
                             JOIN talleres t ON pt.id_taller = t.id
                             WHERE EXTRACT(YEAR FROM t.fecha_inicio) = :anio_prev
+                              AND t.estado <> 'Cancelado'
                               AND pt.is_active = TRUE AND t.is_active = TRUE");
                 $db->bind(':anio_prev', $anio - 1);
                 $prevFormados = (int)($db->single()->total ?? 0);
@@ -268,17 +303,27 @@ class DashboardController extends Controller {
                 $data['ocupInscritos'] = $ti;
                 $data['ocupCupos']     = $tc;
 
-                // Tasa de finalización
+                // Tasa de finalización: de las actividades que YA debían haber concluido
+                // (finalizadas, canceladas, o programadas/en curso con la fecha pasada), cuántas
+                // se finalizaron. Antes el denominador incluía las que siguen en curso o aún
+                // no empiezan, y la tasa salía «Crítica» sin que nada hubiera fallado.
                 $db->query("SELECT COUNT(*) AS total,
                                    COUNT(CASE WHEN estado='Finalizado' THEN 1 END) AS finalizadas,
-                                   COUNT(CASE WHEN estado='Cancelado'  THEN 1 END) AS canceladas
+                                   COUNT(CASE WHEN estado='Cancelado'  THEN 1 END) AS canceladas,
+                                   COUNT(CASE WHEN estado='Finalizado' OR estado='Cancelado'
+                                                OR (estado='Programado' AND fecha_inicio < CURRENT_DATE)
+                                                OR (estado='En Curso' AND fecha_fin IS NOT NULL AND fecha_fin < CURRENT_DATE)
+                                              THEN 1 END) AS debian
                             FROM talleres WHERE is_active = TRUE AND EXTRACT(YEAR FROM fecha_inicio) = :anio");
                 $db->bind(':anio', $anio);
                 $eR = $db->single();
                 $totalActs = (int)($eR->total ?? 0);
-                $data['tasaFinaliz']  = $totalActs > 0 ? round(((int)$eR->finalizadas / $totalActs) * 100, 1) : 0;
+                $debian    = (int)($eR->debian ?? 0);
+                $data['tasaFinaliz']  = $debian > 0 ? round(((int)$eR->finalizadas / $debian) * 100, 1) : null;
                 $data['tasaCancel']   = $totalActs > 0 ? round(((int)$eR->canceladas  / $totalActs) * 100, 1) : 0;
                 $data['totalActsAnio'] = $totalActs;
+                $data['finalizadasAnio'] = (int)($eR->finalizadas ?? 0);
+                $data['debianAnio']      = $debian;
 
                 // Tendencia actividades 6 meses
                 $db->query("SELECT TO_CHAR(fecha_inicio, 'YYYY-MM') AS mes, COUNT(*) AS total

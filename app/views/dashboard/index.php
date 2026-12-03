@@ -46,18 +46,18 @@ if ($ve('personal')) {
     $cobAs   = $data['kpiCoberturaAsist'] ?? null;
     $stAsist = $cobAs === null ? 'neutral' : kpiSt($cobAs, 90, 75);
     $subAsist = $cobAs === null ? 'registros este mes'
-              : $cobAs . '% de lo esperado (' . (int)($data['kpiDiasHabilesMes'] ?? 0) . ' día(s) hábil(es))';
+              : $cobAs . '% de lo esperado (' . (int)($data['kpiDiasHabilesMes'] ?? 0) . ' día(s) cerrado(s))';
     $pendP   = (int)($data['kpiPermisosPendientes'] ?? 0);
     $kpiSections[] = ['label'=>'Recursos Humanos','color'=>'#3B82F6','icon'=>'bi-people','cards'=>[
         ['label'=>'Empleados Activos',    'value'=>number_format($data['kpiEmpleados']??0),        'sub'=>'en nómina institucional',            'icon'=>'bi-people-fill',               'bg'=>'#3B82F6','href'=>URL_ROOT.'/empleados/index',
             'status'=>($data['kpiEmpleados']??0)>0?'good':'bad'],
         ['label'=>'Asistencias '.$mesCorto,'value'=>number_format($data['kpiAsistenciaMes']??0),   'sub'=>$subAsist,                            'icon'=>'bi-calendar-check-fill',       'bg'=>'#059669','href'=>URL_ROOT.'/asistencias/index',
             'status'=>$stAsist, 'delta'=>$data['deltaAsistenciaMes']??null],
-        ['label'=>'Contratos por Vencer', 'value'=>number_format($data['kpiContratosVencen']??0),  'sub'=>'próximos a vencer',                  'icon'=>'bi-person-badge-fill',         'bg'=>$alContr?'#DC2626':'#64748B','alert'=>$alContr,
+        ['label'=>'Contratos por Vencer', 'value'=>number_format($data['kpiContratosVencen']??0),  'sub'=>'en los próximos '.(int)($data['diasPreavisoContrato']??30).' días',                  'icon'=>'bi-person-badge-fill',         'bg'=>$alContr?'#DC2626':'#64748B','alert'=>$alContr,
             'status'=>kpiSt($data['kpiContratosVencen']??0,0,2,true)],
         ['label'=>'Permisos/Reposos Hoy', 'value'=>number_format($data['kpiPermisosVigentes']??0), 'sub'=>($data['kpiPermisosPendientes']??0).' pendiente(s) de aprobar','icon'=>'bi-calendar2-week-fill','bg'=>$alPend?'#0EA5E9':'#0891B2','href'=>URL_ROOT.'/permisos/index',
             'status'=>$pendP === 0 ? 'good' : ($pendP <= 2 ? 'warning' : 'bad')],
-        ['label'=>'Amonestaciones',       'value'=>number_format($data['kpiAmonDespido']??0),      'sub'=>'en causa de despido (3+)',           'icon'=>'bi-flag-fill',                 'bg'=>$alDesp?'#DC2626':'#64748B','href'=>URL_ROOT.'/amonestaciones/index','alert'=>$alDesp,
+        ['label'=>'Amonestaciones',       'value'=>number_format($data['kpiAmonDespido']??0),      'sub'=>'en causa de despido ('.Amonestacion::limiteDespido().'+)',           'icon'=>'bi-flag-fill',                 'bg'=>$alDesp?'#DC2626':'#64748B','href'=>URL_ROOT.'/amonestaciones/index','alert'=>$alDesp,
             'status'=>kpiSt($data['kpiAmonDespido']??0,0,1,true)],
         ['label'=>'Impuntualidad '.$mesCorto,'value'=>$pctImp.'%',                                 'sub'=>($data['kpiImpuntualMes']??0).' marcaje(s) tarde','icon'=>'bi-alarm-fill',       'bg'=>$colImp,'href'=>URL_ROOT.'/reportes/asistencia',
             'status'=>$stImp],
@@ -84,7 +84,8 @@ if ($ve('visitas')) {
 // ── ÁREA: Formación y Turismo ────────────────────────────────────────────
 if ($ve('talleres') || $ve('rutas') || $ve('pasantes')) {
     $colOcup = ($data['tasaOcupacion']??0)>=75?'#059669':(($data['tasaOcupacion']??0)>=50?'#D97706':'#DC2626');
-    $colFin  = ($data['tasaFinaliz']??0)  >=85?'#059669':(($data['tasaFinaliz']??0)  >=70?'#D97706':'#DC2626');
+    $tFin    = $data['tasaFinaliz'] ?? null;
+    $colFin  = $tFin === null ? '#64748B' : ($tFin >= 85 ? '#059669' : ($tFin >= 70 ? '#D97706' : '#DC2626'));
     // Cada tarjeta aparece solo si el rol tiene el módulo que la alimenta.
     $ftCards = array_values(array_filter([
         $ve('talleres') ? ['label'=>'Actividades Activas',   'value'=>number_format($data['kpiActividadesActivas']??0),'sub'=>'en curso o programadas',         'icon'=>'bi-mortarboard-fill',    'bg'=>'#7C3AED','href'=>URL_ROOT.'/talleres/index',
@@ -97,8 +98,9 @@ if ($ve('talleres') || $ve('rutas') || $ve('pasantes')) {
             'status'=>$stVol($data['kpiPasantes']??0)] : null,
         $ve('talleres') ? ['label'=>'Ocupación Actividades', 'value'=>($data['tasaOcupacion']??0).'%',                 'sub'=>($data['ocupInscritos']??0).' ins / '.($data['ocupCupos']??0).' cupos','icon'=>'bi-bar-chart-fill','bg'=>$colOcup,
             'status'=>kpiSt($data['tasaOcupacion']??0,75,50)] : null,
-        $ve('talleres') ? ['label'=>'Tasa Finalización',     'value'=>($data['tasaFinaliz']??0).'%',                   'sub'=>'actividades completadas '.$anio, 'icon'=>'bi-check-circle-fill',   'bg'=>$colFin,
-            'status'=>kpiSt($data['tasaFinaliz']??0,85,70)] : null,
+        $ve('talleres') ? ['label'=>'Tasa Finalización',     'value'=>$tFin === null ? '—' : $tFin.'%',
+            'sub'=>(int)($data['finalizadasAnio']??0).' de '.(int)($data['debianAnio']??0).' que ya debían concluir', 'icon'=>'bi-check-circle-fill',   'bg'=>$colFin,
+            'status'=>$tFin === null ? 'neutral' : kpiSt($tFin,85,70)] : null,
     ]));
     $kpiSections[] = ['label'=>'Formación y Turismo','color'=>'#7C3AED','icon'=>'bi-mortarboard','cards'=>$ftCards];
 }
