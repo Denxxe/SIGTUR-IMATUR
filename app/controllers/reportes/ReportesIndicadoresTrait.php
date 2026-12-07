@@ -30,14 +30,40 @@ trait ReportesIndicadoresTrait {
             'talleres'   => ['modulo' => 'TalleresController', 'claves' => [
                 'kpiActividadesActivas', 'kpiFormadosAnio', 'talleresPorMes', 'talleresPorTipo', 'participantesTipo',
                 'demografiaFormacion', 'coberturaTerrForma', 'municipiosCubiertos', 'tipoEntidad', 'capacitadores',
-                'metaTalleres', 'talleresAnio', 'kpiOcupacion', 'kpiEficienciaActs', 'coberturaParroquia']],
+                'metaTalleres', 'talleresAnio', 'kpiOcupacion', 'kpiEficienciaActs', 'coberturaParroquia',
+                'instTalleres']],
             'rutas'      => ['modulo' => 'RutasController', 'claves' => [
-                'kpiRutasActivas', 'rutasPorTipo', 'metaRutas', 'rutasAnio', 'demografiaRutas', 'rutasPorMes']],
+                'kpiRutasActivas', 'rutasPorTipo', 'metaRutas', 'rutasAnio', 'demografiaRutas', 'rutasPorMes',
+                'instRutas']],
             'pasantes'   => ['modulo' => 'PasantesController', 'claves' => ['kpiPasantesEnCurso']],
             'inventario' => ['modulo' => 'InventarioController', 'claves' => [
                 'kpiBienesActivos', 'kpiBienesAlerta', 'invPorCat', 'invPorCondicion', 'kpiDepreciacion',
                 'precisionInv', 'movInventario', 'asignacionInv']],
         ];
+    }
+
+    /**
+     * Clave para reconocer la misma institución escrita de distintas formas:
+     * sin tildes, sin mayúsculas y sin nada que no sea letra o número, así
+     * «U.E. Bolívar» y «UE  bolivar» cuentan como una. No une nombres que
+     * cambian de palabras («Unidad Educativa Bolívar» sigue siendo otra).
+     */
+    private static function claveInstitucion(string $nombre): string {
+        $s = mb_strtolower(trim($nombre), 'UTF-8');
+        $s = strtr($s, ['á' => 'a', 'é' => 'e', 'í' => 'i', 'ó' => 'o', 'ú' => 'u', 'ü' => 'u', 'ñ' => 'n']);
+        return preg_replace('/[^a-z0-9]/', '', $s);
+    }
+
+    /** Agrega a cada fila (nombre, tipo, veces) su clave normalizada. */
+    private static function conClaveInstitucion(array $filas): array {
+        $out = [];
+        foreach ($filas as $f) {
+            $clave = self::claveInstitucion((string)$f->nombre);
+            if ($clave === '') continue;
+            $out[] = ['clave' => $clave, 'nombre' => trim((string)$f->nombre),
+                      'tipo' => (string)$f->tipo, 'veces' => (int)$f->veces];
+        }
+        return $out;
     }
 
     /** Módulos que dan acceso a Indicadores (cualquiera de ellos). */
@@ -501,6 +527,33 @@ trait ReportesIndicadoresTrait {
                         GROUP BY mes ORDER BY mes ASC");
             $rutasPorMes = $db->resultSet();
 
+            // IMPACTO: instituciones y comunidades atendidas en el año, contadas
+            // una vez aunque se atiendan varias veces. Formación aporta la sede
+            // de cada actividad realizada (en curso o finalizada) que no sea
+            // interna ni la propia sede de IMATUR; Turismo, la institución de
+            // cada salida institucional ejecutada. Cada fuente va en su clave
+            // para que el filtro por rol oculte la que el rol no ve; la vista
+            // las une por la clave normalizada.
+            $db->query("SELECT uf.nombre, COALESCE(NULLIF(uf.tipo, ''), 'Sin tipo') AS tipo, COUNT(*) AS veces
+                        FROM talleres t
+                        JOIN ubicaciones_formacion uf ON uf.id = t.id_ubicacion_formacion
+                        WHERE t.is_active = TRUE AND t.es_interna = FALSE
+                          AND t.estado IN ('Finalizado', 'En Curso')
+                          AND COALESCE(uf.tipo, '') <> 'Institucional'
+                          AND EXTRACT(YEAR FROM t.fecha_inicio) = :anio
+                        GROUP BY uf.nombre, uf.tipo");
+            $db->bind(':anio', $anioActual);
+            $instTalleres = self::conClaveInstitucion($db->resultSet());
+
+            $db->query("SELECT institucion_nombre AS nombre, 'Salida institucional' AS tipo, COUNT(*) AS veces
+                        FROM ruta_ejecuciones
+                        WHERE is_active = TRUE AND estado = 'Ejecutado' AND origen = 'Institucional'
+                          AND TRIM(COALESCE(institucion_nombre, '')) <> ''
+                          AND EXTRACT(YEAR FROM fecha) = :anio
+                        GROUP BY institucion_nombre");
+            $db->bind(':anio', $anioActual);
+            $instRutas = self::conClaveInstitucion($db->resultSet());
+
             $data = [
                 'titulo'                => 'Indicadores de Gestión',
                 'anioActual'            => $anioActual,
@@ -563,6 +616,8 @@ trait ReportesIndicadoresTrait {
                 'asignacionInv'         => $asignacionInv,
                 'coberturaParroquia'    => $coberturaParroquia,
                 'rutasPorMes'           => $rutasPorMes,
+                'instTalleres'          => $instTalleres,
+                'instRutas'             => $instRutas,
             ];
             $this->view('reportes/indicadores', self::filtrarIndicadoresPorRol($data));
         } catch (Exception $e) {

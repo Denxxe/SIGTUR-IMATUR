@@ -980,6 +980,100 @@ $pctCob     = $mTotal > 0 ? round(($mCubiertos / $mTotal) * 100) : 0;
 
 <?php endif; ?>
 
+<?php if ($ve('talleres') || $ve('rutas')): ?>
+<!-- ══════════════════════════════════════════════════════════════════════
+     SECCIÓN: IMPACTO — INSTITUCIONES Y COMUNIDADES ATENDIDAS
+     Une las sedes de formación y las instituciones de las salidas por su
+     clave normalizada (la calcula el controlador): cada una cuenta una vez.
+════════════════════════════════════════════════════════════════════════ -->
+<?php
+$instAtendidas = [];
+foreach ([['instTalleres', 'act'], ['instRutas', 'sal']] as [$fuente, $campo]) {
+    foreach ($data[$fuente] ?? [] as $f) {
+        $k = $f['clave'];
+        if (!isset($instAtendidas[$k])) {
+            $instAtendidas[$k] = ['nombre' => $f['nombre'], 'tipo' => $f['tipo'], 'act' => 0, 'sal' => 0];
+        } elseif ($fuente === 'instTalleres') {
+            // El tipo de la sede (Escuela, Liceo…) es más preciso que «Salida institucional».
+            $instAtendidas[$k]['tipo'] = $f['tipo'];
+        }
+        $instAtendidas[$k][$campo] += $f['veces'];
+    }
+}
+uasort($instAtendidas, fn($a, $b) => ($b['act'] + $b['sal']) <=> ($a['act'] + $a['sal']) ?: strcmp($a['nombre'], $b['nombre']));
+$instPorTipo = [];
+foreach ($instAtendidas as $i) $instPorTipo[$i['tipo']] = ($instPorTipo[$i['tipo']] ?? 0) + 1;
+arsort($instPorTipo);
+$instEducativas = ($instPorTipo['Escuela'] ?? 0) + ($instPorTipo['Liceo'] ?? 0);
+?>
+<div class="u-ai-center u-gap-sp-3 u-m-sp-6-0-sp-4-0" style="display:flex;">
+    <div class="u-w-4px u-h-20px u-br-2px u-fsh-0" style="background:#059669;"></div>
+    <span class="u-fs-0_72rem u-fw-700 u-tt-uppercase u-ls-0_08em u-c-text-secondary">Impacto Social — Instituciones y Comunidades Atendidas</span>
+    <div class="u-flex-1 u-h-1px u-bg-border-subtle"></div>
+</div>
+
+<div class="row g-4 mb-6 anim-slide-up">
+    <div class="col-md-4">
+        <div class="sig-card h-100">
+            <div class="sig-card__head">
+                <div class="sig-card__title"><i class="bi bi-buildings-fill u-c-x059669"></i> Atendidas en <?php echo $data['anioActual']; ?></div>
+            </div>
+            <div class="sig-card__body u-p-sp-5 u-ta-center">
+                <div class="u-fw-900 u-c-x059669 u-lh-1" style="font-size:3rem;"><?php echo count($instAtendidas); ?></div>
+                <div class="u-c-text-secondary u-m-4px-0" style="font-size:0.85rem;">instituciones y comunidades distintas</div>
+                <div class="u-mt-sp-3 u-pt-sp-3 u-bdt-1px-solid-border-subtle">
+                    <div class="u-fs-10px u-fw-700 u-tt-uppercase u-ls-_05em u-c-text-tertiary u-mb-4px">Escuelas y liceos</div>
+                    <div class="u-fs-1_5rem u-fw-800 u-c-x7C3AED u-lh-1"><?php echo $instEducativas; ?></div>
+                </div>
+                <?php if ($instPorTipo): ?>
+                <div class="u-mt-sp-3 u-fwr-wrap u-jc-center" style="display:flex; gap:var(--sp-1);">
+                    <?php foreach ($instPorTipo as $tipo => $n): ?>
+                        <span class="sig-badge sig-badge--sm sig-badge--info"><?php echo htmlspecialchars($tipo); ?>: <?php echo (int)$n; ?></span>
+                    <?php endforeach; ?>
+                </div>
+                <?php endif; ?>
+                <div class="u-fs-10px u-c-text-tertiary u-mt-sp-3">
+                    Sedes de talleres en curso o finalizados (sin los internos ni la sede de IMATUR) y salidas institucionales ejecutadas. Cada una cuenta una vez.
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-8">
+        <div class="sig-card h-100">
+            <div class="sig-card__head">
+                <div class="sig-card__title"><i class="bi bi-list-check u-c-x059669"></i> Detalle de instituciones atendidas</div>
+            </div>
+            <div class="sig-table-wrap">
+                <table class="sig-table">
+                    <thead>
+                        <tr>
+                            <th>Institución / comunidad</th>
+                            <th>Tipo</th>
+                            <?php if ($ve('talleres')): ?><th class="text-center">Actividades</th><?php endif; ?>
+                            <?php if ($ve('rutas')): ?><th class="text-center">Salidas</th><?php endif; ?>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php if (!$instAtendidas): ?>
+                            <tr><td class="u-ta-center u-c-text-tertiary u-p-sp-4" colspan="4">Sin instituciones atendidas este año</td></tr>
+                        <?php else: ?>
+                            <?php foreach ($instAtendidas as $i): ?>
+                            <tr>
+                                <td class="cell-strong"><?php echo htmlspecialchars($i['nombre']); ?></td>
+                                <td class="u-c-text-secondary"><?php echo htmlspecialchars($i['tipo']); ?></td>
+                                <?php if ($ve('talleres')): ?><td class="u-ta-center u-fw-700 u-c-x7C3AED"><?php echo $i['act'] ?: '—'; ?></td><?php endif; ?>
+                                <?php if ($ve('rutas')): ?><td class="u-ta-center u-fw-700 u-c-x059669"><?php echo $i['sal'] ?: '—'; ?></td><?php endif; ?>
+                            </tr>
+                            <?php endforeach; ?>
+                        <?php endif; ?>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+<?php endif; ?>
+
 <?php if ($ve('rutas')): ?>
 <!-- ══════════════════════════════════════════════════════════════════════
      SECCIÓN: TURISMO — RUTAS POR TIPO Y META (T-1, T-2)
