@@ -115,7 +115,7 @@
                     <select name="id_empleado" id="user_id_empleado" class="sig-select js-search">
                         <option value="">Seleccione al empleado...</option>
                         <?php foreach ($data['empleados_sin_cuenta'] ?? [] as $e): ?>
-                            <option value="<?php echo $e->id; ?>" data-cedula="<?php echo htmlspecialchars($e->cedula ?? ''); ?>">
+                            <option value="<?php echo $e->id; ?>">
                                 <?php echo htmlspecialchars($e->nombre . ' ' . $e->apellido); ?>
                                 (<?php echo htmlspecialchars($e->cedula); ?>)
                             </option>
@@ -150,10 +150,12 @@
                 <div class="sig-field mb-2">
                     <label class="sig-field__label" for="user_password">Contraseña <span class="req" id="pass_req_star">*</span></label>
                     <input type="password" name="password" id="user_password" class="sig-input"
-                           placeholder="Mínimo 6 caracteres" autocomplete="new-password" minlength="6">
-                    <small id="pass_default_hint" style="color:var(--text-secondary);font-size:11px;display:none;">
-                        <i class="bi bi-key"></i> Por defecto se usa la cédula del empleado como contraseña.
+                           placeholder="Mínimo <?php echo Usuario::PASSWORD_MIN; ?> caracteres, con letras y números"
+                           autocomplete="new-password" minlength="<?php echo Usuario::PASSWORD_MIN; ?>">
+                    <small style="color:var(--text-secondary);font-size:11px;">
+                        <i class="bi bi-key"></i> Mínimo <?php echo Usuario::PASSWORD_MIN; ?> caracteres, con al menos una letra y un número.
                     </small>
+                    <small id="pass_policy_err" style="display:none; color:var(--danger-500); font-size:11px;"></small>
                 </div>
 
                 <div class="sig-field mb-3" id="div_confirmar">
@@ -187,29 +189,22 @@ function nuevoUsuario() {
     document.getElementById('user_password').required = true;
     document.getElementById('pass_req_star').style.display = 'inline';
     document.getElementById('pass_notice').style.display = 'none';
-    document.getElementById('pass_default_hint').style.display = 'none';
+    document.getElementById('pass_policy_err').style.display = 'none';
+    document.getElementById('pass_mismatch').style.display = 'none';
     Array.from(document.getElementById('user_id_rol').options).forEach(o => { o.disabled = false; });
     document.getElementById('rol_bloqueado').style.display = 'none';
     document.querySelector('#formUsuario').reset();
 }
 
-// Al seleccionar empleado: auto-rellena la contraseña con su cédula
-document.getElementById('user_id_empleado').addEventListener('change', function () {
-    const opt = this.options[this.selectedIndex];
-    const cedula = opt ? (opt.dataset.cedula || '') : '';
-    const passField = document.getElementById('user_password');
-    const pass2Field = document.getElementById('user_password2');
-    const hint = document.getElementById('pass_default_hint');
-    if (cedula) {
-        passField.value = cedula;
-        pass2Field.value = cedula;
-        hint.style.display = 'block';
-    } else {
-        passField.value = '';
-        pass2Field.value = '';
-        hint.style.display = 'none';
+// Misma regla que Usuario::passwordPolicyError() (el servidor la vuelve a validar).
+const PASSWORD_MIN = <?php echo Usuario::PASSWORD_MIN; ?>;
+function errorPoliticaPassword(pwd) {
+    if (pwd.length < PASSWORD_MIN) return 'La contraseña debe tener al menos ' + PASSWORD_MIN + ' caracteres.';
+    if (!/[A-Za-zÁÉÍÓÚáéíóúÑñ]/.test(pwd) || !/[0-9]/.test(pwd)) {
+        return 'La contraseña debe incluir al menos una letra y un número.';
     }
-});
+    return null;
+}
 
 function editarUsuario(user, esUnicoAdmin) {
     document.getElementById('modalUsuarioLabel').innerText = 'Actualizar: ' + user.username;
@@ -231,6 +226,7 @@ function editarUsuario(user, esUnicoAdmin) {
     document.getElementById('pass_req_star').style.display = 'none';
     document.getElementById('pass_notice').style.display = 'block';
     document.getElementById('pass_mismatch').style.display = 'none';
+    document.getElementById('pass_policy_err').style.display = 'none';
     new bootstrap.Modal(document.getElementById('modalUsuario')).show();
 }
 
@@ -239,16 +235,20 @@ function validarPassword() {
     const pass1 = document.getElementById('user_password').value;
     const pass2 = document.getElementById('user_password2').value;
 
-    if (esNuevo) {
-        if (pass1.length < 6) {
-            alert('La contraseña debe tener al menos 6 caracteres.');
+    const errBox = document.getElementById('pass_policy_err');
+    errBox.style.display = 'none';
+
+    // Al crear la clave es obligatoria; al editar, solo se valida si se escribió una.
+    if (esNuevo || pass1) {
+        const err = errorPoliticaPassword(pass1);
+        if (err) {
+            errBox.innerHTML = '<i class="bi bi-exclamation-triangle"></i> ' + err;
+            errBox.style.display = 'block';
+            document.getElementById('user_password').focus();
             return false;
         }
-        if (pass1 !== pass2) {
-            document.getElementById('pass_mismatch').style.display = 'block';
-            return false;
-        }
-    } else if (pass1 && pass1 !== pass2) {
+    }
+    if (esNuevo && pass1 !== pass2) {
         document.getElementById('pass_mismatch').style.display = 'block';
         return false;
     }
