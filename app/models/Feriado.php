@@ -153,6 +153,31 @@ class Feriado extends Model {
         return $ok;
     }
 
+    /**
+     * Corrige un feriado (fecha, nombre o si se repite cada año). Igual que
+     * agregar o eliminar, no recalcula vacaciones ya registradas: el conteo de
+     * días hábiles se guarda al registrar cada período.
+     */
+    public static function actualizar(int $id, string $fecha, string $nombre, bool $recurrente, $userId = null): bool {
+        $previo = self::find($id);
+        if (!$previo || !$previo->is_active) throw new Exception('El feriado no existe o fue eliminado.');
+
+        $db = new Database();
+        $db->query("UPDATE feriados
+                    SET fecha = :fecha, nombre = :nombre, recurrente = :rec,
+                        updated_at = CURRENT_TIMESTAMP, updated_by = :uid
+                    WHERE id = :id AND is_active = TRUE");
+        $db->bind(':fecha', $fecha);
+        $db->bind(':nombre', $nombre);
+        $db->bind(':rec', $recurrente, \PDO::PARAM_BOOL);
+        $db->bind(':uid', $userId);
+        $db->bind(':id', $id);
+        $ok = $db->execute();
+        self::auditStatic('feriados', 'UPDATE', $id, $previo,
+            ['fecha' => $fecha, 'nombre' => $nombre, 'recurrente' => $recurrente], $userId);
+        return $ok;
+    }
+
     public static function eliminar(int $id, $userId = null): bool {
         $previo = self::find($id);
         $db = new Database();

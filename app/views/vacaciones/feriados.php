@@ -43,6 +43,12 @@
                         <?php endif; ?>
                     </td>
                     <td class="col-actions">
+                        <button type="button" class="row-action row-action--edit btn-editar-feriado" title="Editar"
+                                data-bs-toggle="modal" data-bs-target="#modalEditarFeriado"
+                                data-id="<?php echo (int)$f->id; ?>"
+                                data-fecha="<?php echo htmlspecialchars(date('Y-m-d', strtotime($f->fecha))); ?>"
+                                data-nombre="<?php echo htmlspecialchars($f->nombre); ?>"
+                                data-recurrente="<?php echo $f->recurrente ? '1' : '0'; ?>"><i class="bi bi-pencil"></i></button>
                         <a href="<?php echo URL_ROOT; ?>/vacaciones/eliminarFeriado/<?php echo (int)$f->id; ?>" class="row-action row-action--del delete-btn" title="Eliminar"><i class="bi bi-trash"></i></a>
                     </td>
                 </tr>
@@ -99,5 +105,41 @@
         </form>
     </div>
 </div>
+
+<div class="modal fade" id="modalEditarFeriado" tabindex="-1">
+    <div class="modal-dialog">
+        <form id="formEditarFeriado" action="<?php echo URL_ROOT; ?>/vacaciones/editarFeriado" method="POST" class="modal-content">
+            <div class="modal-header"><h5 class="modal-title">Editar Feriado</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body">
+                <div class="sig-field mb-3"><label class="sig-field__label" for="ed_fecha">Fecha <span class="req">*</span></label>
+                    <input id="ed_fecha" type="date" name="fecha" class="sig-input" required></div>
+                <div class="sig-field mb-3"><label class="sig-field__label" for="ed_nombre">Nombre <span class="req">*</span></label>
+                    <input id="ed_nombre" type="text" name="nombre" class="sig-input" required data-nombre-libre></div>
+                <label class="u-ai-center u-gap-8px u-fs-13px u-cur-pointer" style="display:flex;" for="ed_recurrente">
+                    <input id="ed_recurrente" type="checkbox" name="recurrente" value="1">
+                    Se repite cada año (mismo mes/día) — desmarca para feriados movibles
+                </label>
+                <p class="u-fs-12px u-mt-sp-3 u-mb-0" style="color:var(--text-muted,#6b7280);">
+                    El cambio aplica a las vacaciones que se registren de aquí en adelante; las ya registradas conservan sus días.
+                </p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn-sig btn-sig--ghost" data-bs-dismiss="modal">Cancelar</button>
+                <button type="submit" class="btn-sig btn-sig--primary"><i class="bi bi-check-lg"></i> Guardar cambios</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+document.getElementById('modalEditarFeriado').addEventListener('show.bs.modal', function (ev) {
+    var b = ev.relatedTarget;
+    if (!b) return;
+    document.getElementById('formEditarFeriado').action = '<?php echo URL_ROOT; ?>/vacaciones/editarFeriado/' + b.dataset.id;
+    document.getElementById('ed_fecha').value       = b.dataset.fecha;
+    document.getElementById('ed_nombre').value      = b.dataset.nombre;
+    document.getElementById('ed_recurrente').checked = b.dataset.recurrente === '1';
+});
+</script>
 
 <?php require_once '../app/views/inc/footer.php'; ?>

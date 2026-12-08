@@ -198,6 +198,24 @@ class VacacionesController extends Controller {
         header('Location: ' . URL_ROOT . '/vacaciones/feriados');
     }
 
+    public function editarFeriado($id = null) {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') { header('Location: ' . URL_ROOT . '/vacaciones/feriados'); return; }
+        $_POST = $this->sanitizePost();
+        try {
+            $fecha  = trim($_POST['fecha'] ?? '');
+            $nombre = trim($_POST['nombre'] ?? '');
+            $rec    = !empty($_POST['recurrente']);
+            if ($fecha === '' || $nombre === '') throw new Exception('Indica la fecha y el nombre del feriado.');
+            $d = \DateTime::createFromFormat('Y-m-d', $fecha);
+            if (!$d || $d->format('Y-m-d') !== $fecha) throw new Exception('La fecha no es válida.');
+            Feriado::actualizar((int)$id, $fecha, $nombre, $rec, $this->getUserId());
+            flash('global_msg', 'Feriado actualizado.');
+        } catch (Exception $e) {
+            flash('global_msg', $e->getMessage(), 'danger');
+        }
+        header('Location: ' . URL_ROOT . '/vacaciones/feriados');
+    }
+
     public function eliminarFeriado($id) {
         try {
             Feriado::eliminar((int)$id, $this->getUserId());
