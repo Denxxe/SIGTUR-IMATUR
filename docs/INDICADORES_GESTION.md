@@ -84,7 +84,7 @@ El dashboard es **role-aware**: cada bloque solo se calcula y muestra según el 
 | **Rutas activas** | Oferta turística disponible. | `COUNT(*)` de rutas en estado `Activa`. | `rutas` |
 | **Pasantes en curso** | Pasantías vigentes. | `COUNT(*)` de pasantes en estado `En Curso`. | `pasantes` |
 | **Tasa de ocupación de actividades** | Qué tan llenas están las actividades respecto al cupo. | `SUM(inscritos) / SUM(cupo_maximo) × 100` sobre talleres del año, no cancelados y con `cupo_maximo > 0`. | `talleres` ⟕ `participantes_taller` |
-| **Tasa de finalización** | Eficacia de ejecución formativa. | `finalizados / total_actividades_año × 100`. | `talleres` |
+| **Tasa de finalización** | Eficacia de ejecución formativa. | `finalizadas / actividades que ya debían terminar × 100` (finalizadas, canceladas, programadas con inicio pasado o en curso con cierre pasado; las futuras no cuentan como incumplidas). Verde ≥80%, ámbar ≥45%. | `talleres` |
 | **Tasa de cancelación** | Pérdida/deserción de actividades. | `cancelados / total_actividades_año × 100`. | `talleres` |
 | **Actividades por mes (6 meses)** | Mini-tendencia de programación. | `COUNT(*)` por `YYYY-MM`, últimos 6 meses (rellenados con 0). | `talleres` |
 
@@ -164,9 +164,9 @@ Ruta: `reportes/indicadores`. Acceso: todos los roles. Origen: `ReportesControll
 | **CMI-F01** | **Cobertura territorial por parroquia** | Alcance geográfico más fino que el municipal. | `COUNT(DISTINCT parroquia de la sede) / total de parroquias × 100`, talleres del año. Se muestra dentro de la tarjeta de Cobertura Municipal. | `talleres` ⋈ `ubicaciones_formacion` (+ `parroquia`) |
 | **F-2** | **Tipo de entidad atendida** | Qué clase de público se forma (Personal IMATUR / tipo de ente externo). | Talleres y participantes agrupados por `CASE`: interna → "Personal IMATUR"; si no, `tipo_ente`; si vacío → "Sin especificar". | `talleres` ⟕ `participantes_taller` |
 | **F-5** | **Capacitadores activos (top 10)** | Productividad de facilitadores (actividades y personas formadas). | Por facilitador: `COUNT(talleres)` y `SUM(inscritos)` del año, orden desc, límite 10. | `talleres` ⋈ `empleados` ⋈ `personas` ⟕ `participantes_taller` |
-| **F-META** | **Meta anual de formación** | Avance contra la meta institucional de actividades ejecutadas. | `talleres_finalizados_año / meta_talleres_anio`. Numerador = `COUNT(*)` talleres `Finalizado` del año. | `talleres` + `configuracion_sistema` |
+| **F-META** | **Meta anual de formación** | Avance contra la meta institucional de actividades ejecutadas. | `talleres_finalizados_año / meta_talleres_anio`. Numerador = `COUNT(*)` talleres `Finalizado` del año. Puede pasar de 100% (la barra se llena). Verde ≥90%, ámbar ≥45%. | `talleres` + `configuracion_sistema` |
 | **PROP-F01** | **Tasa de ocupación de actividades (año)** | Eficiencia en el uso del cupo ofertado. | `SUM(inscritos) / SUM(cupo_maximo) × 100` sobre talleres del año, no cancelados, con `cupo_maximo > 0`. | `talleres` ⟕ `participantes_taller` |
-| **PROP-F02** | **Tasa de finalización (año)** | Eficacia de ejecución. | `finalizados / total_actividades_año × 100`. | `talleres` |
+| **PROP-F02** | **Tasa de finalización (año)** | Eficacia de ejecución. | `finalizadas / actividades que ya debían terminar × 100` (finalizadas, canceladas, programadas con inicio pasado o en curso con cierre pasado; las futuras no cuentan como incumplidas). Verde ≥80%, ámbar ≥45%. | `talleres` |
 | **PROP-F05** | **Tasa de cancelación (año)** | Indicador de deserción/pérdida de actividades. | `cancelados / total_actividades_año × 100`. | `talleres` |
 
 ### 3.4 Sección Turismo
@@ -174,7 +174,7 @@ Ruta: `reportes/indicadores`. Acceso: todos los roles. Origen: `ReportesControll
 | ID | Indicador | Para qué sirve | Fórmula | Fuente |
 |----|-----------|----------------|---------|--------|
 | **T-2** | **Participantes por tipo de ruta** | Demanda relativa de cada tipo de ruta. | Por `tipo_ruta` (NULL → "General"): `COUNT(DISTINCT rutas)` y `COUNT(participantes)`. | `rutas` ⟕ `participantes_ruta` |
-| **T-1** | **Meta anual de rutas** | Avance contra la meta de rutas ejecutadas. | `rutas_finalizadas_año / meta_rutas_anio`. Numerador = `COUNT(*)` rutas `Finalizada` con `EXTRACT(YEAR FROM COALESCE(fecha_visita, created_at)) = año`. | `rutas` + `configuracion_sistema` |
+| **T-1** | **Meta anual de rutas** | Avance contra la meta de rutas ejecutadas. | `salidas_ejecutadas_año / meta_rutas_anio`. Numerador = `COUNT(*)` de `ruta_ejecuciones` en estado `Ejecutado` del año (mig. 078). Puede pasar de 100% (la barra se llena). Verde ≥90%, ámbar ≥45%. | `rutas` + `configuracion_sistema` |
 | **T-DEMO** | **Demografía de participantes en rutas (año)** | Desagregación por género/edad de quienes recorren rutas ejecutadas en el año. | Conteos condicionales: con cédula → `personas.genero` (M/F); libres (niños/as) → `genero_libre`. Solo rutas con `COALESCE(fecha_visita, created_at)` del año. | `participantes_ruta` ⟕ `personas` (+ `EXISTS rutas`) |
 | **CMI-T01** | **Frecuencia de rutas por período** | Ritmo de ejecución de rutas a lo largo del tiempo. | `COUNT(*)` de rutas `Finalizada` agrupadas por mes (`YYYY-MM` de `COALESCE(fecha_visita, created_at)`), últimos 6 meses. Gráfica de barras. | `rutas` |
 

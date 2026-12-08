@@ -85,7 +85,7 @@ if ($ve('visitas')) {
 if ($ve('talleres') || $ve('rutas') || $ve('pasantes')) {
     $colOcup = ($data['tasaOcupacion']??0)>=75?'#059669':(($data['tasaOcupacion']??0)>=50?'#D97706':'#DC2626');
     $tFin    = $data['tasaFinaliz'] ?? null;
-    $colFin  = $tFin === null ? '#64748B' : ($tFin >= 85 ? '#059669' : ($tFin >= 70 ? '#D97706' : '#DC2626'));
+    $colFin  = $tFin === null ? '#64748B' : ($tFin >= 80 ? '#059669' : ($tFin >= 45 ? '#D97706' : '#DC2626'));
     // Cada tarjeta aparece solo si el rol tiene el módulo que la alimenta.
     $ftCards = array_values(array_filter([
         $ve('talleres') ? ['label'=>'Actividades Activas',   'value'=>number_format($data['kpiActividadesActivas']??0),'sub'=>'en curso o programadas',         'icon'=>'bi-mortarboard-fill',    'bg'=>'#7C3AED','href'=>URL_ROOT.'/talleres/index',
@@ -100,7 +100,7 @@ if ($ve('talleres') || $ve('rutas') || $ve('pasantes')) {
             'status'=>kpiSt($data['tasaOcupacion']??0,75,50)] : null,
         $ve('talleres') ? ['label'=>'Tasa Finalización',     'value'=>$tFin === null ? '—' : $tFin.'%',
             'sub'=>(int)($data['finalizadasAnio']??0).' de '.(int)($data['debianAnio']??0).' que ya debían concluir', 'icon'=>'bi-check-circle-fill',   'bg'=>$colFin,
-            'status'=>$tFin === null ? 'neutral' : kpiSt($tFin,85,70)] : null,
+            'status'=>$tFin === null ? 'neutral' : kpiSt($tFin,80,45)] : null,
     ]));
     $kpiSections[] = ['label'=>'Formación y Turismo','color'=>'#7C3AED','icon'=>'bi-mortarboard','cards'=>$ftCards];
 }

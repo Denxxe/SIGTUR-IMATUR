@@ -106,8 +106,11 @@ $colOcup        = $tasaOcupacion >= 75 ? '#059669' : ($tasaOcupacion >= 50 ? '#D
 $totalActs   = (int)($data['kpiEficienciaActs']->total       ?? 0);
 $finalizadas = (int)($data['kpiEficienciaActs']->finalizadas  ?? 0);
 $canceladas  = (int)($data['kpiEficienciaActs']->canceladas   ?? 0);
-$tasaFinaliz = $totalActs > 0 ? round(($finalizadas / $totalActs) * 100, 1) : 0;
-$colFinaliz  = $tasaFinaliz >= 85 ? '#059669' : ($tasaFinaliz >= 70 ? '#D97706' : '#DC2626');
+// Eficacia: solo sobre las actividades que ya debían terminar (finalizadas, canceladas o con
+// fecha de cierre pasada). Las programadas o en curso no cuentan todavía como incumplidas.
+$actsVencidas = (int)($data['kpiEficienciaActs']->vencidas ?? 0);
+$tasaFinaliz = $actsVencidas > 0 ? round(($finalizadas / $actsVencidas) * 100, 1) : 0;
+$colFinaliz  = $tasaFinaliz >= 80 ? '#059669' : ($tasaFinaliz >= 45 ? '#D97706' : '#DC2626');
 $tasaCancel  = $totalActs > 0 ? round(($canceladas  / $totalActs) * 100, 1) : 0;
 $colCancel   = $tasaCancel <= 5  ? '#059669' : ($tasaCancel <= 10 ? '#D97706' : '#DC2626');
 
@@ -119,10 +122,11 @@ $colDeprec    = $tasaDeprec <= 10 ? '#059669' : ($tasaDeprec <= 15 ? '#D97706' :
 // ── Metas (para el semáforo institucional) ────────────────────────────────
 $semMetaTall  = (int)($data['metaTalleres'] ?? 0);
 $semTallAnio  = (int)($data['talleresAnio'] ?? 0);
-$semPctTall   = $semMetaTall > 0 ? min(100, round(($semTallAnio / $semMetaTall) * 100)) : null;
+// Sin tope: superar la meta se muestra tal cual (7 de 2 = 350%); solo la barra se limita a 100.
+$semPctTall   = $semMetaTall > 0 ? (int)round(($semTallAnio / $semMetaTall) * 100) : null;
 $semMetaRut   = (int)($data['metaRutas'] ?? 0);
 $semRutAnio   = (int)($data['rutasAnio'] ?? 0);
-$semPctRut    = $semMetaRut > 0 ? min(100, round(($semRutAnio / $semMetaRut) * 100)) : null;
+$semPctRut    = $semMetaRut > 0 ? (int)round(($semRutAnio / $semMetaRut) * 100) : null;
 
 // ── Helper de semáforo: traduce un estado a color, ícono y veredicto ──────
 function semaforo(string $estado): array {
@@ -206,9 +210,9 @@ $semTiles[] = [
     'area'   => 'Eficacia Formativa',
     'ver'    => $ve('talleres'),
     'icon'   => 'bi-mortarboard-fill',
-    'estado' => $totalActs === 0 ? 'nodata' : ($tasaFinaliz >= 85 ? 'ok' : ($tasaFinaliz >= 70 ? 'warn' : 'crit')),
-    'metric' => $totalActs === 0 ? '— sin actividades' : $tasaFinaliz . '% finalizadas',
-    'hint'   => 'Meta ≥ 85%',
+    'estado' => $actsVencidas === 0 ? 'nodata' : ($tasaFinaliz >= 80 ? 'ok' : ($tasaFinaliz >= 45 ? 'warn' : 'crit')),
+    'metric' => $actsVencidas === 0 ? '— sin actividades vencidas' : $tasaFinaliz . '% finalizadas',
+    'hint'   => 'Meta ≥ 80%',
 ];
 // 2. Ocupación de cupos
 $semTiles[] = [
@@ -233,7 +237,7 @@ $semTiles[] = [
     'area'   => 'Meta de Formación',
     'ver'    => $ve('talleres'),
     'icon'   => 'bi-flag-fill',
-    'estado' => $semPctTall === null ? 'nometa' : ($semPctTall >= 100 ? 'ok' : ($semPctTall >= 70 ? 'warn' : 'crit')),
+    'estado' => $semPctTall === null ? 'nometa' : ($semPctTall >= 90 ? 'ok' : ($semPctTall >= 45 ? 'warn' : 'crit')),
     'metric' => $semPctTall === null ? '— meta no definida' : $semPctTall . '% (' . $semTallAnio . '/' . $semMetaTall . ')',
     'hint'   => 'Actividades ejecutadas',
 ];
@@ -242,7 +246,7 @@ $semTiles[] = [
     'area'   => 'Meta de Rutas',
     'ver'    => $ve('rutas'),
     'icon'   => 'bi-geo-alt-fill',
-    'estado' => $semPctRut === null ? 'nometa' : ($semPctRut >= 100 ? 'ok' : ($semPctRut >= 70 ? 'warn' : 'crit')),
+    'estado' => $semPctRut === null ? 'nometa' : ($semPctRut >= 90 ? 'ok' : ($semPctRut >= 45 ? 'warn' : 'crit')),
     'metric' => $semPctRut === null ? '— meta no definida' : $semPctRut . '% (' . $semRutAnio . '/' . $semMetaRut . ')',
     'hint'   => 'Rutas ejecutadas',
 ];
@@ -351,7 +355,7 @@ foreach ($semTiles as $st) {
                     <div class="u-minw-0 u-flex-1">
                         <div class="u-fs-0_65rem u-fw-600 u-tt-uppercase u-ls-0_07em u-c-text-secondary u-mb-4px">Finalización de Actividades</div>
                         <div style="font-size:1.875rem;font-weight:800;color:<?php echo $colFinaliz; ?>;line-height:1;margin-bottom:4px;"><?php echo $tasaFinaliz; ?>%</div>
-                        <div class="u-fs-0_65rem u-c-text-tertiary"><?php echo $finalizadas; ?> finalizadas de <?php echo $totalActs; ?></div>
+                        <div class="u-fs-0_65rem u-c-text-tertiary"><?php echo $finalizadas; ?> finalizadas de <?php echo $actsVencidas; ?> que ya debían terminar</div>
                         <div class="u-mt-5px"><?php echo verdictPill($colFinaliz); ?></div>
                     </div>
                     <div style="flex-shrink:0;width:38px;height:38px;border-radius:8px;background:<?php echo $colFinaliz; ?>22;display:flex;align-items:center;justify-content:center;">
@@ -362,7 +366,7 @@ foreach ($semTiles as $st) {
                     <div class="u-h-4px u-bg-bg-muted u-br-2px u-ov-hidden">
                         <div style="height:100%;width:<?php echo min(100,$tasaFinaliz); ?>%;background:<?php echo $colFinaliz; ?>;border-radius:2px;"></div>
                     </div>
-                    <div class="u-ta-right u-mt-2px"><span class="u-fs-9px u-c-text-tertiary">Meta: ≥ 85%</span></div>
+                    <div class="u-ta-right u-mt-2px"><span class="u-fs-9px u-c-text-tertiary">Meta: ≥ 80%</span></div>
                 </div>
             </div>
         </div>
@@ -712,8 +716,8 @@ $amDesp = (int)($data['amonDespido'] ?? 0);
 <?php
 $metaTall  = (int)($data['metaTalleres'] ?? 0);
 $tallAnio  = (int)($data['talleresAnio'] ?? 0);
-$pctTall   = ($metaTall > 0) ? min(100, round(($tallAnio / $metaTall) * 100)) : null;
-$colTall   = $pctTall === null ? '#7C3AED' : ($pctTall >= 100 ? '#059669' : ($pctTall >= 70 ? '#D97706' : '#7C3AED'));
+$pctTall   = ($metaTall > 0) ? (int)round(($tallAnio / $metaTall) * 100) : null;   // puede pasar de 100
+$colTall   = $pctTall === null ? '#7C3AED' : ($pctTall >= 90 ? '#059669' : ($pctTall >= 45 ? '#D97706' : '#7C3AED'));
 ?>
 <?php if ($metaTall > 0): ?>
 <div class="sig-card anim-slide-up" style="margin-bottom:var(--sp-4); border-left:3px solid <?php echo $colTall; ?>;">
@@ -734,10 +738,10 @@ $colTall   = $pctTall === null ? '#7C3AED' : ($pctTall >= 100 ? '#059669' : ($pc
             </div>
         </div>
         <div class="u-mt-sp-3 u-h-8px u-bg-bg-muted u-br-4px u-ov-hidden">
-            <div style="height:100%;width:<?php echo $pctTall; ?>%;background:<?php echo $colTall; ?>;border-radius:4px;transition:width 1s;"></div>
+            <div style="height:100%;width:<?php echo min(100, (int)$pctTall); ?>%;background:<?php echo $colTall; ?>;border-radius:4px;transition:width 1s;"></div>
         </div>
         <?php if ($pctTall >= 100): ?>
-            <div class="u-mt-sp-2 u-fs-12px u-c-x059669 u-fw-600"><i class="bi bi-check-circle-fill"></i> ¡Meta alcanzada!</div>
+            <div class="u-mt-sp-2 u-fs-12px u-c-x059669 u-fw-600"><i class="bi bi-check-circle-fill"></i> ¡Meta alcanzada!<?php if ($tallAnio > $metaTall): ?> Se superó por <?php echo $tallAnio - $metaTall; ?> actividad(es).<?php endif; ?></div>
         <?php else: $faltan = $metaTall - $tallAnio; ?>
             <div class="u-mt-sp-2 u-fs-12px u-c-text-tertiary">Faltan <?php echo $faltan; ?> actividad(es) para cumplir la meta</div>
         <?php endif; ?>
@@ -1087,8 +1091,8 @@ $instEducativas = ($instPorTipo['Escuela'] ?? 0) + ($instPorTipo['Liceo'] ?? 0);
 <?php
 $metaR  = (int)($data['metaRutas']  ?? 0);
 $rutasA = (int)($data['rutasAnio']  ?? 0);
-$pctR   = ($metaR > 0) ? min(100, round(($rutasA / $metaR) * 100)) : null;
-$colR   = $pctR === null ? '#D97706' : ($pctR >= 100 ? '#059669' : ($pctR >= 70 ? '#D97706' : '#DC2626'));
+$pctR   = ($metaR > 0) ? (int)round(($rutasA / $metaR) * 100) : null;   // puede pasar de 100
+$colR   = $pctR === null ? '#D97706' : ($pctR >= 90 ? '#059669' : ($pctR >= 45 ? '#D97706' : '#DC2626'));
 ?>
 <?php if ($metaR > 0): ?>
 <div class="sig-card anim-slide-up" style="margin-bottom:var(--sp-4); border-left:3px solid <?php echo $colR; ?>;">
@@ -1109,10 +1113,10 @@ $colR   = $pctR === null ? '#D97706' : ($pctR >= 100 ? '#059669' : ($pctR >= 70 
             </div>
         </div>
         <div class="u-mt-sp-3 u-h-8px u-bg-bg-muted u-br-4px u-ov-hidden">
-            <div style="height:100%;width:<?php echo $pctR; ?>%;background:<?php echo $colR; ?>;border-radius:4px;transition:width 1s;"></div>
+            <div style="height:100%;width:<?php echo min(100, (int)$pctR); ?>%;background:<?php echo $colR; ?>;border-radius:4px;transition:width 1s;"></div>
         </div>
         <?php if ($pctR >= 100): ?>
-            <div class="u-mt-sp-2 u-fs-12px u-c-x059669 u-fw-600"><i class="bi bi-check-circle-fill"></i> ¡Meta alcanzada!</div>
+            <div class="u-mt-sp-2 u-fs-12px u-c-x059669 u-fw-600"><i class="bi bi-check-circle-fill"></i> ¡Meta alcanzada!<?php if ($rutasA > $metaR): ?> Se superó por <?php echo $rutasA - $metaR; ?> ruta(s).<?php endif; ?></div>
         <?php else: $faltanR = $metaR - $rutasA; ?>
             <div class="u-mt-sp-2 u-fs-12px u-c-text-tertiary">Faltan <?php echo $faltanR; ?> ruta(s) para cumplir la meta</div>
         <?php endif; ?>

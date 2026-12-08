@@ -350,7 +350,13 @@ trait ReportesIndicadoresTrait {
             $db->query("SELECT
                             COUNT(*) AS total,
                             COUNT(CASE WHEN estado = 'Finalizado' THEN 1 END) AS finalizadas,
-                            COUNT(CASE WHEN estado = 'Cancelado'  THEN 1 END) AS canceladas
+                            COUNT(CASE WHEN estado = 'Cancelado'  THEN 1 END) AS canceladas,
+                            -- Las que ya debían terminar: base de la eficacia formativa.
+                            -- Misma regla que la «Tasa Finalización» del dashboard.
+                            COUNT(CASE WHEN estado IN ('Finalizado', 'Cancelado')
+                                         OR (estado = 'Programado' AND fecha_inicio < CURRENT_DATE)
+                                         OR (estado = 'En Curso' AND fecha_fin IS NOT NULL AND fecha_fin < CURRENT_DATE)
+                                       THEN 1 END) AS vencidas
                         FROM talleres
                         WHERE is_active = TRUE
                           AND EXTRACT(YEAR FROM fecha_inicio) = :anio");
