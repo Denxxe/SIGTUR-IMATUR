@@ -16,5 +16,5 @@ Thumbs.db
 .idea/
 .vscode/
 
-# Datos de Docker (documentos subidos y respaldos del contenedor)
-docker-data/
+# Configuración local de Claude Code (propia de cada equipo)
+.claude/settings.local.json

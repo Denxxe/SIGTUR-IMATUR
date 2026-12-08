@@ -408,7 +408,7 @@ datos (no los inventamos nosotros):
 | Dato | Para qué |
 |---|---|
 | **Dirección (URL) con la que se entrará** | Por ejemplo, la IP del equipo en la red de IMATUR o un dominio |
-| **Equipo donde quedará instalado** | Una PC de la oficina (con Docker) o un servidor |
+| **Equipo donde quedará instalado** | Una PC de la oficina (con Laragon) o un servidor |
 | **Clave de la base de datos** | Reemplaza la de desarrollo |
 | **Clave del usuario administrador** | La define una persona de IMATUR al recibir el sistema |
 | **Datos del correo saliente** | Ver §6, pregunta 1 |

@@ -132,8 +132,8 @@ class AuditLog extends Model
         // Si no se provee instancia, creamos una nueva.
         $db = $dbInstance ? $dbInstance : new Database();
 
-        // El navegador (mig. 089) distingue teléfono/PC cuando la IP no sirve:
-        // en Docker Desktop todas llegan como la puerta de enlace 172.18.0.x.
+        // El navegador (mig. 089) distingue teléfono/PC cuando la IP no basta
+        // (detrás de un proxy o un túnel todas llegan desde la misma dirección).
         $ua = isset($_SERVER['HTTP_USER_AGENT']) ? mb_substr((string)$_SERVER['HTTP_USER_AGENT'], 0, 255) : null;
         $conUa = self::$tieneUserAgent !== false;
 

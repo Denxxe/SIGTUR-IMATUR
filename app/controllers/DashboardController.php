@@ -132,7 +132,9 @@ class DashboardController extends Controller {
                                   JOIN empleados e ON e.is_active = TRUE
                                        AND (e.fecha_ingreso IS NULL OR e.fecha_ingreso <= d.dia)
                                        AND (e.fecha_egreso  IS NULL OR e.fecha_egreso  >  d.dia)
-                                  LEFT JOIN horarios h ON h.id = e.id_horario
+                                  -- Sin horario asignado (p. ej. la cuenta Super Admin) no hay
+                                  -- jornada contra la cual esperar un marcaje.
+                                  JOIN horarios h ON h.id = e.id_horario
                                  WHERE NOT EXISTS (SELECT 1 FROM permisos_laborales p
                                                     WHERE p.id_empleado = e.id AND p.is_active = TRUE AND p.estado = 'Aprobado'
                                                       AND d.dia BETWEEN p.fecha_inicio AND p.fecha_fin)
@@ -162,7 +164,7 @@ class DashboardController extends Controller {
                                   JOIN empleados e ON e.is_active = TRUE
                                        AND (e.fecha_ingreso IS NULL OR e.fecha_ingreso <= d.dia)
                                        AND (e.fecha_egreso  IS NULL OR e.fecha_egreso  >  d.dia)
-                                  LEFT JOIN horarios h ON h.id = e.id_horario
+                                  JOIN horarios h ON h.id = e.id_horario
                                  WHERE COALESCE(h.dias_laborales, '') NOT ILIKE '%rotaci%'
                                    AND NOT EXISTS (SELECT 1 FROM asistencias a
                                                     WHERE a.id_empleado = e.id AND a.is_active = TRUE AND a.fecha = d.dia)
@@ -220,8 +222,10 @@ class DashboardController extends Controller {
 
                 // Amonestaciones: empleados en causa de despido (>= límite)
                 $db->query("SELECT COUNT(*) AS total FROM (
-                                SELECT id_empleado FROM amonestaciones WHERE is_active = TRUE
-                                GROUP BY id_empleado HAVING COUNT(*) >= :lim) q");
+                                SELECT a.id_empleado FROM amonestaciones a
+                                JOIN empleados e ON e.id = a.id_empleado AND e.is_active = TRUE AND e.fecha_egreso IS NULL
+                                WHERE a.is_active = TRUE   -- un egresado ya no está «en causa de despido»
+                                GROUP BY a.id_empleado HAVING COUNT(*) >= :lim) q");
                 $db->bind(':lim', Amonestacion::limiteDespido());
                 $data['kpiAmonDespido'] = (int)($db->single()->total ?? 0);
 

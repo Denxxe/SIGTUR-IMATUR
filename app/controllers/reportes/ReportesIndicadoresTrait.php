@@ -430,8 +430,10 @@ trait ReportesIndicadoresTrait {
                         FROM amonestaciones WHERE is_active = TRUE");
             $amonResumen = $db->single();
             $db->query("SELECT COUNT(*) AS total FROM (
-                            SELECT id_empleado FROM amonestaciones WHERE is_active = TRUE
-                            GROUP BY id_empleado HAVING COUNT(*) >= :lim) q");
+                            SELECT a.id_empleado FROM amonestaciones a
+                            JOIN empleados e ON e.id = a.id_empleado AND e.is_active = TRUE AND e.fecha_egreso IS NULL
+                            WHERE a.is_active = TRUE   -- un egresado ya no está «en causa de despido»
+                            GROUP BY a.id_empleado HAVING COUNT(*) >= :lim) q");
             $db->bind(':lim', Amonestacion::limiteDespido());
             $amonDespido = (int)($db->single()->total ?? 0);
 
