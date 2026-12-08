@@ -53,6 +53,14 @@
         </div>
 
         <script>
+            // Si el navegador restaura esta página desde su caché de ida y vuelta
+            // («Atrás» después de cerrar sesión), recargarla: el servidor decide
+            // si la sesión sigue viva y, si no, manda al login.
+            // (Solo bfcache: una vuelta normal ya la vuelve a pedir por el no-store.)
+            window.addEventListener('pageshow', function (e) {
+                if (e.persisted) location.reload();
+            });
+
             // ==================== IDEMPOTENCIA / ANTI DOBLE-ENVÍO (B10) ====================
             // Token de un solo uso emitido por el servidor; se inyecta en cada formulario
             // POST y el backend lo consume (Router). Un reenvío con el mismo token se ignora.

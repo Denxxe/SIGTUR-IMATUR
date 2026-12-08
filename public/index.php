@@ -32,6 +32,16 @@ session_set_cookie_params([
 ]);
 session_start();
 
+// ── Sin caché para las páginas del sistema ────────────────────────────────
+// Sin esto, al cerrar sesión y pulsar «Atrás» el navegador mostraba la copia
+// guardada de las páginas (con sus datos) aunque la sesión ya no existiera.
+// `no-store` también las saca de la caché de ida y vuelta (bfcache). Los
+// archivos estáticos (CSS/JS/imágenes) no pasan por aquí y siguen en caché;
+// las descargas que fijan su propio Cache-Control lo reemplazan.
+header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+header('Pragma: no-cache');
+header('Expires: 0');
+
 // Cargar Helpers
 require_once '../app/helpers/session_helper.php';
 require_once '../app/helpers/mail_helper.php';

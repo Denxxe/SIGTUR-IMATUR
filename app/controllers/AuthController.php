@@ -127,12 +127,26 @@ class AuthController extends Controller {
     }
 
     public function logout() {
-        unset($_SESSION['user_id']);
-        unset($_SESSION['user_username']);
-        unset($_SESSION['user_rol']);
-        unset($_SESSION['user_empleado_id']);
+        // Vaciar la sesión entera (no solo las claves de usuario), borrar la
+        // cookie y destruirla en el servidor.
+        $_SESSION = [];
+        if (ini_get('session.use_cookies')) {
+            $p = session_get_cookie_params();
+            setcookie(session_name(), '', [
+                'expires'  => time() - 42000,
+                'path'     => $p['path'],
+                'domain'   => $p['domain'],
+                'secure'   => $p['secure'],
+                'httponly' => $p['httponly'],
+                'samesite' => $p['samesite'] ?? 'Lax',
+            ]);
+        }
         session_destroy();
+        // Que el navegador descarte las páginas que tenga guardadas de este sitio,
+        // para que «Atrás» no muestre nada de la sesión cerrada.
+        header('Clear-Site-Data: "cache"');
         header('Location: ' . URL_ROOT . '/auth/login');
+        exit;
     }
 
     // ── Recuperación de contraseña por correo (autoservicio) ─────────────────
