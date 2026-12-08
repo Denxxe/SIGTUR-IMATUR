@@ -355,7 +355,7 @@ trait ReportesIndicadoresTrait {
                             -- Misma regla que la «Tasa Finalización» del dashboard.
                             COUNT(CASE WHEN estado IN ('Finalizado', 'Cancelado')
                                          OR (estado = 'Programado' AND fecha_inicio < CURRENT_DATE)
-                                         OR (estado = 'En Curso' AND fecha_fin IS NOT NULL AND fecha_fin < CURRENT_DATE)
+                                         OR (estado = 'En Curso' AND COALESCE(fecha_fin, fecha_inicio) < CURRENT_DATE)
                                        THEN 1 END) AS vencidas
                         FROM talleres
                         WHERE is_active = TRUE

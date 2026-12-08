@@ -695,7 +695,8 @@ class Taller extends Model {
                     WHERE is_active = TRUE
                       AND (
                           (estado = 'Programado' AND fecha_inicio < CURRENT_DATE)
-                          OR (estado = 'En Curso' AND fecha_fin IS NOT NULL AND fecha_fin < CURRENT_DATE)
+                          -- Sin fecha de fin = actividad de un solo día.
+                          OR (estado = 'En Curso' AND COALESCE(fecha_fin, fecha_inicio) < CURRENT_DATE)
                       )");
         return (int)($db->single()->total ?? 0);
     }

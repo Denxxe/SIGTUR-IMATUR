@@ -122,6 +122,9 @@ class DashboardController extends Controller {
                 } catch (\Throwable $e) { $diasCob = []; }
                 $data['kpiCoberturaAsist'] = null;
                 $data['kpiDiasHabilesMes'] = count($diasCob);
+                $data['kpiAsistEsperadas'] = 0;
+                $data['kpiAsistRegistradas'] = 0;
+                $data['kpiSinMarcaje'] = null;
                 if ($diasCob) {
                     $arr = '{' . implode(',', $diasCob) . '}';
                     $db->query("SELECT COALESCE(SUM(CASE WHEN h.dias_laborales ILIKE '%rotaci%' THEN 0.5 ELSE 1 END), 0) AS esperadas
@@ -143,9 +146,35 @@ class DashboardController extends Controller {
                                  WHERE is_active = TRUE AND fecha = ANY(CAST(:dias AS date[]))");
                     $db->bind(':dias', $arr);
                     $registradas = (int)($db->single()->total ?? 0);
+                    $data['kpiAsistEsperadas']   = (int)round($esperadas);
+                    $data['kpiAsistRegistradas'] = $registradas;
                     if ($esperadas > 0) {
                         $data['kpiCoberturaAsist'] = (int)round(min(100, $registradas * 100 / $esperadas));
                     }
+
+                    // Ausencias reales: día-persona de los días hábiles cerrados en que el
+                    // empleado debía venir y no marcó, sin permiso/reposo ni vacaciones.
+                    // Las faltas solo se registran a mano, así que contarlas a ellas daba
+                    // «0 ausencias» aunque nadie hubiera marcado. Se excluye la rotación
+                    // A/B: el sistema no sabe qué días le tocan a cada grupo.
+                    $db->query("SELECT COUNT(*) AS total
+                                  FROM unnest(CAST(:dias AS date[])) AS d(dia)
+                                  JOIN empleados e ON e.is_active = TRUE
+                                       AND (e.fecha_ingreso IS NULL OR e.fecha_ingreso <= d.dia)
+                                       AND (e.fecha_egreso  IS NULL OR e.fecha_egreso  >  d.dia)
+                                  LEFT JOIN horarios h ON h.id = e.id_horario
+                                 WHERE COALESCE(h.dias_laborales, '') NOT ILIKE '%rotaci%'
+                                   AND NOT EXISTS (SELECT 1 FROM asistencias a
+                                                    WHERE a.id_empleado = e.id AND a.is_active = TRUE AND a.fecha = d.dia)
+                                   AND NOT EXISTS (SELECT 1 FROM permisos_laborales p
+                                                    WHERE p.id_empleado = e.id AND p.is_active = TRUE AND p.estado = 'Aprobado'
+                                                      AND d.dia BETWEEN p.fecha_inicio AND p.fecha_fin)
+                                   AND NOT EXISTS (SELECT 1 FROM vacaciones v
+                                                    WHERE v.id_empleado = e.id AND v.is_active = TRUE
+                                                      AND v.estado IN ('Aprobado','En Curso','Completado')
+                                                      AND d.dia BETWEEN v.fecha_inicio AND v.fecha_fin)");
+                    $db->bind(':dias', $arr);
+                    $data['kpiSinMarcaje'] = (int)($db->single()->total ?? 0);
                 }
 
                 // Contratos por vencer: usa el vencimiento del contrato (no la fecha de egreso real, que es R-12).
@@ -155,6 +184,14 @@ class DashboardController extends Controller {
                               AND fecha_vencimiento_contrato IS NOT NULL
                               AND fecha_vencimiento_contrato BETWEEN CURRENT_DATE AND (CURRENT_DATE + ($diasContrato || ' days')::INTERVAL)");
                 $data['kpiContratosVencen'] = (int)($db->single()->total ?? 0);
+
+                // Contratos que YA vencieron y el empleado sigue activo: o se renovó sin
+                // actualizar la fecha o falta procesar el egreso. Es lo urgente.
+                $db->query("SELECT COUNT(*) AS total FROM empleados
+                            WHERE is_active = TRUE AND tipo_contrato = 'Contratado'
+                              AND fecha_egreso IS NULL
+                              AND fecha_vencimiento_contrato < CURRENT_DATE");
+                $data['kpiContratosVencidos'] = (int)($db->single()->total ?? 0);
 
                 $db->query("SELECT TO_CHAR(a.fecha, 'YYYY-MM') AS mes, COUNT(*) AS total
                             FROM asistencias a
@@ -173,8 +210,13 @@ class DashboardController extends Controller {
                             WHERE is_active = TRUE AND estado = 'Aprobado'
                               AND CURRENT_DATE BETWEEN fecha_inicio AND fecha_fin");
                 $data['kpiPermisosVigentes'] = (int)($db->single()->total ?? 0);
-                $db->query("SELECT COUNT(*) AS total FROM permisos_laborales WHERE is_active = TRUE AND estado = 'Pendiente'");
-                $data['kpiPermisosPendientes'] = (int)($db->single()->total ?? 0);
+                $db->query("SELECT COUNT(*) AS total,
+                                   COUNT(CASE WHEN fecha_inicio <= CURRENT_DATE THEN 1 END) AS atrasados
+                              FROM permisos_laborales WHERE is_active = TRUE AND estado = 'Pendiente'");
+                $pp = $db->single();
+                $data['kpiPermisosPendientes'] = (int)($pp->total ?? 0);
+                // Pendientes cuya fecha ya llegó: se pidieron y nadie respondió a tiempo.
+                $data['kpiPermisosAtrasados']  = (int)($pp->atrasados ?? 0);
 
                 // Amonestaciones: empleados en causa de despido (>= límite)
                 $db->query("SELECT COUNT(*) AS total FROM (
@@ -256,6 +298,16 @@ class DashboardController extends Controller {
                 // o En Curso con fecha de fin pasada sin finalizar (U4).
                 $data['kpiTalleresVencidos'] = Taller::contarVencidos();
 
+                // Salidas de rutas con fecha pasada que siguen «Programado»: nadie marcó
+                // si se ejecutaron o no. No se cierran solas (la Presidencia aprueba y
+                // al ejecutarse nace la ficha), así que se avisan.
+                $data['kpiSalidasSinCerrar'] = 0;
+                if ($pu['rutas']) {
+                    $db->query("SELECT COUNT(*) AS total FROM ruta_ejecuciones
+                                WHERE is_active = TRUE AND estado = 'Programado' AND fecha < CURRENT_DATE");
+                    $data['kpiSalidasSinCerrar'] = (int)($db->single()->total ?? 0);
+                }
+
                 // Una actividad cancelada no formó a nadie: no cuenta.
                 $db->query("SELECT COUNT(*) AS total
                             FROM participantes_taller pt
@@ -312,7 +364,7 @@ class DashboardController extends Controller {
                                    COUNT(CASE WHEN estado='Cancelado'  THEN 1 END) AS canceladas,
                                    COUNT(CASE WHEN estado='Finalizado' OR estado='Cancelado'
                                                 OR (estado='Programado' AND fecha_inicio < CURRENT_DATE)
-                                                OR (estado='En Curso' AND fecha_fin IS NOT NULL AND fecha_fin < CURRENT_DATE)
+                                                OR (estado='En Curso' AND COALESCE(fecha_fin, fecha_inicio) < CURRENT_DATE)
                                               THEN 1 END) AS debian
                             FROM talleres WHERE is_active = TRUE AND EXTRACT(YEAR FROM fecha_inicio) = :anio");
                 $db->bind(':anio', $anio);
@@ -401,6 +453,11 @@ class DashboardController extends Controller {
             $alertas = [];
 
             if ($pu['personal']) {
+                if (($data['kpiContratosVencidos'] ?? 0) > 0) {
+                    $n = $data['kpiContratosVencidos'];
+                    $alertas[] = ['tipo' => 'danger', 'ico' => 'bi-person-badge',
+                        'msg' => "$n contrato(s) ya vencido(s) con el empleado activo: renovar la fecha o procesar el egreso"];
+                }
                 if (($data['kpiContratosVencen'] ?? 0) > 0) {
                     $n = $data['kpiContratosVencen'];
                     $alertas[] = ['tipo' => 'warning', 'ico' => 'bi-person-badge',
@@ -409,12 +466,13 @@ class DashboardController extends Controller {
                 if (($data['kpiAmonDespido'] ?? 0) > 0) {
                     $n = $data['kpiAmonDespido'];
                     $alertas[] = ['tipo' => 'danger', 'ico' => 'bi-flag-fill',
-                        'msg' => "$n empleado(s) con 3+ amonestaciones (causa de despido)"];
+                        'msg' => "$n empleado(s) con " . Amonestacion::limiteDespido() . "+ amonestaciones (causa de despido)"];
                 }
                 if (($data['kpiPermisosPendientes'] ?? 0) > 0) {
                     $n = $data['kpiPermisosPendientes'];
                     $alertas[] = ['tipo' => 'info', 'ico' => 'bi-calendar2-week',
-                        'msg' => "$n permiso(s)/reposo(s) pendiente(s) de aprobar"];
+                        'msg' => "$n permiso(s)/reposo(s) pendiente(s) de aprobar"
+                               . (($data['kpiPermisosAtrasados'] ?? 0) > 0 ? " ({$data['kpiPermisosAtrasados']} con la fecha ya cumplida)" : '')];
                 }
             }
             if ($pu['pasantes']) {
@@ -438,6 +496,11 @@ class DashboardController extends Controller {
                     $alertas[] = ['tipo' => 'brand', 'ico' => 'bi-mortarboard',
                         'msg' => "$n actividad(es) de formación actualmente en curso o programadas"];
                 }
+            }
+            if ($pu['rutas'] && ($data['kpiSalidasSinCerrar'] ?? 0) > 0) {
+                $n = $data['kpiSalidasSinCerrar'];
+                $alertas[] = ['tipo' => 'danger', 'ico' => 'bi-geo-alt',
+                    'msg' => "$n salida(s) de ruta con fecha pasada sin cerrar: marcar Ejecutado o No ejecutado"];
             }
             if ($pu['inventario'] && ($data['kpiBienesAlerta'] ?? 0) > 0) {
                 $n = $data['kpiBienesAlerta'];

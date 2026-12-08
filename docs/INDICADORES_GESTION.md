@@ -49,6 +49,19 @@ Almacenados en `configuracion_sistema (clave, valor)` — editables desde **Sist
 
 El dashboard es **role-aware**: cada bloque solo se calcula y muestra según el rol de la sesión. Origen: `DashboardController::index()`.
 
+**Escala de estados (2026-12-07).** Verde: **Óptimo** (ningún fallo, o la meta superada) y **Aceptable** (dentro del margen). Ámbar: **Atención** o **Regular**. Rojo: **Crítico**, **Urgente** o **Bajo**, según lo que diga mejor el indicador. Criterios del bloque Personal:
+
+| Tarjeta | Óptimo | Aceptable | Ámbar | Rojo |
+|---|---|---|---|---|
+| Asistencias (cobertura de lo esperado en días hábiles cerrados) | ≥ 95 % | ≥ 85 % | Atención ≥ 70 % | Bajo |
+| Contratos por vencer | 0 | 1–3 | Regular 4+ | Urgente si alguno **ya venció** con el empleado activo |
+| Permisos/Reposos (se evalúan los pendientes) | 0 | 1–2 | Atención 3+, o uno pendiente con la fecha ya cumplida | — |
+| Amonestaciones (en causa de despido) | 0 | — | Atención 1 | Urgente 2+ |
+| Impuntualidad | 0 % | < 10 % | Regular < 25 % | Crítico |
+| Ausencias (día-persona sin marcar ni justificar; excluye rotación A/B) | 0 | ≤ 3 % de lo esperado | Atención ≤ 10 % | Crítico |
+
+Las **faltas** solo existen si alguien las registra a mano; por eso «Ausencias» cuenta los días sin marcaje (sin permiso, reposo ni vacaciones) y muestra las faltas registradas en el subtexto.
+
 ### 2.1 Bloque PERSONAL — roles 1 (Admin), 2 (RRHH)
 
 | Indicador | Para qué sirve | Fórmula / Cómo se calcula | Fuente |
@@ -56,7 +69,7 @@ El dashboard es **role-aware**: cada bloque solo se calcula y muestra según el 
 | **Empleados activos** | Tamaño actual de la plantilla. | `COUNT(*)` de empleados activos. | `empleados` |
 | **Asistencias del mes** | Volumen de marcajes del mes en curso. | `COUNT(*)` de asistencias donde `date_trunc('month', fecha) = mes actual`. | `asistencias` |
 | **Δ Asistencias vs mes anterior** | Tendencia del cumplimiento de marcaje. | `((mes_actual − mes_anterior) / mes_anterior) × 100`. Se oculta si el mes anterior es 0 o la variación es < 0.5 %. Flecha ↑ verde / ↓ roja. | `asistencias` |
-| **Contratos por vencer** | Anticipar renovaciones/egresos de personal contratado. | `COUNT(*)` de empleados `tipo_contrato='Contratado'` con `fecha_egreso BETWEEN hoy AND hoy + dias_preaviso_contrato`. | `empleados` + `configuracion_sistema` |
+| **Contratos por vencer** | Anticipar renovaciones/egresos de personal contratado. | `COUNT(*)` de empleados `tipo_contrato='Contratado'` sin egreso con `fecha_vencimiento_contrato BETWEEN hoy AND hoy + dias_preaviso_contrato` (mig. 041). Aparte, los que **ya vencieron** con el empleado activo (alerta roja). | `empleados` + `configuracion_sistema` |
 | **Asistencia por mes (4 meses)** | Mini-tendencia de marcaje. | `COUNT(*)` agrupado por `YYYY-MM`, últimos 4 meses (meses sin datos se rellenan con 0). | `asistencias` |
 | **Empleados por departamento (top 8)** | Distribución de la plantilla. | `COUNT(empleados)` por departamento, orden descendente, límite 8. | `departamentos` ⟕ `empleados` |
 | **Permisos/Reposos hoy** | Personal ausente justificado hoy + pendientes de aprobar. | `COUNT(*)` aprobados con `CURRENT_DATE BETWEEN fecha_inicio AND fecha_fin`; subtexto = `COUNT(estado='Pendiente')`. | `permisos_laborales` |

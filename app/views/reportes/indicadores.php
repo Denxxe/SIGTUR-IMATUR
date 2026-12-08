@@ -131,7 +131,8 @@ $semPctRut    = $semMetaRut > 0 ? (int)round(($semRutAnio / $semMetaRut) * 100) 
 // ── Helper de semáforo: traduce un estado a color, ícono y veredicto ──────
 function semaforo(string $estado): array {
     $map = [
-        'ok'      => ['#059669', 'bi-check-circle-fill',        'Óptimo',    '🟢'],
+        'ok'      => ['#059669', 'bi-check-circle-fill',        'Óptimo',    '🟢'],   // sin fallos o meta superada
+        'acept'   => ['#0D9488', 'bi-check-circle',             'Aceptable', '🟢'],   // dentro del margen
         'warn'    => ['#D97706', 'bi-exclamation-triangle-fill', 'Atención',  '🟡'],
         'crit'    => ['#DC2626', 'bi-x-octagon-fill',            'Crítico',   '🔴'],
         'nodata'  => ['#64748B', 'bi-dash-circle',               'Sin datos', '⚪'],
@@ -210,7 +211,7 @@ $semTiles[] = [
     'area'   => 'Eficacia Formativa',
     'ver'    => $ve('talleres'),
     'icon'   => 'bi-mortarboard-fill',
-    'estado' => $actsVencidas === 0 ? 'nodata' : ($tasaFinaliz >= 80 ? 'ok' : ($tasaFinaliz >= 45 ? 'warn' : 'crit')),
+    'estado' => $actsVencidas === 0 ? 'nodata' : ($tasaFinaliz >= 100 ? 'ok' : ($tasaFinaliz >= 80 ? 'acept' : ($tasaFinaliz >= 45 ? 'warn' : 'crit'))),
     'metric' => $actsVencidas === 0 ? '— sin actividades vencidas' : $tasaFinaliz . '% finalizadas',
     'hint'   => 'Meta ≥ 80%',
 ];
@@ -219,7 +220,7 @@ $semTiles[] = [
     'area'   => 'Ocupación de Cupos',
     'ver'    => $ve('talleres'),
     'icon'   => 'bi-people-fill',
-    'estado' => $totalCupos === 0 ? 'nodata' : ($tasaOcupacion >= 75 ? 'ok' : ($tasaOcupacion >= 50 ? 'warn' : 'crit')),
+    'estado' => $totalCupos === 0 ? 'nodata' : ($tasaOcupacion >= 90 ? 'ok' : ($tasaOcupacion >= 75 ? 'acept' : ($tasaOcupacion >= 50 ? 'warn' : 'crit'))),
     'metric' => $totalCupos === 0 ? '— sin cupos definidos' : $tasaOcupacion . '% ocupación',
     'hint'   => 'Meta ≥ 75%',
 ];
@@ -228,7 +229,7 @@ $semTiles[] = [
     'area'   => 'Control de Cancelaciones',
     'ver'    => $ve('talleres'),
     'icon'   => 'bi-x-circle-fill',
-    'estado' => $totalActs === 0 ? 'nodata' : ($tasaCancel <= 5 ? 'ok' : ($tasaCancel <= 10 ? 'warn' : 'crit')),
+    'estado' => $totalActs === 0 ? 'nodata' : ($tasaCancel <= 0 ? 'ok' : ($tasaCancel <= 5 ? 'acept' : ($tasaCancel <= 10 ? 'warn' : 'crit'))),
     'metric' => $totalActs === 0 ? '— sin actividades' : $tasaCancel . '% canceladas',
     'hint'   => 'Umbral < 10%',
 ];
@@ -237,7 +238,7 @@ $semTiles[] = [
     'area'   => 'Meta de Formación',
     'ver'    => $ve('talleres'),
     'icon'   => 'bi-flag-fill',
-    'estado' => $semPctTall === null ? 'nometa' : ($semPctTall >= 90 ? 'ok' : ($semPctTall >= 45 ? 'warn' : 'crit')),
+    'estado' => $semPctTall === null ? 'nometa' : ($semPctTall >= 100 ? 'ok' : ($semPctTall >= 90 ? 'acept' : ($semPctTall >= 45 ? 'warn' : 'crit'))),
     'metric' => $semPctTall === null ? '— meta no definida' : $semPctTall . '% (' . $semTallAnio . '/' . $semMetaTall . ')',
     'hint'   => 'Actividades ejecutadas',
 ];
@@ -246,7 +247,7 @@ $semTiles[] = [
     'area'   => 'Meta de Rutas',
     'ver'    => $ve('rutas'),
     'icon'   => 'bi-geo-alt-fill',
-    'estado' => $semPctRut === null ? 'nometa' : ($semPctRut >= 90 ? 'ok' : ($semPctRut >= 45 ? 'warn' : 'crit')),
+    'estado' => $semPctRut === null ? 'nometa' : ($semPctRut >= 100 ? 'ok' : ($semPctRut >= 90 ? 'acept' : ($semPctRut >= 45 ? 'warn' : 'crit'))),
     'metric' => $semPctRut === null ? '— meta no definida' : $semPctRut . '% (' . $semRutAnio . '/' . $semMetaRut . ')',
     'hint'   => 'Rutas ejecutadas',
 ];
@@ -255,7 +256,7 @@ $semTiles[] = [
     'area'   => 'Salud del Patrimonio',
     'ver'    => $ve('inventario'),
     'icon'   => 'bi-box-seam-fill',
-    'estado' => $totalBienes === 0 ? 'nodata' : ($tasaDeprec <= 10 ? 'ok' : ($tasaDeprec <= 15 ? 'warn' : 'crit')),
+    'estado' => $totalBienes === 0 ? 'nodata' : ($tasaDeprec <= 0 ? 'ok' : ($tasaDeprec <= 10 ? 'acept' : ($tasaDeprec <= 15 ? 'warn' : 'crit'))),
     'metric' => $totalBienes === 0 ? '— sin bienes' : $tasaDeprec . '% deteriorado',
     'hint'   => 'Umbral < 15%',
 ];
@@ -264,9 +265,10 @@ $semTiles[] = [
 $semTiles = array_values(array_filter($semTiles, fn($t) => $t['ver']));
 
 // Conteo global para el resumen del encabezado
-$semOk = $semWarn = $semCrit = 0;
+$semOk = $semAcept = $semWarn = $semCrit = 0;
 foreach ($semTiles as $st) {
     if ($st['estado'] === 'ok') $semOk++;
+    elseif ($st['estado'] === 'acept') $semAcept++;
     elseif ($st['estado'] === 'warn') $semWarn++;
     elseif ($st['estado'] === 'crit') $semCrit++;
 }
@@ -282,6 +284,7 @@ foreach ($semTiles as $st) {
     <div class="u-flex-1 u-h-1px u-bg-border-subtle" style="min-width:20px;"></div>
     <div class="u-gap-sp-2 u-fsh-0" style="display:flex;">
         <span class="sig-badge u-c-x059669 u-fw-700" style="background:#05966922;"><i class="bi bi-check-circle-fill"></i> <?php echo $semOk; ?> óptimo</span>
+        <span class="sig-badge u-fw-700" style="background:#0D948822; color:#0D9488;"><i class="bi bi-check-circle"></i> <?php echo $semAcept; ?> aceptable</span>
         <span class="sig-badge u-c-xD97706 u-fw-700" style="background:#D9770622;"><i class="bi bi-exclamation-triangle-fill"></i> <?php echo $semWarn; ?> atención</span>
         <span class="sig-badge u-fw-700" style="background:#DC262622; color:#DC2626;"><i class="bi bi-x-octagon-fill"></i> <?php echo $semCrit; ?> crítico</span>
     </div>

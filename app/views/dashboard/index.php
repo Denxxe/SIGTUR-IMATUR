@@ -21,16 +21,25 @@ if (!function_exists('fmtMesDash')) {
     }
 }
 
-// Helper semáforo (compatible PHP 7.4+)
-if (!function_exists('kpiSt')) {
-    function kpiSt($v, float $tGood, float $tWarn, bool $inv = false): string {
-        if (!$inv) return $v >= $tGood ? 'good' : ($v >= $tWarn ? 'warning' : 'bad');
-        return $v <= $tGood ? 'good' : ($v <= $tWarn ? 'warning' : 'bad');
-    }
-}
+// Escala de estados (de mejor a peor). Verde: «optimo» = sin ningún fallo o meta
+// superada; «aceptable» = dentro del margen. Ámbar: «atencion» / «regular». Rojo:
+// «critico» / «urgente» / «bajo». Varias palabras por color para que cada
+// indicador diga lo que de verdad pasa (un contrato vencido es urgente; una
+// ocupación pobre es baja). Ver $sMap más abajo.
+//
+// Escala por porcentaje alto-es-mejor: >= $opt Óptimo, >= $ok Aceptable,
+// >= $warn ámbar ($wTxt), si no rojo ($bTxt).
+$stPct = function ($v, float $opt, float $ok, float $warn, string $wTxt = 'atencion', string $bTxt = 'critico'): string {
+    return $v >= $opt ? 'optimo' : ($v >= $ok ? 'aceptable' : ($v >= $warn ? $wTxt : $bTxt));
+};
+// Escala por cantidad bajo-es-mejor: 0 Óptimo, <= $ok Aceptable, <= $warn ámbar, si no rojo.
+$stCnt = function ($v, int $ok, int $warn, string $wTxt = 'atencion', string $bTxt = 'critico'): string {
+    $v = (float)$v;
+    return $v <= 0 ? 'optimo' : ($v <= $ok ? 'aceptable' : ($v <= $warn ? $wTxt : $bTxt));
+};
 
-// Indicadores de volumen (visitas, formados…): con movimiento = Óptimo, en cero = Regular.
-$stVol = fn($v): string => ((int)$v) > 0 ? 'good' : 'warning';
+// Indicadores de volumen (visitas, formados…): con movimiento = Óptimo, en cero = Atención.
+$stVol = fn($v): string => ((int)$v) > 0 ? 'optimo' : 'atencion';
 
 // ── KPI cards agrupadas por área/módulo ──────────────────────────────────
 $kpiSections = [];
@@ -42,27 +51,51 @@ if ($ve('personal')) {
     $alPend  = ($data['kpiPermisosPendientes'] ?? 0) > 0;
     $pctImp  = (int)($data['kpiImpuntualPct'] ?? 0);
     $colImp  = $pctImp >= 25 ? '#DC2626' : ($pctImp >= 10 ? '#D97706' : '#059669');
-    $stImp   = $pctImp >= 25 ? 'bad' : ($pctImp >= 10 ? 'warning' : 'good');
+    // Impuntualidad: 0% Óptimo, < 10% Aceptable, < 25% Regular, si no Crítico.
+    $stImp   = $pctImp <= 0 ? 'optimo' : ($pctImp < 10 ? 'aceptable' : ($pctImp < 25 ? 'regular' : 'critico'));
     $cobAs   = $data['kpiCoberturaAsist'] ?? null;
-    $stAsist = $cobAs === null ? 'neutral' : kpiSt($cobAs, 90, 75);
+    $diasCer = (int)($data['kpiDiasHabilesMes'] ?? 0);
+    // Cobertura de asistencia: >= 95% Óptimo, >= 85% Aceptable, >= 70% Atención, si no Baja.
+    $stAsist = $cobAs === null ? 'neutral' : $stPct($cobAs, 95, 85, 70, 'atencion', 'bajo');
     $subAsist = $cobAs === null ? 'registros este mes'
-              : $cobAs . '% de lo esperado (' . (int)($data['kpiDiasHabilesMes'] ?? 0) . ' día(s) cerrado(s))';
+              : $cobAs . '% de lo esperado: ' . (int)($data['kpiAsistRegistradas'] ?? 0) . ' de '
+                . (int)($data['kpiAsistEsperadas'] ?? 0) . ' en ' . $diasCer . ' día(s) hábil(es) cerrado(s)';
     $pendP   = (int)($data['kpiPermisosPendientes'] ?? 0);
+    $atrP    = (int)($data['kpiPermisosAtrasados'] ?? 0);
+    // Permisos: lo que se evalúa es lo pendiente de aprobar. 0 Óptimo, 1-2 Aceptable,
+    // 3+ Atención; si alguno ya llegó a su fecha sin respuesta, Atención aunque sea uno.
+    $stPerm  = $atrP > 0 ? 'atencion' : $stCnt($pendP, 2, PHP_INT_MAX);
+    $subPerm = $pendP . ' pendiente(s) de aprobar' . ($atrP > 0 ? ' · ' . $atrP . ' con fecha cumplida' : '');
+    // Contratos: 0 Óptimo, 1-3 Aceptable, 4+ Regular. Uno ya vencido con el
+    // empleado activo es Urgente (falta renovar la fecha o procesar el egreso).
+    $cVen    = (int)($data['kpiContratosVencidos'] ?? 0);
+    $stContr = $cVen > 0 ? 'urgente' : $stCnt($data['kpiContratosVencen'] ?? 0, 3, PHP_INT_MAX, 'regular');
+    $subContr = 'en los próximos ' . (int)($data['diasPreavisoContrato'] ?? 30) . ' días'
+              . ($cVen > 0 ? ' · ' . $cVen . ' ya vencido(s)' : '');
+    // Ausencias: día-persona sin marcaje ni justificación en los días hábiles cerrados.
+    $sinMarc = $data['kpiSinMarcaje'] ?? null;
+    $espAs   = (int)($data['kpiAsistEsperadas'] ?? 0);
+    $pctAus  = ($sinMarc !== null && $espAs > 0) ? $sinMarc * 100 / $espAs : 0;
+    // 0 Óptimo, <= 3% de lo esperado Aceptable, <= 10% Atención, si no Crítico.
+    $stAus   = $sinMarc === null ? 'neutral'
+             : ($sinMarc === 0 ? 'optimo' : ($pctAus <= 3 ? 'aceptable' : ($pctAus <= 10 ? 'atencion' : 'critico')));
+    $subAus  = 'sin marcar ni justificar · ' . (int)($data['kpiAusenciasMes'] ?? 0) . ' falta(s) registrada(s)';
     $kpiSections[] = ['label'=>'Recursos Humanos','color'=>'#3B82F6','icon'=>'bi-people','cards'=>[
         ['label'=>'Empleados Activos',    'value'=>number_format($data['kpiEmpleados']??0),        'sub'=>'en nómina institucional',            'icon'=>'bi-people-fill',               'bg'=>'#3B82F6','href'=>URL_ROOT.'/empleados/index',
-            'status'=>($data['kpiEmpleados']??0)>0?'good':'bad'],
+            'status'=>($data['kpiEmpleados']??0)>0?'optimo':'critico'],
         ['label'=>'Asistencias '.$mesCorto,'value'=>number_format($data['kpiAsistenciaMes']??0),   'sub'=>$subAsist,                            'icon'=>'bi-calendar-check-fill',       'bg'=>'#059669','href'=>URL_ROOT.'/asistencias/index',
             'status'=>$stAsist, 'delta'=>$data['deltaAsistenciaMes']??null],
-        ['label'=>'Contratos por Vencer', 'value'=>number_format($data['kpiContratosVencen']??0),  'sub'=>'en los próximos '.(int)($data['diasPreavisoContrato']??30).' días',                  'icon'=>'bi-person-badge-fill',         'bg'=>$alContr?'#DC2626':'#64748B','alert'=>$alContr,
-            'status'=>kpiSt($data['kpiContratosVencen']??0,0,2,true)],
-        ['label'=>'Permisos/Reposos Hoy', 'value'=>number_format($data['kpiPermisosVigentes']??0), 'sub'=>($data['kpiPermisosPendientes']??0).' pendiente(s) de aprobar','icon'=>'bi-calendar2-week-fill','bg'=>$alPend?'#0EA5E9':'#0891B2','href'=>URL_ROOT.'/permisos/index',
-            'status'=>$pendP === 0 ? 'good' : ($pendP <= 2 ? 'warning' : 'bad')],
+        ['label'=>'Contratos por Vencer', 'value'=>number_format($data['kpiContratosVencen']??0),  'sub'=>$subContr,                  'icon'=>'bi-person-badge-fill',         'bg'=>$alContr?'#DC2626':'#64748B','alert'=>$alContr,
+            'status'=>$stContr],
+        ['label'=>'Permisos/Reposos Hoy', 'value'=>number_format($data['kpiPermisosVigentes']??0), 'sub'=>$subPerm,'icon'=>'bi-calendar2-week-fill','bg'=>$alPend?'#0EA5E9':'#0891B2','href'=>URL_ROOT.'/permisos/index',
+            'status'=>$stPerm],
+        // Causa de despido: 0 Óptimo, 1 Atención, 2+ Urgente.
         ['label'=>'Amonestaciones',       'value'=>number_format($data['kpiAmonDespido']??0),      'sub'=>'en causa de despido ('.Amonestacion::limiteDespido().'+)',           'icon'=>'bi-flag-fill',                 'bg'=>$alDesp?'#DC2626':'#64748B','href'=>URL_ROOT.'/amonestaciones/index','alert'=>$alDesp,
-            'status'=>kpiSt($data['kpiAmonDespido']??0,0,1,true)],
+            'status'=>$stCnt($data['kpiAmonDespido']??0, 0, 1, 'atencion', 'urgente')],
         ['label'=>'Impuntualidad '.$mesCorto,'value'=>$pctImp.'%',                                 'sub'=>($data['kpiImpuntualMes']??0).' marcaje(s) tarde','icon'=>'bi-alarm-fill',       'bg'=>$colImp,'href'=>URL_ROOT.'/reportes/asistencia',
             'status'=>$stImp],
-        ['label'=>'Ausencias '.$mesCorto,    'value'=>number_format($data['kpiAusenciasMes']??0),    'sub'=>'inasistencias registradas','icon'=>'bi-person-x-fill', 'bg'=>($data['kpiAusenciasMes']??0)>0?'#DC2626':'#64748B','href'=>URL_ROOT.'/amonestaciones/index',
-            'status'=>kpiSt($data['kpiAusenciasMes']??0,0,1,true)],
+        ['label'=>'Ausencias '.$mesCorto,    'value'=>$sinMarc === null ? '—' : number_format($sinMarc), 'sub'=>$subAus,'icon'=>'bi-person-x-fill', 'bg'=>($sinMarc ?? 0)>0?'#DC2626':'#64748B','href'=>URL_ROOT.'/asistencias/index',
+            'status'=>$stAus],
     ]];
 }
 
@@ -89,18 +122,18 @@ if ($ve('talleres') || $ve('rutas') || $ve('pasantes')) {
     // Cada tarjeta aparece solo si el rol tiene el módulo que la alimenta.
     $ftCards = array_values(array_filter([
         $ve('talleres') ? ['label'=>'Actividades Activas',   'value'=>number_format($data['kpiActividadesActivas']??0),'sub'=>'en curso o programadas',         'icon'=>'bi-mortarboard-fill',    'bg'=>'#7C3AED','href'=>URL_ROOT.'/talleres/index',
-            'status'=>($data['kpiActividadesActivas']??0)>0?'good':'warning'] : null,
+            'status'=>($data['kpiActividadesActivas']??0)>0?'optimo':'atencion'] : null,
         $ve('talleres') ? ['label'=>'Formados '.$anio,       'value'=>number_format($data['kpiFormadosAnio']??0),      'sub'=>'participantes inscritos en el año','icon'=>'bi-person-check-fill',  'bg'=>'#059669',
             'status'=>$stVol($data['kpiFormadosAnio']??0), 'delta'=>$data['deltaFormados']??null] : null,
         $ve('rutas') ? ['label'=>'Rutas Operativas',      'value'=>number_format($data['kpiRutas']??0),             'sub'=>'en estado Activa',               'icon'=>'bi-geo-alt-fill',        'bg'=>'#D97706','href'=>URL_ROOT.'/rutas/index',
-            'status'=>($data['kpiRutas']??0)>0?'good':'warning'] : null,
+            'status'=>($data['kpiRutas']??0)>0?'optimo':'atencion'] : null,
         $ve('pasantes') ? ['label'=>'Pasantes en Curso',     'value'=>number_format($data['kpiPasantes']??0),          'sub'=>'realizando pasantías',           'icon'=>'bi-journal-text',        'bg'=>'#0EA5E9','href'=>URL_ROOT.'/pasantes/index',
             'status'=>$stVol($data['kpiPasantes']??0)] : null,
         $ve('talleres') ? ['label'=>'Ocupación Actividades', 'value'=>($data['tasaOcupacion']??0).'%',                 'sub'=>($data['ocupInscritos']??0).' ins / '.($data['ocupCupos']??0).' cupos','icon'=>'bi-bar-chart-fill','bg'=>$colOcup,
-            'status'=>kpiSt($data['tasaOcupacion']??0,75,50)] : null,
+            'status'=>$stPct($data['tasaOcupacion']??0, 90, 75, 50, 'regular', 'bajo')] : null,
         $ve('talleres') ? ['label'=>'Tasa Finalización',     'value'=>$tFin === null ? '—' : $tFin.'%',
             'sub'=>(int)($data['finalizadasAnio']??0).' de '.(int)($data['debianAnio']??0).' que ya debían concluir', 'icon'=>'bi-check-circle-fill',   'bg'=>$colFin,
-            'status'=>$tFin === null ? 'neutral' : kpiSt($tFin,80,45)] : null,
+            'status'=>$tFin === null ? 'neutral' : $stPct($tFin, 100, 80, 45)] : null,
     ]));
     $kpiSections[] = ['label'=>'Formación y Turismo','color'=>'#7C3AED','icon'=>'bi-mortarboard','cards'=>$ftCards];
 }
@@ -111,13 +144,13 @@ if ($ve('inventario')) {
     $alInv  = ($data['kpiBienesAlerta']??0) > 0;
     $kpiSections[] = ['label'=>'Inventario y Patrimonio','color'=>'#64748B','icon'=>'bi-box-seam','cards'=>[
         ['label'=>'Bienes Activos',    'value'=>number_format($data['kpiBienes']??0),          'sub'=>'activos registrados',             'icon'=>'bi-box-seam-fill',             'bg'=>'#64748B','href'=>URL_ROOT.'/inventario/index',
-            'status'=>($data['kpiBienes']??0)>0?'good':'warning'],
+            'status'=>($data['kpiBienes']??0)>0?'optimo':'atencion'],
         ['label'=>'Bienes en Alerta',  'value'=>number_format($data['kpiBienesAlerta']??0),    'sub'=>'dañados o en reparación',         'icon'=>'bi-exclamation-triangle-fill', 'bg'=>'#DC2626','alert'=>$alInv,
-            'status'=>kpiSt($data['kpiBienesAlerta']??0,0,3,true)],
+            'status'=>$stCnt($data['kpiBienesAlerta']??0, 1, 3)],
         ['label'=>'Bajas '.$anio,      'value'=>number_format($data['kpiBajasAnio']??0),       'sub'=>'bienes dados de baja este año',   'icon'=>'bi-trash3-fill',               'bg'=>'#94A3B8',
-            'status'=>kpiSt($data['kpiBajasAnio']??0,0,5,true)],
+            'status'=>$stCnt($data['kpiBajasAnio']??0, 5, 10, 'regular')],
         ['label'=>'Depreciación',      'value'=>($data['tasaDeprec']??0).'%',                  'sub'=>'del patrimonio deteriorado',      'icon'=>'bi-graph-down',                'bg'=>$colDep,
-            'status'=>kpiSt($data['tasaDeprec']??0,10,15,true)],
+            'status'=>($data['tasaDeprec']??0) <= 0 ? 'optimo' : (($data['tasaDeprec']??0) <= 10 ? 'aceptable' : (($data['tasaDeprec']??0) <= 15 ? 'atencion' : 'critico'))],
     ]];
 }
 ?>
@@ -180,11 +213,16 @@ if ($ve('inventario')) {
 .kpi-uni__delta { font-size:10.5px; font-weight:700; white-space:nowrap; }
 </style>
 <?php
-// Semáforo: verde = óptimo, ámbar = regular (dentro del margen), rojo = crítico.
-$sMap = ['good'    => ['#059669','bi-check-circle-fill','Óptimo',   'rgba(5,150,105,.10)'],
-         'warning' => ['#D97706','bi-dash-circle-fill', 'Regular',  'rgba(217,119,6,.12)'],
-         'bad'     => ['#DC2626','bi-x-circle-fill',    'Crítico',  'rgba(220,38,38,.10)'],
-         'neutral' => ['#64748B','bi-circle',           'Sin datos','rgba(100,116,139,.10)']];
+// Semáforo: verde = Óptimo (sin fallos o meta superada) / Aceptable (dentro del
+// margen); ámbar = Atención / Regular; rojo = Crítico / Urgente / Bajo.
+$sMap = ['optimo'    => ['#059669','bi-check-circle-fill',        'Óptimo',   'rgba(5,150,105,.10)'],
+         'aceptable' => ['#0D9488','bi-check-circle',             'Aceptable','rgba(13,148,136,.10)'],
+         'atencion'  => ['#D97706','bi-exclamation-circle-fill',  'Atención', 'rgba(217,119,6,.12)'],
+         'regular'   => ['#D97706','bi-dash-circle-fill',         'Regular',  'rgba(217,119,6,.12)'],
+         'critico'   => ['#DC2626','bi-x-circle-fill',            'Crítico',  'rgba(220,38,38,.10)'],
+         'urgente'   => ['#DC2626','bi-exclamation-octagon-fill', 'Urgente',  'rgba(220,38,38,.10)'],
+         'bajo'      => ['#DC2626','bi-arrow-down-circle-fill',   'Bajo',     'rgba(220,38,38,.10)'],
+         'neutral'   => ['#64748B','bi-circle',                   'Sin datos','rgba(100,116,139,.10)']];
 foreach ($kpiSections as $sec):
     if (empty($sec['cards'])) continue;
 ?>
@@ -200,7 +238,7 @@ foreach ($kpiSections as $sec):
     <?php foreach ($sec['cards'] as $k):
         $st      = $k['status'] ?? 'neutral';
         [$sCol, $sIco, $sTxt, $sBg] = $sMap[$st] ?? $sMap['neutral'];
-        $vColor  = $st === 'bad' ? '#DC2626' : 'var(--text-primary)';
+        $vColor  = in_array($st, ['critico', 'urgente', 'bajo'], true) ? '#DC2626' : 'var(--text-primary)';
         $hasHref = !empty($k['href']);
         $tag     = $hasHref ? 'a' : 'div';
     ?>
