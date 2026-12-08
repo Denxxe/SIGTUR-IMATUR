@@ -50,7 +50,7 @@ trait ReportesRrhhTrait {
             $headers   = ['Fecha', 'Cédula', 'Nombre', 'Apellido', 'Departamento', 'Tipo Contrato', 'Entrada', 'Salida', 'Horas', 'Puntualidad', 'Observación'];
             $rows      = [];
             foreach ($registros as $r) {
-                $punt = $r->minutos_tarde === null ? 'Sin horario' : ((int)$r->minutos_tarde > $tol ? 'Impuntual (' . $r->minutos_tarde . ' min)' : 'Puntual');
+                $punt = $r->minutos_tarde === null ? 'Sin horario' : ((int)$r->minutos_tarde > $tol ? 'Impuntual (' . Util::duracionMin((int)$r->minutos_tarde) . ')' : 'Puntual');
                 $rows[] = [
                     $r->fecha,
                     $r->cedula,
@@ -62,7 +62,7 @@ trait ReportesRrhhTrait {
                     $r->hora_salida ?? '',
                     $r->horas !== null ? $r->horas : '',
                     $punt,
-                    $r->observacion ?? '',
+                    Util::minutosEnTexto($r->observacion ?? ''),
                 ];
             }
             $this->exportCsv('reporte_asistencia', $headers, $rows);

@@ -117,7 +117,7 @@ class AsistenciasController extends Controller {
                                 header('Location: ' . URL_ROOT . '/asistencias/index');
                                 exit;
                             }
-                            $observacion .= ' — Salida anticipada: ' . $motivo;
+                            $observacion .= ' — Salida anticipada (' . Util::duracionMin($minAnticipo) . ' antes): ' . $motivo;
                         }
                     }
 
@@ -135,7 +135,7 @@ class AsistenciasController extends Controller {
                     $tol = Asistencia::toleranciaPuntualidad();
                     $obs = 'Marcaje de entrada automático';
                     if ($minutosTarde !== null && $minutosTarde > $tol) {
-                        $obs .= ' — Impuntual (' . $minutosTarde . ' min)';
+                        $obs .= ' — Impuntual (' . Util::duracionMin($minutosTarde) . ')';
                     }
                     $data = [
                         'id_empleado'   => $id_empleado,
@@ -147,7 +147,7 @@ class AsistenciasController extends Controller {
                     $asistencia = new Asistencia($data);
                     $asistencia->save($user_id);
                     if ($minutosTarde !== null && $minutosTarde > $tol) {
-                        flash('global_msg', 'Entrada registrada — impuntual (' . $minutosTarde . ' min de retraso).', 'warning');
+                        flash('global_msg', 'Entrada registrada — impuntual (' . Util::duracionMin($minutosTarde) . ' de retraso).', 'warning');
                     } else {
                         flash('global_msg', 'Entrada registrada correctamente.');
                     }

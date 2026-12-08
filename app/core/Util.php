@@ -12,6 +12,28 @@ class Util
      *
      * @param string|\DateTimeInterface|null $fecha
      */
+    /**
+     * Duración en texto: menos de una hora en minutos («45 min»); desde 60, en
+     * horas y minutos («1 h», «3 h 46 min»). Para retrasos y salidas anticipadas.
+     */
+    public static function duracionMin(int $min): string
+    {
+        if ($min < 60) return $min . ' min';
+        $h = intdiv($min, 60);
+        $m = $min % 60;
+        return $h . ' h' . ($m > 0 ? ' ' . $m . ' min' : '');
+    }
+
+    /**
+     * Reescribe los «(N min)» de un texto ya guardado con duracionMin(): las
+     * observaciones de asistencia anteriores al cambio dicen «(226 min)».
+     */
+    public static function minutosEnTexto(?string $txt): string
+    {
+        return preg_replace_callback('/\((\d+) min\)/u',
+            fn($m) => '(' . self::duracionMin((int)$m[1]) . ')', (string)$txt);
+    }
+
     public static function edad($fecha): ?int
     {
         if (empty($fecha)) return null;

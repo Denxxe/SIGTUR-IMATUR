@@ -177,13 +177,13 @@ $qs = http_build_query(array_filter([
                             if ($mt === null) {
                                 echo '<span class="sig-badge sig-badge--neutral">— sin horario</span>';
                             } elseif ((int)$mt > $tol) {
-                                echo '<span class="sig-badge sig-badge--danger">Impuntual (' . (int)$mt . ' min)</span>';
+                                echo '<span class="sig-badge sig-badge--danger">Impuntual (' . Util::duracionMin((int)$mt) . ')</span>';
                             } else {
                                 echo '<span class="sig-badge sig-badge--success">Puntual</span>';
                             }
                             ?>
                         </td>
-                        <td class="u-fs-12px u-c-text-secondary"><?php echo htmlspecialchars($r->observacion ?? '—'); ?></td>
+                        <td class="u-fs-12px u-c-text-secondary"><?php echo htmlspecialchars(Util::minutosEnTexto($r->observacion ?? '—')); ?></td>
                     </tr>
                 <?php endforeach; ?>
             <?php endif; ?>

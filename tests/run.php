@@ -63,6 +63,15 @@ eq(Vacacion::derechoAcumulado($emp2), 31, 'acumulado 2 años = 15 + 16');
 $empAdmin = (object)['fecha_ingreso' => diasAtras('-1 years'), 'fecha_ingreso_administracion' => diasAtras('-5 years -2 days')];
 eq(Vacacion::aniosServicio($empAdmin), 5, 'usa fecha_ingreso_administracion (comisión) si existe');
 
+echo "\n== Util::duracionMin / minutosEnTexto ==\n";
+eq(Util::duracionMin(0), '0 min', '0 → 0 min');
+eq(Util::duracionMin(59), '59 min', '59 sigue en minutos');
+eq(Util::duracionMin(60), '1 h', '60 → 1 h');
+eq(Util::duracionMin(226), '3 h 46 min', '226 → 3 h 46 min');
+eq(Util::minutosEnTexto('Marcaje de entrada automático — Impuntual (226 min)'), 'Marcaje de entrada automático — Impuntual (3 h 46 min)', 'reescribe observación vieja');
+eq(Util::minutosEnTexto('Impuntual (20 min)'), 'Impuntual (20 min)', 'menos de 60 no cambia');
+eq(Util::minutosEnTexto(null), '', 'null → vacío');
+
 echo "\n== Util::edad ==\n";
 eq(Util::edad(diasAtras('-20 years -1 day')), 20, '20 años cumplidos');
 check(Util::edad(diasAtras('+1 day')) === null, 'fecha futura → null');

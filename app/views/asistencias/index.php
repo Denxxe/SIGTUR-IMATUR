@@ -6,7 +6,7 @@ $hm  = fn($t) => !empty($t) ? substr($t, 0, 5) : '—';
 $puntualidad = function ($min) use ($tol) {
     if ($min === null) return '<span class="sig-badge sig-badge--neutral">— sin horario</span>';
     $min = (int)$min;
-    if ($min > $tol) return '<span class="sig-badge sig-badge--danger">Impuntual (' . $min . ' min)</span>';
+    if ($min > $tol) return '<span class="sig-badge sig-badge--danger">Impuntual (' . Util::duracionMin($min) . ')</span>';
     return '<span class="sig-badge sig-badge--success">Puntual</span>';
 };
 // Paginación servidor del historial
@@ -173,7 +173,7 @@ function asisUrl(array $f, int $p): string {
                     </td>
                     <td><?php echo $puntualidad($as->minutos_tarde ?? null); ?></td>
                     <td><?php echo isset($as->horas) && $as->horas !== null ? number_format((float)$as->horas, 2) . ' h' : '—'; ?></td>
-                    <td class="u-fs-12_5px u-c-text-secondary"><?php echo htmlspecialchars($as->observacion ?? ''); ?></td>
+                    <td class="u-fs-12_5px u-c-text-secondary"><?php echo htmlspecialchars(Util::minutosEnTexto($as->observacion ?? '')); ?></td>
                     <td class="col-actions">
                         <button type="button" class="row-action row-action--view" data-bs-toggle="modal" data-bs-target="#detAsis<?php echo $as->id; ?>" title="Ver detalles">
                             <i class="bi bi-eye"></i>
@@ -218,7 +218,7 @@ function asisUrl(array $f, int $p): string {
                     <tr><th>Hora salida</th><td><?php echo $as->hora_salida ? $hm($as->hora_salida) : 'Pendiente'; ?></td></tr>
                     <tr><th>Horas trabajadas</th><td><?php echo isset($as->horas) && $as->horas !== null ? number_format((float)$as->horas, 2) . ' h' : '—'; ?></td></tr>
                     <tr><th>Puntualidad</th><td><?php echo $puntualidad($as->minutos_tarde ?? null); ?></td></tr>
-                    <tr><th>Observación</th><td><?php echo htmlspecialchars($as->observacion ?? '—'); ?></td></tr>
+                    <tr><th>Observación</th><td><?php echo htmlspecialchars(Util::minutosEnTexto($as->observacion ?? '—')); ?></td></tr>
                 </table>
             </div>
             <div class="modal-footer">
