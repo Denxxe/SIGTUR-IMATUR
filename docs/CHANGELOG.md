@@ -18,6 +18,24 @@ describe el estado actual del sistema ni lo que falta.
 
 # Parte 1 — Registro por ciclo
 
+### 2026-12-11 (e) — Indicadores más fáciles de leer
+
+El cliente vio la pestaña del CMI «saturada de letras, y no se sabe qué indican». Antes, cada tarjeta mostraba el objetivo del tomo, tres rangos, la cifra repetida dos veces, la fórmula, la meta, la frecuencia y una lista de recomendaciones abierta.
+
+Ahora cada tarjeta lleva:
+- **Qué mide**, en una pregunta (`Cmi::definiciones()[…]['mide']`).
+- **El valor** y su color.
+- **La barra**, con «Meta» y el límite rojo.
+- **Las cifras**, una sola vez.
+- **«Qué hacer»**: una sola acción, sin la cita «(acción de mejora del Mapa Estratégico)».
+
+La fórmula, la meta del plan, la frecuencia, el objetivo y las demás acciones quedan plegados en «¿Cómo se calcula?». El encabezado ahora explica los colores en una línea.
+
+**El mismo criterio en el resto de las pantallas:**
+- `sigtur_rangos_html()` muestra solo la meta y el límite rojo cuando hay un estado. En la tabla de /config siguen las tres franjas.
+- `sigtur_recomendaciones_html()` muestra «Qué hacer» con la primera acción y deja las demás tras «Ver N acción(es) más».
+- El semáforo de la pestaña de detalle dice «Meta: …»; los tres rangos quedan en la descripción emergente.
+
 ### 2026-12-11 (d) — Documentos con una sola estructura; constancia de permiso y reposo; Excel listo para imprimir
 
 Se revisaron todos los documentos imprimibles uno junto al otro, generándolos en PDF.

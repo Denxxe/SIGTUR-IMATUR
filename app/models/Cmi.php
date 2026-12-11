@@ -35,6 +35,7 @@ class Cmi
     public static function definiciones(): array {
         return [
             'finalizacion' => [
+                'mide'        => '¿Se hicieron las salidas y los talleres que se planificaron para el año?',
                 'perspectiva' => 'impacto',
                 'nombre'      => 'Tasa de finalización de rutas y actividades formativas',
                 'objetivo'    => 'Extender la cobertura de atención turística y formativa en el municipio Sucre',
@@ -52,6 +53,7 @@ class Cmi
                 ],
             ],
             'instituciones' => [
+                'mide'        => '¿A cuántas de las instituciones que pidieron una actividad o una salida se les cumplió?',
                 'perspectiva' => 'impacto',
                 'nombre'      => 'Cobertura de organizaciones e instituciones atendidas',
                 'objetivo'    => 'Fortalecer alianzas con organizaciones e instituciones educativas',
@@ -68,6 +70,7 @@ class Cmi
                 ],
             ],
             'visitas' => [
+                'mide'        => '¿Cuántas visitas llegaron dirigidas a un funcionario identificado?',
                 'perspectiva' => 'cliente',
                 'nombre'      => 'Cobertura de visitas atendidas',
                 'objetivo'    => 'Maximizar la satisfacción y eficiencia en la atención al ciudadano',
@@ -82,6 +85,7 @@ class Cmi
                 ],
             ],
             'inclusiva' => [
+                'mide'        => '¿Qué parte de los participantes tiene una discapacidad registrada?',
                 'perspectiva' => 'cliente',
                 'nombre'      => 'Tasa de atención inclusiva',
                 'objetivo'    => 'Atender a usuarios con necesidades especiales y grupos vulnerables',
@@ -98,6 +102,7 @@ class Cmi
                 ],
             ],
             'cancelacion' => [
+                'mide'        => '¿Cuántas de las salidas programadas no se realizaron?',
                 'perspectiva' => 'procesos',
                 'nombre'      => 'Tasa de cancelación de salidas de ruta',
                 'objetivo'    => 'Monitorear la calidad y seguridad de las rutas turísticas',
@@ -114,6 +119,7 @@ class Cmi
                 ],
             ],
             'deterioro' => [
+                'mide'        => '¿Qué parte de los bienes está dañada o en mantenimiento?',
                 'perspectiva' => 'procesos',
                 'nombre'      => 'Tasa de deterioro de activos tangibles',
                 'objetivo'    => 'Mejorar la gestión de insumos, bienes y mantenimiento de activos',
@@ -130,6 +136,7 @@ class Cmi
                 ],
             ],
             'ocupacion' => [
+                'mide'        => '¿Qué tanto se llenan los cupos de los talleres?',
                 'perspectiva' => 'aprendizaje',
                 'nombre'      => 'Tasa de ocupación de actividades formativas',
                 'objetivo'    => 'Aumentar la participación en educación y sensibilización turística',
@@ -146,6 +153,7 @@ class Cmi
                 ],
             ],
             'adopcion' => [
+                'mide'        => '¿Cuántos usuarios entraron al sistema este año?',
                 'perspectiva' => 'aprendizaje',
                 'nombre'      => 'Adopción del sistema (usuarios activos)',
                 'objetivo'    => 'Incorporar nuevas tecnologías e innovación administrativa (TIC)',

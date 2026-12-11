@@ -19,9 +19,8 @@ uasort($plan, fn($a, $b) => ($a['estado'] === Indicador::PELIGRO ? 0 : 1) <=> ($
                 <i class="bi bi-bullseye"></i> Cuadro de Mando Integral — <?php echo (int)$data['anioActual']; ?>
             </div>
             <div class="u-fs-12px u-c-text-tertiary" style="line-height:1.55;">
-                Los ocho indicadores del CMI, dos por perspectiva, con los rangos de alerta del Mapa Estratégico
-                (peligro · precaución · deseable). Los rangos se ajustan en
-                <a href="<?php echo URL_ROOT; ?>/config/index#cmi">Configuración</a>; la Presidencia los revisa cada trimestre.
+                <b style="color:#059669;">Verde</b>: va bien · <b style="color:#D97706;">Ámbar</b>: vigilar · <b style="color:#DC2626;">Rojo</b>: hay que actuar.
+                Los límites se cambian en <a href="<?php echo URL_ROOT; ?>/config/index#cmi">Configuración</a>.
             </div>
         </div>
         <div class="u-gap-sp-2 u-fsh-0 u-fwr-wrap" style="display:flex;">
@@ -57,7 +56,7 @@ uasort($plan, fn($a, $b) => ($a['estado'] === Indicador::PELIGRO ? 0 : 1) <=> ($
                 <div class="u-jc-space-between u-ai-flex-start u-gap-sp-3" style="display:flex;">
                     <div class="u-minw-0">
                         <div class="u-fs-13px u-fw-700 u-c-text-primary" style="line-height:1.3;"><?php echo htmlspecialchars($i['nombre']); ?></div>
-                        <div class="u-fs-11px u-c-text-tertiary u-mt-2px" title="Objetivo estratégico"><i class="bi bi-flag"></i> <?php echo htmlspecialchars($i['objetivo']); ?></div>
+                        <div class="cmi-mide"><?php echo htmlspecialchars($i['mide'] ?? $i['objetivo']); ?></div>
                     </div>
                     <div class="u-ta-right u-fsh-0">
                         <div style="font-size:1.9rem;font-weight:900;line-height:1;color:<?php echo $eCol; ?>;"><?php echo $valTxt; ?></div>
@@ -69,30 +68,48 @@ uasort($plan, fn($a, $b) => ($a['estado'] === Indicador::PELIGRO ? 0 : 1) <=> ($
 
                 <?php if ($i['dir'] !== null): ?>
                     <?php echo sigtur_barra_rangos($i['valor'], $i['dir'], $i['deseable'], $i['peligro']); ?>
-                    <?php echo sigtur_rangos_html($i['franjas'], $i['estado']); ?>
+                    <div class="cmi-meta-linea">
+                        <span><i style="background:#059669"></i>Meta: <?php echo htmlspecialchars($i['franjas'][Indicador::DESEABLE] ?? ''); ?></span>
+                        <span><i style="background:#DC2626"></i>Rojo: <?php echo htmlspecialchars($i['franjas'][Indicador::PELIGRO] ?? ''); ?></span>
+                    </div>
                 <?php endif; ?>
 
-                <div class="u-fs-12px u-c-text-secondary u-mt-sp-3"><i class="bi bi-calculator"></i> <?php echo htmlspecialchars($i['detalle']); ?></div>
-                <?php foreach ($i['partes'] ?? [] as [$pl, $pn, $pd]): $pp = Indicador::pct($pn, $pd); ?>
-                    <div class="u-ai-center u-gap-sp-2 u-mt-4px" style="display:flex;">
-                        <span class="u-fs-11px u-c-text-tertiary" style="width:210px;"><?php echo htmlspecialchars($pl); ?></span>
-                        <div class="u-flex-1 u-h-4px u-bg-bg-muted u-br-2px u-ov-hidden">
-                            <div style="height:100%;width:<?php echo min(100, (float)$pp); ?>%;background:<?php echo $eCol; ?>;"></div>
+                <?php if (!empty($i['partes'])): ?>
+                    <?php foreach ($i['partes'] as [$pl, $pn, $pd]): $pp = Indicador::pct($pn, $pd); ?>
+                        <div class="u-ai-center u-gap-sp-2 u-mt-4px" style="display:flex;">
+                            <span class="u-fs-11px u-c-text-tertiary" style="width:190px;"><?php echo htmlspecialchars($pl); ?></span>
+                            <div class="u-flex-1 u-h-4px u-bg-bg-muted u-br-2px u-ov-hidden">
+                                <div style="height:100%;width:<?php echo min(100, (float)$pp); ?>%;background:<?php echo $eCol; ?>;"></div>
+                            </div>
+                            <span class="u-fs-11px u-fw-700" style="min-width:58px;text-align:right;"><?php echo $pn; ?> de <?php echo $pd; ?></span>
                         </div>
-                        <span class="u-fs-11px u-fw-700" style="min-width:58px;text-align:right;"><?php echo $pn; ?>/<?php echo $pd; ?></span>
-                    </div>
-                <?php endforeach; ?>
+                    <?php endforeach; ?>
+                <?php else: ?>
+                    <div class="u-fs-12px u-c-text-secondary u-mt-sp-2"><?php echo htmlspecialchars($i['detalle']); ?></div>
+                <?php endif; ?>
 
-                <div class="cmi-meta u-mt-sp-3">
-                    <span><b>Fórmula:</b> <?php echo htmlspecialchars($i['formula']); ?></span>
-                    <span><b>Meta:</b> <?php echo htmlspecialchars($i['meta']); ?> · <b>Frecuencia:</b> <?php echo htmlspecialchars($i['frecuencia']); ?></span>
-                </div>
-
-                <?php if ($i['recomendar']): ?>
-                    <?php echo sigtur_recomendaciones_html($i['recomendaciones'], $eCol, $i['estado'] === Indicador::PELIGRO); ?>
+                <?php
+                // Una sola acción a la vista; el resto queda en «¿Cómo se calcula?».
+                // La cita «(acción de mejora del Mapa Estratégico)» es del tomo: aquí sobra.
+                $limpiar = fn($r) => trim(preg_replace('/\s*\(acci[oó]n de mejora[^)]*\)/iu', '', $r));
+                $recs = array_map($limpiar, $i['recomendaciones'] ?? []);
+                ?>
+                <?php if ($i['recomendar'] && $recs): ?>
+                    <div class="cmi-accion" style="--c:<?php echo $eCol; ?>;"><b>Qué hacer:</b> <?php echo htmlspecialchars($recs[0]); ?></div>
                 <?php elseif ($i['estado'] === Indicador::SIN_DATOS): ?>
                     <div class="u-fs-11px u-c-text-tertiary u-mt-sp-2 u-fst-italic">Sin registros en <?php echo (int)$data['anioActual']; ?> para calcularlo.</div>
                 <?php endif; ?>
+
+                <details class="cmi-mas">
+                    <summary>¿Cómo se calcula?</summary>
+                    <div><b>Fórmula:</b> <?php echo htmlspecialchars($i['formula']); ?></div>
+                    <div><b>Meta del plan:</b> <?php echo htmlspecialchars($i['meta']); ?> · <b>Se revisa:</b> <?php echo htmlspecialchars(mb_strtolower($i['frecuencia'], 'UTF-8')); ?></div>
+                    <div><b>Objetivo:</b> <?php echo htmlspecialchars($i['objetivo']); ?></div>
+                    <?php if (count($recs) > 1 && $i['recomendar']): ?>
+                        <div><b>Otras acciones:</b></div>
+                        <ul><?php foreach (array_slice($recs, 1) as $r): ?><li><?php echo htmlspecialchars($r); ?></li><?php endforeach; ?></ul>
+                    <?php endif; ?>
+                </details>
             </div>
         </div>
     </div>
@@ -103,8 +120,8 @@ uasort($plan, fn($a, $b) => ($a['estado'] === Indicador::PELIGRO ? 0 : 1) <=> ($
 <?php if ($plan): ?>
 <div class="sig-card anim-slide-up u-mt-sp-4 u-mb-sp-6" style="border-left:3px solid #DC2626;">
     <div class="sig-card__head">
-        <div class="sig-card__title"><i class="bi bi-clipboard2-check-fill" style="color:#DC2626;"></i> Plan de acción sugerido</div>
-        <span class="u-fs-11px u-c-text-tertiary">Indicadores fuera de la franja deseable, primero los que están en peligro</span>
+        <div class="sig-card__title"><i class="bi bi-clipboard2-check-fill" style="color:#DC2626;"></i> Qué hacer primero</div>
+        <span class="u-fs-11px u-c-text-tertiary">Los indicadores en rojo y en ámbar, primero los rojos</span>
     </div>
     <div class="sig-table-wrap" data-titulo-export="Plan de acción del Cuadro de Mando Integral <?php echo (int)$data['anioActual']; ?>">
         <table class="sig-table">
@@ -115,7 +132,7 @@ uasort($plan, fn($a, $b) => ($a['estado'] === Indicador::PELIGRO ? 0 : 1) <=> ($
                     <td class="cell-strong"><?php echo htmlspecialchars($i['nombre']); ?></td>
                     <td class="u-ta-center u-fw-700" style="color:<?php echo $eCol; ?>;"><?php echo $i['valor'] === null ? '—' : Indicador::num($i['valor']) . '%'; ?></td>
                     <td class="text-center"><span class="sig-badge" style="background:<?php echo $eCol; ?>1f;color:<?php echo $eCol; ?>;"><i class="bi <?php echo $eIco; ?>"></i> <?php echo $eLbl; ?></span></td>
-                    <td class="u-fs-12px"><?php echo htmlspecialchars($i['recomendaciones'][0]); ?></td>
+                    <td class="u-fs-12px"><?php echo htmlspecialchars(trim(preg_replace('/\s*\(acci[oó]n de mejora[^)]*\)/iu', '', $i['recomendaciones'][0]))); ?></td>
                 </tr>
             <?php endforeach; ?>
             </tbody>
@@ -125,7 +142,19 @@ uasort($plan, fn($a, $b) => ($a['estado'] === Indicador::PELIGRO ? 0 : 1) <=> ($
 <?php endif; ?>
 
 <style>
-.cmi-meta { display:flex; flex-direction:column; gap:2px; font-size:10.5px; color:var(--text-tertiary); line-height:1.45;
-            padding-top:8px; border-top:1px dashed var(--border-subtle); }
-.cmi-meta b { color:var(--text-secondary); font-weight:600; }
+.cmi-mide { font-size:12px; color:var(--text-secondary); margin-top:3px; line-height:1.4; }
+.cmi-meta-linea { display:flex; gap:14px; font-size:10.5px; color:var(--text-tertiary); margin-bottom:6px; }
+.cmi-meta-linea span { display:inline-flex; align-items:center; gap:4px; }
+.cmi-meta-linea i { width:7px; height:7px; border-radius:50%; display:inline-block; }
+.cmi-accion { margin-top:10px; padding:7px 10px; font-size:12px; line-height:1.45; color:var(--text-secondary);
+              background:color-mix(in srgb, var(--c) 8%, transparent); border-left:3px solid var(--c); border-radius:0 6px 6px 0; }
+.cmi-accion b { color:var(--c); }
+.cmi-mas { margin-top:10px; font-size:11px; color:var(--text-tertiary); line-height:1.5; }
+.cmi-mas summary { cursor:pointer; font-weight:600; color:var(--text-secondary); list-style:none; }
+.cmi-mas summary::before { content:'\F285'; font-family:'bootstrap-icons'; font-size:9px; margin-right:5px; display:inline-block; transition:transform .15s; }
+.cmi-mas[open] summary::before { transform:rotate(90deg); }
+.cmi-mas > div, .cmi-mas ul { margin-top:4px; }
+.cmi-mas ul { padding-left:18px; }
+.cmi-mas b { color:var(--text-secondary); font-weight:600; }
+@media print { .cmi-mas:not([open]) { display:none; } }
 </style>

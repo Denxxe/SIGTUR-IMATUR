@@ -18,12 +18,19 @@ if (!function_exists('sigtur_rangos_html')) {
         if (!$franjas) return '';
         $etq = $etiquetas ?? [Indicador::PELIGRO => 'Peligro', Indicador::PRECAUCION => 'Precaución', Indicador::DESEABLE => 'Deseable'];
         $col = [Indicador::PELIGRO => '#DC2626', Indicador::PRECAUCION => '#D97706', Indicador::DESEABLE => '#059669'];
+        // En una tarjeta (con estado) basta «Meta» y el límite rojo: la franja del
+        // medio se entiende sola y tres rangos seguidos se leían como ruido
+        // (2026-12-11). Sin estado (tabla de /config) se muestran las tres.
+        $orden = $estado !== null
+            ? [Indicador::DESEABLE => 'Meta', Indicador::PELIGRO => $etq[Indicador::PELIGRO]]
+            : [Indicador::PELIGRO => $etq[Indicador::PELIGRO], Indicador::PRECAUCION => $etq[Indicador::PRECAUCION], Indicador::DESEABLE => $etq[Indicador::DESEABLE]];
         $partes = [];
-        foreach ([Indicador::PELIGRO, Indicador::PRECAUCION, Indicador::DESEABLE] as $k) {
+        foreach ($orden as $k => $rotulo) {
             if (!isset($franjas[$k])) continue;
             $act = $estado === $k;
             $partes[] = '<span class="ind-rango' . ($act ? ' ind-rango--act' : '') . '" title="' . htmlspecialchars($etq[$k]) . '">'
-                      . '<i style="background:' . $col[$k] . '"></i>' . htmlspecialchars($franjas[$k]) . '</span>';
+                      . '<i style="background:' . $col[$k] . '"></i>'
+                      . ($estado !== null ? htmlspecialchars($rotulo) . ': ' : '') . htmlspecialchars($franjas[$k]) . '</span>';
         }
         return '<div class="ind-rangos" aria-label="Rangos del indicador">' . implode('', $partes) . '</div>';
     }
@@ -47,17 +54,27 @@ if (!function_exists('sigtur_rangos_html')) {
         return $h . '</div>';
     }
 
-    /** Botón + panel plegable con recomendaciones (vacío si no hay nada que recomendar). */
+    /**
+     * «Qué hacer»: la primera recomendación a la vista y las demás plegadas.
+     * Antes eran un botón «Recomendaciones para mejorar» con la lista entera, que
+     * en peligro salía abierta y llenaba la tarjeta (2026-12-11). La cita del tomo
+     * «(acción de mejora del Mapa Estratégico)» se quita: en pantalla sobra.
+     */
     function sigtur_recomendaciones_html(array $recs, string $color = '#D97706', bool $abierto = false): string {
+        $recs = array_values(array_filter(array_map(
+            fn($r) => trim(preg_replace('/\s*\(acci[oó]n de mejora[^)]*\)/iu', '', (string)$r)), $recs)));
         if (!$recs) return '';
-        $id = sigtur_uid('reco');
-        $h  = '<div class="ind-reco" style="--reco:' . $color . '">'
-            . '<button type="button" class="ind-reco__btn" data-bs-toggle="collapse" data-bs-target="#' . $id . '"'
-            . ' aria-expanded="' . ($abierto ? 'true' : 'false') . '" aria-controls="' . $id . '">'
-            . '<i class="bi bi-lightbulb-fill"></i> Recomendaciones para mejorar</button>'
-            . '<div class="collapse' . ($abierto ? ' show' : '') . '" id="' . $id . '"><ul>';
-        foreach ($recs as $r) $h .= '<li>' . htmlspecialchars($r) . '</li>';
-        return $h . '</ul></div></div>';
+        $h = '<div class="ind-reco" style="--reco:' . $color . '"><div class="ind-reco__uno"><b>Qué hacer:</b> '
+           . htmlspecialchars($recs[0]) . '</div>';
+        if (count($recs) > 1) {
+            $id = sigtur_uid('reco');
+            $h .= '<button type="button" class="ind-reco__btn" data-bs-toggle="collapse" data-bs-target="#' . $id . '"'
+                . ' aria-expanded="false" aria-controls="' . $id . '">Ver ' . (count($recs) - 1) . ' acción(es) más</button>'
+                . '<div class="collapse" id="' . $id . '"><ul>';
+            foreach (array_slice($recs, 1) as $r) $h .= '<li>' . htmlspecialchars($r) . '</li>';
+            $h .= '</ul></div>';
+        }
+        return $h . '</div>';
     }
 }
 ?>
@@ -74,7 +91,10 @@ if (!function_exists('sigtur_rangos_html')) {
 .ind-barra__marca { position:absolute; top:-4px; width:3px; height:14px; margin-left:-1.5px; border-radius:2px;
                     background:var(--text-primary); box-shadow:0 0 0 2px var(--bg-surface, #fff); }
 .ind-reco { margin-top:8px; }
-.ind-reco__btn { border:0; background:transparent; padding:0; font-size:11px; font-weight:700; color:var(--reco); cursor:pointer; }
+.ind-reco__uno { padding:6px 9px; font-size:11.5px; line-height:1.45; color:var(--text-secondary); text-align:left;
+                 background:color-mix(in srgb, var(--reco) 8%, transparent); border-left:3px solid var(--reco); border-radius:0 6px 6px 0; }
+.ind-reco__uno b { color:var(--reco); }
+.ind-reco__btn { border:0; background:transparent; padding:0; margin-top:4px; font-size:10.5px; font-weight:600; color:var(--text-tertiary); cursor:pointer; }
 .ind-reco__btn:hover { text-decoration:underline; }
 .ind-reco ul { margin:6px 0 0; padding:8px 10px 8px 24px; font-size:11.5px; line-height:1.5; color:var(--text-secondary);
                background:color-mix(in srgb, var(--reco) 7%, transparent); border-left:3px solid var(--reco); border-radius:0 6px 6px 0; }

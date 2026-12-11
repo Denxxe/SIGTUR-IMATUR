@@ -355,7 +355,7 @@ foreach ($semTiles as $st) {
                     <span style="font-size:0.95rem;font-weight:800;color:<?php echo $sColor; ?>;"><?php echo $sLabel; ?></span>
                 </div>
                 <div class="u-fs-0_7rem u-c-text-primary u-fw-600"><?php echo htmlspecialchars($st['metric']); ?></div>
-                <div class="u-c-text-tertiary u-mt-2px" style="font-size:0.62rem;" title="Rangos: óptimo · atención · crítico"><i class="bi bi-rulers"></i> <?php echo htmlspecialchars($st['hint']); ?></div>
+                <div class="u-c-text-tertiary u-mt-2px" style="font-size:0.62rem;" title="Óptimo · atención · crítico: <?php echo htmlspecialchars($st['hint']); ?>">Meta: <?php echo htmlspecialchars(explode(' · ', $st['hint'])[0]); ?></div>
             </div>
         </div>
     </div>
