@@ -110,7 +110,7 @@ $fechaFormato  = !empty($taller->fecha_inicio) ? date('d/m/Y', strtotime($taller
                     $nombre  = $esLibre
                         ? trim(($p->nombre_libre ?? '') . ' ' . ($p->apellido_libre ?? ''))
                         : trim(($p->nombre ?? '') . ' ' . ($p->apellido ?? ''));
-                    $cedula  = $esLibre ? ($p->cedula_libre ?? '') : ($p->cedula ?? '');
+                    $cedula  = $esLibre ? ($p->cedula_libre ?? '') : Documento::cedula($p->cedula ?? '');
                     $docente = ($esLibre && !empty($p->nombre_docente)) ? $p->nombre_docente : '';
                 } else {
                     $nombre = ''; $cedula = ''; $docente = '';

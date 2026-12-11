@@ -74,6 +74,7 @@ $porcentaje     = ($cupo > 0) ? round(($inscritos / $cupo) * 100) : 0;
         <div class="u-ai-center u-gap-sp-3 u-fwr-wrap" style="display:flex;">
             <?php if ($puedeModificar && $inscritos > 0): ?>
             <button type="button" id="btn_asistencia_masiva" class="btn-sig btn-sig--ghost btn-sig--sm"
+                    data-confirmar="¿Marcar como «Asistió» a todos los participantes pendientes?" data-confirmar-aceptar="Marcar asistencia"
                     data-taller="<?php echo $data['taller']->id; ?>">
                 <i class="bi bi-check2-all"></i> Marcar todos asistieron
             </button>
@@ -208,7 +209,7 @@ $porcentaje     = ($cupo > 0) ? round(($inscritos / $cupo) * 100) : 0;
                                     <i class="bi bi-pencil"></i>
                                 </button>
                                 <form method="POST" action="<?php echo URL_ROOT; ?>/talleres/desinscribir/<?php echo $p->id; ?>"
-                                      onsubmit="return confirm('¿Desinscribir a este participante?');" style="margin:0; display:inline;">
+                                      data-confirmar="¿Desinscribir a este participante?" data-confirmar-tipo="peligro" data-confirmar-aceptar="Desinscribir" style="margin:0; display:inline;">
                                     <input type="hidden" name="id_taller" value="<?php echo $data['taller']->id; ?>">
                                     <button type="submit" class="btn-sig btn-sig--danger btn-sig--sm" title="Desinscribir" style="padding:2px 6px;">
                                         <i class="bi bi-person-dash"></i>
@@ -589,7 +590,7 @@ function calcularEdad(fechaNac) {
 var btnMasiva = document.getElementById('btn_asistencia_masiva');
 if (btnMasiva) {
     btnMasiva.addEventListener('click', function() {
-        if (!confirm('¿Marcar como "Asistió" a todos los participantes pendientes?')) return;
+        // La confirmación la pide el modal del sistema (data-confirmar del botón).
         var idTaller = this.dataset.taller;
         var self = this;
         var fd = new FormData();

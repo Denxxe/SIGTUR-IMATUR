@@ -53,6 +53,26 @@
             </div>
         </div>
 
+        <!-- Confirmación / aviso del sistema (sustituye a confirm() y alert() del navegador). -->
+        <div class="modal fade" id="sigConfirmModal" tabindex="-1" aria-labelledby="sigConfirmTitulo" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered" style="max-width:440px;">
+                <div class="modal-content sig-confirm">
+                    <div class="modal-body sig-confirm__body">
+                        <div class="sig-confirm__icono" id="sigConfirmIcono"><i class="bi bi-question-lg"></i></div>
+                        <div class="sig-confirm__texto">
+                            <h5 class="sig-confirm__titulo" id="sigConfirmTitulo">Confirmar</h5>
+                            <p class="sig-confirm__msg" id="sigConfirmMsg"></p>
+                            <p class="sig-confirm__det" id="sigConfirmDet"></p>
+                        </div>
+                    </div>
+                    <div class="modal-footer sig-confirm__pie">
+                        <button type="button" class="btn-sig btn-sig--ghost" id="sigConfirmNo" data-bs-dismiss="modal">Cancelar</button>
+                        <button type="button" class="btn-sig btn-sig--primary" id="sigConfirmSi">Aceptar</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
         <script>
             // Si el navegador restaura esta página desde su caché de ida y vuelta
             // («Atrás» después de cerrar sesión), recargarla: el servidor decide
@@ -114,6 +134,92 @@
                     form.querySelectorAll('button[type="submit"], input[type="submit"]').forEach(function(b) { b.disabled = true; });
                 }, 50);
             }, false);
+
+            /**
+             * Confirmaciones y avisos propios (2026-12-11).
+             *
+             * Los confirm()/alert() del navegador salían con «localhost dice» y el
+             * estilo del sistema operativo. En su lugar:
+             *   · sigturConfirmar({mensaje, titulo, detalle, aceptar, tipo}) → Promise<bool>
+             *   · sigturAviso(mensaje, {titulo, tipo})                      → Promise
+             *   · en el HTML, sin JS: `data-confirmar="¿…?"` en un <form> (al enviar),
+             *     o en un <a>/<button> (al pulsar). Opcionales: data-confirmar-titulo,
+             *     data-confirmar-detalle, data-confirmar-aceptar (texto del botón) y
+             *     data-confirmar-tipo = peligro | aviso | info (color e icono).
+             * No volver a escribir confirm() ni alert() en una vista.
+             */
+            (function () {
+                var el = document.getElementById('sigConfirmModal');
+                if (!el || typeof bootstrap === 'undefined') return;
+                var modal = bootstrap.Modal.getOrCreateInstance(el);
+                var tipos = {
+                    peligro: { icono: 'bi-exclamation-octagon', boton: 'btn-sig--danger' },
+                    aviso:   { icono: 'bi-exclamation-triangle', boton: 'btn-sig--primary' },
+                    info:    { icono: 'bi-question-lg',          boton: 'btn-sig--primary' }
+                };
+                var pendiente = null;
+                var btnSi = document.getElementById('sigConfirmSi');
+                var btnNo = document.getElementById('sigConfirmNo');
+
+                function abrir(o, soloAviso) {
+                    if (pendiente) pendiente(false);      // una pregunta a la vez
+                    var t = tipos[o.tipo] || tipos.info;
+                    el.dataset.tipo = tipos[o.tipo] ? o.tipo : 'info';
+                    document.getElementById('sigConfirmIcono').innerHTML = '<i class="bi ' + t.icono + '"></i>';
+                    document.getElementById('sigConfirmTitulo').textContent = o.titulo || (soloAviso ? 'Aviso' : 'Confirmar');
+                    document.getElementById('sigConfirmMsg').textContent = o.mensaje || '';
+                    var det = document.getElementById('sigConfirmDet');
+                    det.textContent = o.detalle || '';
+                    det.hidden = !o.detalle;
+                    btnSi.className = 'btn-sig ' + t.boton;
+                    btnSi.textContent = o.aceptar || (soloAviso ? 'Entendido' : 'Aceptar');
+                    btnNo.hidden = !!soloAviso;
+                    return new Promise(function (res) {
+                        pendiente = function (v) { pendiente = null; res(v); };
+                        modal.show();
+                    });
+                }
+                btnSi.addEventListener('click', function () { var p = pendiente; modal.hide(); if (p) p(true); });
+                el.addEventListener('hidden.bs.modal', function () { if (pendiente) pendiente(false); });
+                el.addEventListener('shown.bs.modal', function () { btnSi.focus(); });
+
+                window.sigturConfirmar = function (o) { return abrir(typeof o === 'string' ? { mensaje: o } : (o || {}), false); };
+                window.sigturAviso = function (mensaje, o) { return abrir(Object.assign({ mensaje: mensaje, tipo: 'aviso' }, o || {}), true); };
+
+                function opcionesDe(n) {
+                    return { mensaje: n.dataset.confirmar, titulo: n.dataset.confirmarTitulo, detalle: n.dataset.confirmarDetalle,
+                             aceptar: n.dataset.confirmarAceptar, tipo: n.dataset.confirmarTipo };
+                }
+
+                // Formularios: se pregunta antes que el guard de doble envío (fase de captura).
+                document.addEventListener('submit', function (e) {
+                    var form = e.target;
+                    if (!form || !form.hasAttribute || !form.hasAttribute('data-confirmar')) return;
+                    if (form.dataset.sigConfirmado === '1') { delete form.dataset.sigConfirmado; return; }
+                    e.preventDefault(); e.stopImmediatePropagation();
+                    var quien = e.submitter || null;
+                    window.sigturConfirmar(opcionesDe(form)).then(function (ok) {
+                        if (!ok) return;
+                        form.dataset.sigConfirmado = '1';
+                        if (form.requestSubmit) form.requestSubmit(quien && quien.form === form ? quien : undefined);
+                        else form.submit();
+                    });
+                }, true);
+
+                // Enlaces y botones sueltos.
+                document.addEventListener('click', function (e) {
+                    var n = e.target.closest ? e.target.closest('a[data-confirmar], button[data-confirmar]') : null;
+                    if (!n) return;
+                    if (n.dataset.sigConfirmado === '1') { delete n.dataset.sigConfirmado; return; }
+                    e.preventDefault(); e.stopImmediatePropagation();
+                    window.sigturConfirmar(opcionesDe(n)).then(function (ok) {
+                        if (!ok) return;
+                        if (n.tagName === 'A') { window.location.href = n.href; return; }
+                        n.dataset.sigConfirmado = '1';
+                        n.click();
+                    });
+                }, true);
+            })();
 
             /**
              * Sistema de Notificaciones (Toasts) — Diseño SIGTUR v2.0

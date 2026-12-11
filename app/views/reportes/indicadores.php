@@ -1491,6 +1491,16 @@ document.addEventListener('DOMContentLoaded', function () {
                 'filas' => [['Mujeres', $drMuj ?? 0], ['Hombres', $drHom ?? 0], ['Niñas', $drNia ?? 0], ['Niños', $drNio ?? 0]],
                 'porcentaje' => true],
         ];
+        // Registros detrás de cada gráfica (GraficaDetalle): botón «Detalle».
+        $grafClaves = ['#chartEmpDepto' => 'emp_depto', '#chartAsistMes' => 'asist_mes', '#chartContratoTipo' => 'contrato',
+            '#chartNivelAcademico' => 'nivel', '#chartTallMes' => 'tall_mes', '#chartTallTipo' => 'tall_tipo',
+            '#chartPartTipo' => 'part_tipo', '#chartVisitasDia' => 'vis_dia', '#chartVisitasMotivo' => 'vis_motivo',
+            '#chartInvCond' => 'inv_cond', '#chartInvCat' => 'inv_cat', '#chartMovInv' => 'mov_inv',
+            '#chartDemografia' => 'demografia', '#chartTipoEntidad' => 'tipo_ente', '#chartRutasTipo' => 'rutas_tipo',
+            '#chartRutasMes' => 'rutas_mes', '#chartDemografiaRutas' => 'dem_rutas'];
+        foreach ($grafClaves as $sel => $cl) {
+            if (isset($grafMeta[$sel])) $grafMeta[$sel] += ['clave' => $cl, 'anio' => $anioG];
+        }
         echo json_encode($grafMeta, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP);
     ?>;
     function apex(sel, opts) {

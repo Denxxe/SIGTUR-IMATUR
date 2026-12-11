@@ -327,6 +327,7 @@ $conOficio = !empty($ej->oficio_archivo);
             </div>
             <?php if (!empty($data['participantes'])): ?>
             <button type="button" id="btn_asistencia_masiva_ruta" class="btn-sig btn-sig--ghost btn-sig--sm"
+                    data-confirmar="¿Marcar como «Asistió» a todos los participantes pendientes?" data-confirmar-aceptar="Marcar asistencia"
                     data-ruta="<?php echo $data['ejecucion']->id; ?>">
                 <i class="bi bi-check2-all"></i> Marcar todos asistieron
             </button>
@@ -1789,7 +1790,7 @@ document.querySelectorAll('.btn-asistencia-ruta').forEach(function(btn) {
 var btnMasivaRuta = document.getElementById('btn_asistencia_masiva_ruta');
 if (btnMasivaRuta) {
     btnMasivaRuta.addEventListener('click', function() {
-        if (!confirm('¿Marcar como "Asistió" a todos los participantes pendientes?')) return;
+        // La confirmación la pide el modal del sistema (data-confirmar del botón).
         var self = this;
         var fd   = new FormData(); fd.append('id_ejecucion', this.dataset.ruta);
         self.disabled = true;

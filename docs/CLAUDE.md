@@ -438,6 +438,17 @@ descartaron los espejos JSON de terceros: al comprobarlos, `ve.dolarapi.com` iba
 de diferencia) y `pydolarve.org` no respondía. Todo fallo lanza `Exception` con causa legible y la tasa
 se carga a mano: **nunca bloquea la nómina**.
 
+**Firma, pie, cédula y fechas de los documentos — `Documento` (2026-12-11).** Bajo el membrete, todo documento imprimible toma estas piezas de un solo lugar:
+- **Firmante:** `Documento::firmante()`, que usa `director_nombre_completo` de /config, el cargo y la resolución de designación.
+- **Bloques ya armados:** los parciales `inc/doc_firma.php` (opciones `$df`: `sello`, `atentamente`, `cedula`, `resolucion`) e `inc/doc_pie.php` (dirección, teléfono y correo de /config).
+- **Cédula:** `Documento::cedula()` (V-7.193.356).
+- **Trato:** `Documento::ciudadano()`/`trabajador()` según `personas.genero`; sin género registrado, usan la forma neutra.
+- **Fechas:** `Documento::fechaLarga()` y `fechaExpedicion()` («a los once (11) días del mes de…»).
+
+**No volver a escribir a mano** el nombre del firmante (`director_nombre . director_apellido`) ni la dirección: así salían tres firmantes distintos y dos direcciones. El documento de permiso o reposo es `permisos/imprimible.php` (`PermisosController::imprimir`).
+
+**Excel de reportes:** `exportCsv()` toma el título de `tituloDeArchivo()`. Al agregar un reporte, sumar su slug a ese mapa. `descargarXlsx()` deja la hoja lista para imprimir: A4, ajustada al ancho, títulos repetidos en cada hoja, filtros y «Página N de M».
+
 **Membrete institucional — UN solo partial (2026-09-14):** todo documento imprimible incluye `app/views/inc/membrete.php` (logo de la **Alcaldía** a la izquierda, bloque central de 5 líneas en mayúsculas —República / Alcaldía / Instituto / Cumaná / RIF— y logo de **IMATUR** a la derecha, con línea de separación). Opciones vía `$mb` antes del `require`: `tamano`, `fuente`, `margen_inf`, `sin_linea`, `dependencia`. **El alto de los logos no es opción** (2026-10-13): es `ConfigSistema::ALTO_LOGO_MEMBRETE` (84 px) en todo documento y también en el PDF de listados (`window.SIGTUR_ALTO_LOGO`); los PNG del membrete (`membrete_alcaldia.png`/`membrete_imatur.png`) están recortados al contenido para que a igual alto se vean iguales. Migradas **12 vistas**: oficio de ruta (la referencia que el cliente dio por buena), oficio imprimible, constancia, ficha técnica, cartas de pasantes (aceptación y culminación), listas de asistencia (interna y externa), informe de taller (pantalla e imprimible), acta de conteo, `reportes/pdf_template` y `reportes/taller_detalle`. Las **tres vías de exportación** usan las mismas 5 líneas: `ReportesExportTrait::construirHojaMembrete()`, `XlsxMultiSheet::membrete()` y `sigturExportarTabla()` del lado cliente (antes eran 3 líneas, con Instituto y RIF fusionados).
 
 > 🔴 **`Logo.png` NO es el logo de la Alcaldía, es el de IMATUR.** Todo el sistema lo venía usando como si fuera el de la Alcaldía (`alt="Alcaldía de Cumaná"` incluido), así que **los documentos salían con el mismo logo repetido a izquierda y derecha** — justo lo que el cliente señaló. El de la Alcaldía es **`NR2.png`** («ALCALDÍA DE CUMANÁ»), que **no se usaba en ningún membrete**. Las rutas viven ahora en `ConfigSistema::LOGO_ALCALDIA`/`LOGO_IMATUR` con cuatro accesores (`urlLogoAlcaldia`/`urlLogoImatur` para `<img>` y JS; `rutaLogoAlcaldia`/`rutaLogoImatur` para los exportadores): **no volver a escribir estas rutas a mano.** Además, varias vistas repetían el logo de IMATUR a los dos lados (ficha técnica, carta de aceptación) y otras mostraban uno solo (informe de taller, lista externa). `Logo_imatur.png` (1,2 MB) queda sin uso: el membrete usa la versión `-removebg-preview`.
@@ -558,6 +569,15 @@ $this->logAudit('nombre_tabla', 'INSERT', $newId, null, $newData);
 ### Modal de eliminación global (footer.php)
 
 Todos los botones de eliminación usan la clase `.delete-btn`. El modal global en `footer.php` detecta el contexto por URL y nombre del registro automáticamente. No se necesita JS adicional en cada vista.
+
+### Confirmaciones y avisos — nunca `confirm()` ni `alert()` (2026-12-11)
+
+Los diálogos del navegador salen con «localhost dice». Para pedir confirmación, poner
+`data-confirmar="¿…?"` en el `<form>` (se pregunta al enviar) o en el `<a>`/`<button>` (al pulsar). Opcionales:
+`data-confirmar-titulo`, `data-confirmar-detalle` (segundo párrafo), `data-confirmar-aceptar` (texto del
+botón) y `data-confirmar-tipo` = `peligro` | `aviso` | `info`. Desde JS: `sigturConfirmar({...})` → `Promise<bool>`
+y `sigturAviso(mensaje, {titulo})`. El modal (`#sigConfirmModal`) y el manejador viven en `footer.php`; el
+de formularios corre en fase de captura, antes del guard de doble envío. Las vistas standalone (sin footer) no lo tienen.
 
 ### Toasts (notificaciones)
 

@@ -1,8 +1,8 @@
 # Registro de pruebas automatizadas — SIGTUR-IMATUR
 
-Generado por `php tests/run.php --registro=...` el 09/12/2026 a las 15:13 (PHP 8.1.10).
+Generado por `php tests/run.php --registro=...` el 11/12/2026 a las 13:32 (PHP 8.1.10).
 
-Las pruebas verifican la lógica de cálculo y las reglas de negocio sin tocar la base de datos (runner propio, sin dependencias). **Resultado: 250 casos ejecutados, 250 aprobados, 0 fallidos.**
+Las pruebas verifican la lógica de cálculo y las reglas de negocio sin tocar la base de datos (runner propio, sin dependencias). **Resultado: 261 casos ejecutados, 261 aprobados, 0 fallidos.**
 
 ## Resumen por módulo
 
@@ -48,6 +48,7 @@ Las pruebas verifican la lógica de cálculo y las reglas de negocio sin tocar l
 | Indicador::pct / num / franjas | 9 |
 | Cmi (Cuadro de Mando Integral, mig. 099) | 8 |
 | Amonestacion: fundamento legal (art. 79 LOTTT, mig. 099) | 6 |
+| Documento: piezas comunes de los documentos imprimibles (2026-12-11) | 11 |
 | sigtur_uid (ids únicos para label[for] en bucles) | 2 |
 
 ## Detalle de casos
@@ -302,5 +303,16 @@ Las pruebas verifican la lógica de cálculo y las reglas de negocio sin tocar l
 | PA-246 | Amonestacion: fundamento legal (art. 79 LOTTT, mig. 099) | el texto del literal f es el de la ley | Se cumple | Se cumple | Aprobada |
 | PA-247 | Amonestacion: fundamento legal (art. 79 LOTTT, mig. 099) | inasistencia injustificada → literal f | '79-f' | '79-f' | Aprobada |
 | PA-248 | Amonestacion: fundamento legal (art. 79 LOTTT, mig. 099) | incumplimiento de reglas → literal i | '79-i' | '79-i' | Aprobada |
-| PA-249 | sigtur_uid (ids únicos para label[for] en bucles) | dos llamadas dan ids distintos | Se cumple | Se cumple | Aprobada |
-| PA-250 | sigtur_uid (ids únicos para label[for] en bucles) | el id solo lleva caracteres válidos (quita espacios) | Se cumple | Se cumple | Aprobada |
+| PA-249 | Documento: piezas comunes de los documentos imprimibles (2026-12-11) | cédula con letra y puntos | 'V-7.193.356' | 'V-7.193.356' | Aprobada |
+| PA-250 | Documento: piezas comunes de los documentos imprimibles (2026-12-11) | respeta la letra E de extranjero | 'E-81.234.567' | 'E-81.234.567' | Aprobada |
+| PA-251 | Documento: piezas comunes de los documentos imprimibles (2026-12-11) | normaliza una cédula ya formateada a mano | 'V-12.345.678' | 'V-12.345.678' | Aprobada |
+| PA-252 | Documento: piezas comunes de los documentos imprimibles (2026-12-11) | vacía sigue vacía | '' | '' | Aprobada |
+| PA-253 | Documento: piezas comunes de los documentos imprimibles (2026-12-11) | trato femenino | 'la ciudadana' | 'la ciudadana' | Aprobada |
+| PA-254 | Documento: piezas comunes de los documentos imprimibles (2026-12-11) | trato masculino | 'el ciudadano' | 'el ciudadano' | Aprobada |
+| PA-255 | Documento: piezas comunes de los documentos imprimibles (2026-12-11) | sin género registrado: forma neutra | 'el(la) ciudadano(a)' | 'el(la) ciudadano(a)' | Aprobada |
+| PA-256 | Documento: piezas comunes de los documentos imprimibles (2026-12-11) | fecha larga sin cero inicial | '3 de diciembre de 2026' | '3 de diciembre de 2026' | Aprobada |
+| PA-257 | Documento: piezas comunes de los documentos imprimibles (2026-12-11) | fecha de expedición en letras | 'a los once (11) días del mes de diciembre de dos mil veintiséis (2026)' | 'a los once (11) días del mes de diciembre de dos mil veintiséis (2026)' | Aprobada |
+| PA-258 | Documento: piezas comunes de los documentos imprimibles (2026-12-11) | «veintiún días», con apócope | 'a los veintiún (21) días del mes de diciembre de dos mil veintiséis (2026)' | 'a los veintiún (21) días del mes de diciembre de dos mil veintiséis (2026)' | Aprobada |
+| PA-259 | Documento: piezas comunes de los documentos imprimibles (2026-12-11) | el día 1 se redacta «al primer día» | 'al primer (1er) día del mes de marzo de dos mil veintiséis (2026)' | 'al primer (1er) día del mes de marzo de dos mil veintiséis (2026)' | Aprobada |
+| PA-260 | sigtur_uid (ids únicos para label[for] en bucles) | dos llamadas dan ids distintos | Se cumple | Se cumple | Aprobada |
+| PA-261 | sigtur_uid (ids únicos para label[for] en bucles) | el id solo lleva caracteres válidos (quita espacios) | Se cumple | Se cumple | Aprobada |

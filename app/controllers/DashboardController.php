@@ -203,7 +203,7 @@ class DashboardController extends Controller {
 
                 $db->query("SELECT d.nombre AS departamento, COUNT(e.id) AS total
                             FROM departamentos d
-                            LEFT JOIN empleados e ON d.id = e.id_departamento AND e.is_active = TRUE
+                            LEFT JOIN empleados e ON d.id = e.id_departamento AND e.is_active = TRUE AND e.fecha_egreso IS NULL
                             WHERE d.is_active = TRUE GROUP BY d.nombre ORDER BY total DESC LIMIT 8");
                 $data['empPorDepto'] = $db->resultSet();
 
@@ -428,7 +428,7 @@ class DashboardController extends Controller {
                 $data['tasaDeprec'] = $totalBienes > 0 ? round(($bienesAlerta / $totalBienes) * 100, 1) : 0;
 
                 $db->query("SELECT condicion, COUNT(*) AS total
-                            FROM inventario WHERE is_active = TRUE
+                            FROM inventario WHERE is_active = TRUE AND estatus <> " . Inventario::sqlEstBaja() . "
                             GROUP BY condicion ORDER BY total DESC");
                 $data['invPorCondicion'] = $db->resultSet();
             }
@@ -542,6 +542,32 @@ class DashboardController extends Controller {
             } catch (Exception $ignored) {}
         }
         echo json_encode(['ok' => true]);
+        exit;
+    }
+
+    /**
+     * Registros que forman una gráfica del Panel o de Indicadores (JSON).
+     * Vive aquí y no en Reportes porque el Panel lo ven todos los roles; el
+     * permiso real es el del módulo de la gráfica (`GraficaDetalle::modulo`).
+     */
+    public function graficaDetalle($clave = '') {
+        header('Content-Type: application/json; charset=utf-8');
+        $clave  = preg_replace('/[^a-z_]/', '', (string)$clave);
+        $modulo = GraficaDetalle::modulo($clave);
+        if (!$modulo || !sigtur_puede($modulo)) {
+            http_response_code($modulo ? 403 : 404);
+            echo json_encode(['error' => $modulo ? 'No tiene acceso a estos datos.' : 'Gráfica desconocida.']);
+            exit;
+        }
+        $anio = (int)($_GET['anio'] ?? date('Y'));
+        if ($anio < 2000 || $anio > (int)date('Y') + 1) $anio = (int)date('Y');
+        try {
+            echo json_encode(GraficaDetalle::obtener($clave, $anio), JSON_UNESCAPED_UNICODE);
+        } catch (Exception $e) {
+            error_log('graficaDetalle ' . $clave . ': ' . $e->getMessage());
+            http_response_code(500);
+            echo json_encode(['error' => 'No se pudo cargar el detalle.']);
+        }
         exit;
     }
 }

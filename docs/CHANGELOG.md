@@ -18,6 +18,74 @@ describe el estado actual del sistema ni lo que falta.
 
 # Parte 1 — Registro por ciclo
 
+### 2026-12-11 (d) — Documentos con una sola estructura; constancia de permiso y reposo; Excel listo para imprimir
+
+Se revisaron todos los documentos imprimibles uno junto al otro, generándolos en PDF.
+Lo que debía ser igual salía distinto:
+
+- **Firmante:** «Maria», «Maria Maza» o «MARÍA DE LOS ANGELES MAZA MÁRQUEZ», según el documento.
+  El informe de taller firmaba «Director(a) General», porque leía una clave (`firmante_nombre`) que no existe.
+- **Pie:** la dirección tenía dos redacciones, una escrita a mano en 5 vistas, y otras vistas no llevaban pie.
+- **Cédula:** salía como «7193356».
+- **Trato y fechas:** el trato era siempre «el/la ciudadano(a)», y el acta de pago decía «a los a los Tres (3) días».
+
+**Solución:** el modelo nuevo `Documento` es la única fuente de estas piezas, con los parciales `inc/doc_firma.php` y `inc/doc_pie.php`:
+- `firmante()` usa el nombre completo de /config y la resolución de designación.
+- `pie()` da la dirección, el teléfono y el correo de /config.
+- `cedula()` da el formato «V-7.193.356».
+- `ciudadano()` y `trabajador()` siguen `personas.genero`.
+- `fechaLarga()` y `fechaExpedicion()` escriben la fecha («a los once (11) días del mes de…»).
+
+**Dónde se aplicó:**
+- Las 6 constancias, que ahora llevan sello y pie.
+- El acta de amonestación, que ahora cabe en una hoja y ya no repite la falta cuando el motivo la cita.
+- Las cartas de pasantes: la de culminación ahora lleva título y firmante; la de aceptación, pie y márgenes de impresión.
+- Los oficios de rutas y de talleres, el permiso de acceso, el acta de pago y la Ficha Institucional.
+- El informe de taller, el acta y la relación de bienes, la liquidación, la ficha técnica, las listas de asistencia y el PDF de reportes.
+
+**Permisos y reposos ya tienen documento** (`/permisos/imprimir/{id}`, botón en el listado).
+- Su número es `PL-0007/2026` y se deriva del id: no hay correlativo nuevo, así que no hace falta migración.
+- Si el permiso está Pendiente, sale una **solicitud**; si está Aprobado, una **constancia** que incluye la fecha de reincorporación.
+- Si está Rechazado o Anulado, el documento lleva un sello de agua con el estado.
+- Lleva tres firmas: trabajador, jefe inmediato y Talento Humano. El reposo incluye la nota del certificado médico.
+
+**PDF de reportes (`pdf_template`):**
+- La primera columna (código o cédula) ya no se parte en dos líneas.
+- Desde la segunda hoja la tabla arrancaba pegada al borde. Ahora lleva filas espaciadoras en `thead`/`tfoot`, como el PDF de listados.
+- Las celdas vacías muestran «—».
+
+**Excel de reportes (`exportCsv`):**
+- Los títulos tienen tildes y conectores («Reporte de Permisos y Reposos», no «Reporte Permisos Reposos»).
+- Las columnas traen filtros.
+- Al imprimir desde Excel, la hoja es A4 y todas las columnas caben en el ancho: horizontal si la tabla es ancha, con la fila de títulos repetida en cada hoja y «Página N de M» al pie.
+
+11 pruebas nuevas (`Documento`): 261 en total, todas aprobadas. El registro del tomo se regeneró.
+
+### 2026-12-11 (c) — Sin diálogos «localhost dice»
+
+- Los 26 `confirm()`/`alert()` del navegador, repartidos en 13 vistas, se cambiaron por un modal propio del sistema
+  (`#sigConfirmModal` en `footer.php`), con título, detalle, botón con el nombre de la acción y color
+  según el riesgo. Los usos son: aprobar/rechazar permisos, cerrar período/quincena/liquidación/conteo,
+  eliminar tramos y tasas de nómina, restaurar de la papelera, emitir oficio, generar constancia, borrar
+  sub-registros del expediente, asistencia masiva y las validaciones de grupo de pasantes.
+  Convención en `CLAUDE.md`.
+
+### 2026-12-11 (b) — Las gráficas muestran los registros que las forman
+
+- El panel «Datos» de cada gráfica repetía los mismos totales que se ven en las barras. Ahora el botón
+  **Detalle** explica qué muestra la gráfica y cómo se cuenta. Debajo pone un resumen compacto (etiqueta · valor · %)
+  y la **lista de registros** detrás de cada barra, con buscador: quién está en cada departamento,
+  qué bienes están dañados, qué actividades hubo cada mes y quién visitó qué día. Se carga al abrirlo
+  (`DashboardController::graficaDetalle/{clave}`, permiso del módulo de la gráfica). Las consultas viven
+  en `GraficaDetalle` (17 gráficas; las 5 del Panel reutilizan 5 de ellas).
+- **Descargas:** el Excel lleva en una hoja «Qué muestra» + Resumen + Detalle
+  (`ExportarController::tabla` acepta `secciones`; `exportCsvSecciones` admite `nota`). El PDF lleva la gráfica,
+  la explicación, el resumen y el detalle (`sigturExportarTabla` acepta `introHtml` y `titulo`).
+- **Gráficas que no contaban lo que dice su título**, corregidas para que la lista cuadre con ellas:
+  «Empleados activos por departamento» y «por tipo de contrato» contaban egresados; «Actividades por
+  tipo» y «Participantes internos/externos» decían «del año» y sumaban todos los años; «Bienes por
+  categoría» y el estado físico del Panel contaban bienes desincorporados.
+
 ### 2026-12-11 — Configuración por secciones
 
 - `/config` deja de ser una página larga: menú lateral con 8 secciones (Institución, Metas, Alertas y asistencia,

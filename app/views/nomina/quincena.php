@@ -34,7 +34,8 @@ $m  = fn($v) => number_format((float)$v, 2, ',', '.');
                 <button type="submit" class="btn-sig btn-sig--ghost"><i class="bi bi-arrow-repeat"></i> Recalcular</button>
             </form>
             <form action="<?php echo URL_ROOT; ?>/nomina/cerrarQuincena/<?php echo $per->id; ?>" method="POST" style="display:inline;"
-                  onsubmit="return confirm('Al cerrar la quincena ya no se podrá recalcular ni editar. ¿Continuar?');">
+                  data-confirmar="¿Cerrar la quincena?" data-confirmar-tipo="aviso" data-confirmar-aceptar="Cerrar quincena"
+                  data-confirmar-detalle="Al cerrar la quincena ya no se podrá recalcular ni editar.">
                 <button type="submit" class="btn-sig btn-sig--primary"><i class="bi bi-lock"></i> Cerrar quincena</button>
             </form>
         <?php endif; ?>

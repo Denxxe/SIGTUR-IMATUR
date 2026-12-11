@@ -176,8 +176,8 @@ $firmada  = !empty($acta->fecha_firma);
         <div class="firmas">
             <div class="firma">
                 <div class="linea"></div>
-                <div class="rotulo"><?php echo $v('director_nombre') . ' ' . $v('director_apellido'); ?></div>
-                <div><?php echo $v('director_cargo') ?: 'Presidenta'; ?> — IMATUR Sucre</div>
+                <div class="rotulo"><?php echo htmlspecialchars(Documento::firmante()['nombre']); ?></div>
+                <div><?php echo htmlspecialchars(Documento::firmante()['cargo']); ?> — IMATUR Sucre</div>
             </div>
             <div class="firma">
                 <div class="linea"></div>

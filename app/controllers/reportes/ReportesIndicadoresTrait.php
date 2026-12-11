@@ -136,7 +136,7 @@ trait ReportesIndicadoresTrait {
             // ── Sección Personal ──────────────────────────────────────────
             $db->query("SELECT d.nombre as departamento, COUNT(e.id) as total
                         FROM departamentos d
-                        LEFT JOIN empleados e ON d.id = e.id_departamento AND e.is_active = TRUE
+                        LEFT JOIN empleados e ON d.id = e.id_departamento AND e.is_active = TRUE AND e.fecha_egreso IS NULL
                         WHERE d.is_active = TRUE GROUP BY d.nombre ORDER BY total DESC");
             $empPorDepto = $db->resultSet();
 
@@ -153,8 +153,9 @@ trait ReportesIndicadoresTrait {
             $talleresPorMes = $db->resultSet();
 
             $db->query("SELECT tipo_actividad, COUNT(*) as total
-                        FROM talleres WHERE is_active = TRUE
+                        FROM talleres WHERE is_active = TRUE AND EXTRACT(YEAR FROM fecha_inicio) = :anio
                         GROUP BY tipo_actividad ORDER BY total DESC");
+            $db->bind(':anio', $anioActual);
             $talleresPorTipo = $db->resultSet();
 
             $db->query("SELECT
@@ -162,7 +163,9 @@ trait ReportesIndicadoresTrait {
                           COALESCE(SUM(CASE WHEN t.es_interna = FALSE THEN 1 ELSE 0 END), 0) as externos
                         FROM participantes_taller pt
                         JOIN talleres t ON pt.id_taller = t.id
-                        WHERE pt.is_active = TRUE AND t.is_active = TRUE");
+                        WHERE pt.is_active = TRUE AND t.is_active = TRUE
+                          AND EXTRACT(YEAR FROM t.fecha_inicio) = :anio");
+            $db->bind(':anio', $anioActual);
             $participantesTipo = $db->single();
 
             // ── Sección Recepción ─────────────────────────────────────────
@@ -181,7 +184,7 @@ trait ReportesIndicadoresTrait {
             // ── Sección Inventario ────────────────────────────────────────
             $db->query("SELECT c.nombre as categoria, COUNT(i.id) as total
                         FROM categorias c
-                        LEFT JOIN inventario i ON c.id = i.id_categoria AND i.is_active = TRUE
+                        LEFT JOIN inventario i ON c.id = i.id_categoria AND i.is_active = TRUE AND i.estatus <> {$estBaja}
                         WHERE c.is_active = TRUE GROUP BY c.nombre ORDER BY total DESC");
             $invPorCat = $db->resultSet();
 
@@ -374,7 +377,7 @@ trait ReportesIndicadoresTrait {
             $db->query("SELECT
                             COALESCE(NULLIF(TRIM(tipo_contrato), ''), 'Sin especificar') AS tipo_contrato,
                             COUNT(*) AS total
-                        FROM empleados WHERE is_active = TRUE
+                        FROM empleados WHERE is_active = TRUE AND fecha_egreso IS NULL
                         GROUP BY COALESCE(NULLIF(TRIM(tipo_contrato), ''), 'Sin especificar')
                         ORDER BY total DESC");
             $empPorContrato = $db->resultSet();

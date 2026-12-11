@@ -45,7 +45,7 @@ $niveles = ['Primaria', 'Media', 'Diversificada', 'Técnico Medio'];
   <table class="datos">
     <tr>
       <td colspan="2"><span class="lbl">Nombres y apellidos:</span> <?php echo $v($e->nombre . ' ' . $e->apellido); ?></td>
-      <td><span class="lbl">N° Cédula:</span> <?php echo $v($e->cedula); ?></td>
+      <td><span class="lbl">N° Cédula:</span> <?php echo $v(Documento::cedula($e->cedula)); ?></td>
     </tr>
     <tr>
       <td><span class="lbl">Dirección:</span> <?php echo $v($e->direccion); ?></td>
@@ -100,7 +100,7 @@ $niveles = ['Primaria', 'Media', 'Diversificada', 'Técnico Medio'];
       <tr><td></td><td></td><td></td><td></td></tr>
     <?php endfor; else: foreach ($data['familiares'] as $f): ?>
       <tr><td><?php echo $v($f->nombre_apellido); ?></td>
-          <td style="text-align:center;"><?php echo $v($f->cedula); ?></td>
+          <td style="text-align:center;"><?php echo $v(Documento::cedula($f->cedula)); ?></td>
           <td style="text-align:center;"><?php echo $ff($f->fecha_nacimiento); ?></td>
           <td style="text-align:center;"><?php echo $v($f->parentesco); ?></td></tr>
     <?php endforeach; endif; ?>

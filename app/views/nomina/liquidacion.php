@@ -38,7 +38,8 @@ $mora = json_decode($l->detalle_mora ?: '[]', true) ?: [];
                 <button type="submit" class="btn-sig btn-sig--ghost" title="Toma los parámetros y las tasas vigentes; conserva las correcciones"><i class="bi bi-arrow-repeat"></i> Recalcular</button>
             </form>
             <form action="<?php echo URL_ROOT; ?>/nomina/cerrarLiquidacion/<?php echo $l->id; ?>" method="POST" style="display:inline;"
-                  onsubmit="return confirm('<?php echo !empty($l->advertencias) ? 'Hay advertencias sin resolver. ' : ''; ?>Al cerrar, la liquidación recibe su número y ya no se puede modificar. ¿Continuar?');">
+                  data-confirmar="¿Cerrar la liquidación?" data-confirmar-tipo="aviso" data-confirmar-aceptar="Cerrar liquidación"
+                  data-confirmar-detalle="<?php echo !empty($l->advertencias) ? 'Hay advertencias sin resolver. ' : ''; ?>Al cerrar, la liquidación recibe su número y ya no se puede modificar.">
                 <button type="submit" class="btn-sig btn-sig--primary"><i class="bi bi-lock"></i> Cerrar</button>
             </form>
         <?php endif; ?>
@@ -205,7 +206,8 @@ $mora = json_decode($l->detalle_mora ?: '[]', true) ?: [];
         <div class="sig-card__title"><i class="bi bi-table"></i> Cálculo mes a mes (garantía e intereses)</div>
         <?php if ($esBorrador): ?>
             <form action="<?php echo URL_ROOT; ?>/nomina/reconstruirLiquidacion/<?php echo $l->id; ?>" method="POST" style="display:inline;"
-                  onsubmit="return confirm('Se volverán a armar todos los meses desde la ficha del trabajador y se PERDERÁN las correcciones hechas a mano. ¿Continuar?');">
+                  data-confirmar="¿Reconstruir la liquidación desde la ficha?" data-confirmar-tipo="peligro" data-confirmar-aceptar="Reconstruir"
+                  data-confirmar-detalle="Se volverán a armar todos los meses desde la ficha del trabajador y se PERDERÁN las correcciones hechas a mano.">
                 <button type="submit" class="btn-sig btn-sig--ghost btn-sig--sm"><i class="bi bi-arrow-counterclockwise"></i> Reconstruir desde la ficha</button>
             </form>
         <?php endif; ?>

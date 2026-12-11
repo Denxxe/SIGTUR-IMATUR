@@ -12,8 +12,10 @@ $fmtFecha = function ($f) {
     $m = ['', 'enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
     $t = strtotime($f); return (int)date('d',$t) . ' de ' . $m[(int)date('n',$t)] . ' de ' . date('Y',$t);
 };
-$firmante = trim($g('director_nombre') . ' ' . $g('director_apellido'));
-$cargoFirmante = $g('director_cargo') ?: 'Director(a) General';
+// Firmante, cédula y trato: piezas comunes de todo documento (Documento, 2026-12-11).
+$fir = Documento::firmante();
+$firmante = $fir['nombre'];
+$cargoFirmante = $fir['cargo'];
 $v = fn($x) => htmlspecialchars($x ?? '');
 $egresado       = !empty($data['egresado']);
 $tiempoServicio = $data['tiempo_servicio'] ?? '';
@@ -32,6 +34,8 @@ $horaSal = !empty($e->hora_salida) ? substr($e->hora_salida, 0, 5) : '';
 $horarioNom = $v($e->horario ?? '');
 $grupo   = $v($e->grupo_rotacion ?? '');
 $motivoEg= $v($e->motivo_egreso ?? '—');
+$ciudadano = Documento::ciudadano($e->genero ?? null);
+$adscrito  = strtoupper((string)($e->genero ?? '')) === 'F' ? 'adscrita' : (strtoupper((string)($e->genero ?? '')) === 'M' ? 'adscrito' : 'adscrito(a)');
 $presta  = $egresado ? 'prestó sus servicios' : 'presta sus servicios';
 $desemp  = $egresado ? 'desempeñó el cargo' : 'desempeña el cargo';
 ?>
@@ -53,7 +57,7 @@ $desemp  = $egresado ? 'desempeñó el cargo' : 'desempeña el cargo';
   .titulo { text-align:center; font-size:14pt; font-weight:bold; text-transform:uppercase; text-decoration:underline; margin-bottom:1.2cm; letter-spacing:1px; }
   .cuerpo { font-size:12pt; line-height:2; text-align:justify; margin-bottom:1.5cm; }
   .cuerpo strong { font-weight:bold; }
-  .cierre { font-size:12pt; line-height:2; text-align:justify; margin-bottom:2.5cm; }
+  .cierre { font-size:12pt; line-height:2; text-align:justify; margin-bottom:1.2cm; }
   .firma { text-align:center; margin-top:2cm; }
   .firma-linea { border-top:1px solid #000; width:60%; margin:0 auto 4px; }
   .firma-nombre { font-weight:bold; font-size:12pt; text-transform:uppercase; }
@@ -82,14 +86,14 @@ $desemp  = $egresado ? 'desempeñó el cargo' : 'desempeña el cargo';
   <div class="cuerpo">
     Quien suscribe, <strong><?php echo $v($firmante ?: '____________________'); ?></strong>, en su carácter de
     <strong><?php echo $v($cargoFirmante); ?></strong> del Instituto Municipal Autónomo de Turismo del Municipio Sucre
-    (IMATUR), por medio de la presente hace constar que el/la ciudadano(a)
-    <strong><?php echo $v($e->nombre . ' ' . $e->apellido); ?></strong>, titular de la cédula de identidad
-    N° <strong><?php echo $v($e->cedula); ?></strong>,
+    (IMATUR), por medio de la presente hace constar que <?php echo $ciudadano; ?>
+    <strong><?php echo $v(mb_strtoupper($e->nombre . ' ' . $e->apellido, 'UTF-8')); ?></strong>, titular de la cédula de identidad
+    N° <strong><?php echo $v(Documento::cedula($e->cedula)); ?></strong>,
     <?php
     switch ($tipo):
         case 'horario': ?>
             <?php echo $presta; ?> en esta institución desempeñando el cargo de <strong><?php echo $cargo; ?></strong>,
-            adscrito(a) a <strong><?php echo $depto; ?></strong>,
+            <?php echo $adscrito; ?> a <strong><?php echo $depto; ?></strong>,
             <?php if ($horaEnt && $horaSal): ?>
                 cumpliendo un horario de trabajo<?php echo $horarioNom ? ' (<strong>' . $horarioNom . '</strong>)' : ''; ?>
                 desde las <strong><?php echo $horaEnt; ?></strong> hasta las <strong><?php echo $horaSal; ?></strong><?php echo $grupo ? ', en el <strong>Grupo ' . $grupo . '</strong>' : ''; ?>.
@@ -100,7 +104,7 @@ $desemp  = $egresado ? 'desempeñó el cargo' : 'desempeña el cargo';
 
         <?php case 'funciones': ?>
             <?php echo $desemp; ?> de <strong><?php echo $cargo; ?></strong><?php echo $nivel ? ' (nivel <strong>' . $nivel . '</strong>)' : ''; ?>,
-            adscrito(a) a <strong><?php echo $depto; ?></strong>, cumpliendo las funciones y responsabilidades inherentes a dicho cargo<?php echo $tsTxt; ?>.
+            <?php echo $adscrito; ?> a <strong><?php echo $depto; ?></strong>, cumpliendo las funciones y responsabilidades inherentes a dicho cargo<?php echo $tsTxt; ?>.
             <?php break; ?>
 
         <?php case 'antiguedad': ?>
@@ -110,7 +114,7 @@ $desemp  = $egresado ? 'desempeñó el cargo' : 'desempeña el cargo';
 
         <?php case 'egreso': ?>
             prestó sus servicios en esta institución desempeñando el cargo de <strong><?php echo $cargo; ?></strong>,
-            adscrito(a) a <strong><?php echo $depto; ?></strong>, desde el <strong><?php echo $fechaIngreso; ?></strong>
+            <?php echo $adscrito; ?> a <strong><?php echo $depto; ?></strong>, desde el <strong><?php echo $fechaIngreso; ?></strong>
             hasta el <strong><?php echo $fechaEgreso; ?></strong>, fecha en la cual cesó en sus funciones<?php echo $tsTxt; ?>,
             siendo su último salario devengado: <strong>_______________________________</strong>.
             <?php /* El art. 84 LOTTT fija el contenido de esta constancia (duración, último
@@ -120,14 +124,14 @@ $desemp  = $egresado ? 'desempeñó el cargo' : 'desempeña el cargo';
 
         <?php case 'bancaria': ?>
             <?php echo $presta; ?> en esta institución desempeñando el cargo de <strong><?php echo $cargo; ?></strong>,
-            adscrito(a) a <strong><?php echo $depto; ?></strong>, bajo la modalidad de <strong><?php echo $contrato; ?></strong>,
+            <?php echo $adscrito; ?> a <strong><?php echo $depto; ?></strong>, bajo la modalidad de <strong><?php echo $contrato; ?></strong>,
             desde el <strong><?php echo $fechaIngreso; ?></strong><?php echo $egresado ? ' hasta el <strong>' . $fechaEgreso . '</strong>' : ''; ?><?php echo $tsTxt; ?>.
             Devenga una remuneración mensual de: <strong>_______________________________</strong>.
             <?php break; ?>
 
         <?php default: // trabajo ?>
             <?php echo $presta; ?> en esta institución desempeñando el cargo de <strong><?php echo $cargo; ?></strong>,
-            adscrito(a) a <strong><?php echo $depto; ?></strong>, bajo la modalidad de <strong><?php echo $contrato; ?></strong>,
+            <?php echo $adscrito; ?> a <strong><?php echo $depto; ?></strong>, bajo la modalidad de <strong><?php echo $contrato; ?></strong>,
             desde el <strong><?php echo $fechaIngreso; ?></strong><?php echo $egresado ? ' hasta el <strong>' . $fechaEgreso . '</strong>' : ''; ?><?php echo $tsTxt; ?>.
     <?php endswitch; ?>
   </div>
@@ -139,17 +143,12 @@ $desemp  = $egresado ? 'desempeñó el cargo' : 'desempeña el cargo';
   $fundamento = trim($g('fundamento_constancia_' . $tipo));
   ?>
   <div class="cierre">
-    Constancia que se expide a solicitud de la parte interesada<?php echo $fundamento !== '' ? ', de conformidad con ' . $v($fundamento) : ''; ?>, en <?php echo $v($data['fecha_hoy']); ?>.
+    Constancia que se expide a solicitud de la parte interesada<?php echo $fundamento !== '' ? ', de conformidad con ' . $v($fundamento) : ''; ?>,
+    en la ciudad de Cumaná, <?php echo $v(Documento::fechaExpedicion($co->fecha_emision ?? $co->created_at ?? null)); ?>.
   </div>
 
-  <div class="firma">
-    <div class="firma-linea"></div>
-    <div class="firma-nombre"><?php echo $v($firmante ?: '____________________'); ?></div>
-    <div class="firma-cargo"><?php echo $v($cargoFirmante); ?></div>
-    <?php if ($g('resolucion_numero')): ?>
-        <div style="font-size:8pt;margin-top:0.3cm;color:#333;">Resolución N° <?php echo $v($g('resolucion_numero')); ?><?php echo $g('gaceta_numero') ? ' · Gaceta N° ' . $v($g('gaceta_numero')) : ''; ?></div>
-    <?php endif; ?>
-  </div>
+  <?php $df = ['sello' => true]; require '../app/views/inc/doc_firma.php'; ?>
+  <?php require '../app/views/inc/doc_pie.php'; ?>
 
 </div>
 <script>

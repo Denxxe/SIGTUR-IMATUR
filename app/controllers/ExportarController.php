@@ -50,6 +50,12 @@ class ExportarController extends Controller {
             if ($titulo === '') $titulo = 'Listado';
             if (mb_strlen($titulo) > 120) $titulo = mb_substr($titulo, 0, 120);
 
+            // Varias secciones en una hoja (gráficas: qué muestra + resumen + detalle).
+            if (isset($_POST['secciones'])) {
+                $this->exportarSecciones($titulo, $this->decodificar($_POST['secciones']));
+                return;
+            }
+
             $headers = $this->decodificar($_POST['headers'] ?? '');
             $filas   = $this->decodificar($_POST['rows'] ?? '');
 
@@ -79,6 +85,35 @@ class ExportarController extends Controller {
             flash('global_msg', 'No se pudo exportar: ' . $e->getMessage(), 'danger');
             header('Location: ' . ($_SERVER['HTTP_REFERER'] ?? URL_ROOT . '/dashboard/index'));
         }
+    }
+
+    /** [{titulo, nota?, headers[], rows[][]}] → un .xlsx con las secciones apiladas. */
+    private function exportarSecciones(string $titulo, array $crudas) {
+        if (!$crudas || count($crudas) > 10) throw new Exception('El documento no trae secciones válidas.');
+        $secciones = []; $filasTotales = 0;
+        foreach ($crudas as $s) {
+            $s = (array)$s;
+            $headers = array_map([$this, 'limpiarCelda'], array_values((array)($s['headers'] ?? [])));
+            if (count($headers) > self::MAX_COLUMNAS) throw new Exception('Una sección tiene demasiadas columnas.');
+            $ncol = count($headers);
+            $rows = [];
+            foreach ((array)($s['rows'] ?? []) as $fila) {
+                $fila = array_map([$this, 'limpiarCelda'], array_values((array)$fila));
+                $rows[] = array_pad(array_slice($fila, 0, $ncol), $ncol, '');
+            }
+            $filasTotales += count($rows);
+            if ($filasTotales > self::MAX_FILAS) {
+                throw new Exception('El documento supera las ' . self::MAX_FILAS . ' filas.');
+            }
+            $secciones[] = [
+                'titulo'  => $this->limpiarCelda($s['titulo'] ?? ''),
+                'nota'    => $this->limpiarCelda($s['nota'] ?? ''),
+                'headers' => $headers,
+                'rows'    => $rows,
+            ];
+        }
+        // exportCsvSecciones() emite el .xlsx y termina la petición.
+        $this->exportCsvSecciones($this->slug($titulo), $titulo, $secciones);
     }
 
     /**

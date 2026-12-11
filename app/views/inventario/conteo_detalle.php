@@ -26,7 +26,8 @@ $filtro = $data['filtro'] ?? '';
         <a href="<?php echo URL_ROOT; ?>/inventario/actaConteo/<?php echo (int)$c->id; ?>" target="_blank" class="btn-sig btn-sig--ghost"><i class="bi bi-file-earmark-text"></i> Acta</a>
         <?php if ($abierto && $puedeEscribir): ?>
             <form method="POST" action="<?php echo URL_ROOT; ?>/inventario/cerrarConteo/<?php echo (int)$c->id; ?>" style="display:inline;"
-                  onsubmit="return confirm('¿Cerrar el conteo? Después no se podrán registrar más verificaciones.');">
+                  data-confirmar="¿Cerrar el conteo?" data-confirmar-tipo="aviso" data-confirmar-aceptar="Cerrar conteo"
+                  data-confirmar-detalle="Después no se podrán registrar más verificaciones.">
                 <button type="submit" class="btn-sig btn-sig--primary"><i class="bi bi-lock"></i> Cerrar conteo</button>
             </form>
         <?php endif; ?>

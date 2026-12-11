@@ -566,15 +566,16 @@ document.addEventListener('DOMContentLoaded', function () {
         $invAbs = array_map(fn($c) => [(string)($c->condicion ?? 'N/A'), (int)($c->total ?? 0)], (array)($data['invPorCondicion'] ?? []));
         echo json_encode([
             '#chartTalleresMes'  => ['titulo' => 'Actividades de formación de los últimos 6 meses', 'columnas' => ['Mes', 'Actividades'],
-                                     'filas' => $par($lblTall, $valTall), 'detalle' => ['url' => $R . 'talleres', 'texto' => 'Ver el reporte de actividades']],
+                                     'filas' => $par($lblTall, $valTall), 'detalle' => ['url' => $R . 'talleres', 'texto' => 'Ver el reporte de actividades'], 'clave' => 'tall_mes'],
             '#chartInvCondicion' => ['titulo' => 'Estado físico del patrimonio', 'columnas' => ['Condición', 'Bienes'],
-                                     'filas' => $invAbs, 'porcentaje' => true, 'detalle' => ['url' => $R . 'inventario', 'texto' => 'Ver el inventario de bienes']],
+                                     'filas' => $invAbs, 'porcentaje' => true, 'detalle' => ['url' => $R . 'inventario', 'texto' => 'Ver el inventario de bienes'], 'clave' => 'inv_cond'],
             '#chartAsistencia'   => ['titulo' => 'Asistencia del personal de los últimos 4 meses', 'columnas' => ['Mes', 'Registros'],
-                                     'filas' => $par($lblAsist, $valAsist), 'detalle' => ['url' => $R . 'asistencia', 'texto' => 'Ver el reporte de asistencia']],
+                                     'filas' => $par($lblAsist, $valAsist), 'detalle' => ['url' => $R . 'asistencia', 'texto' => 'Ver el reporte de asistencia'], 'clave' => 'asist_mes'],
             '#chartEmpDepto'     => ['titulo' => 'Empleados activos por departamento', 'columnas' => ['Departamento', 'Empleados'],
-                                     'filas' => $par($lblEmp, $valEmp), 'porcentaje' => true, 'detalle' => ['url' => $R . 'directorio', 'texto' => 'Ver el directorio del personal']],
+                                     'filas' => $par($lblEmp, $valEmp), 'porcentaje' => true, 'detalle' => ['url' => $R . 'directorio', 'texto' => 'Ver el directorio del personal'], 'clave' => 'emp_depto',
+                                     'nota' => 'La gráfica muestra los 8 departamentos con más personal; la lista incluye todos.'],
             '#chartVisitas'      => ['titulo' => 'Flujo de visitas de los últimos 14 días', 'columnas' => ['Día', 'Visitas'],
-                                     'filas' => $par($lblVis, $valVis), 'detalle' => ['url' => $R . 'visitantes', 'texto' => 'Ver el reporte de visitantes']],
+                                     'filas' => $par($lblVis, $valVis), 'detalle' => ['url' => $R . 'visitantes', 'texto' => 'Ver el reporte de visitantes'], 'clave' => 'vis_dia'],
         ], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP);
     ?>;
 

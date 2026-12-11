@@ -66,13 +66,13 @@ $bs = fn($n) => number_format((float)$n, 2, ',', '.');
     table.bienes td.desc  { text-align: center; }
     table.bienes tfoot td { font-weight: 700; }
 
-    .letter-signature { margin-top: 54px; text-align: center; }
+    .letter-signature { margin-top: 40px; text-align: center; page-break-inside: avoid; }
     .letter-signature .farewell { margin-bottom: 52px; }
     .letter-signature .name  { font-weight: 700; text-transform: uppercase; }
     .letter-signature .cargo { font-weight: 700; text-transform: uppercase; }
     .letter-signature .resolution { font-size: 9.5pt; margin-top: 2px; line-height: 1.45; }
 
-    .letter-footer { margin-top: 34px; padding-top: 10px; border-top: 1px solid #999;
+    .letter-footer { margin-top: 22px; padding-top: 10px; border-top: 1px solid #999;
                      text-align: center; font-size: 8.5pt; color: #444; }
     .nota-anulado { margin: 14px 0; padding: 8px 12px; border: 1px dashed #b91c1c;
                     color: #b91c1c; font-size: 9.5pt; text-align: center; }
@@ -81,7 +81,7 @@ $bs = fn($n) => number_format((float)$n, 2, ',', '.');
         body { background: #fff; }
         .ctrl-bar { display: none; }
         .page-wrap { max-width: none; margin: 0; box-shadow: none; border-radius: 0; }
-        .letter { padding: 1.5cm 1.8cm; }
+        .letter { padding: 1.2cm 1.8cm 1cm; line-height: 1.55; }
         @page { size: A4 portrait; margin: 0; }
         table.bienes { page-break-inside: auto; }
         table.bienes tr { page-break-inside: avoid; }
@@ -188,8 +188,8 @@ $bs = fn($n) => number_format((float)$n, 2, ',', '.');
 
         <div class="letter-signature">
             <p class="farewell">Atentamente,</p>
-            <p class="name"><?php echo $v('director_nombre') . ' ' . $v('director_apellido'); ?></p>
-            <p class="cargo"><?php echo $v('director_cargo') ?: 'Presidenta'; ?></p>
+            <p class="name"><?php echo htmlspecialchars(Documento::firmante()['nombre']); ?></p>
+            <p class="cargo"><?php echo htmlspecialchars(Documento::firmante()['cargo']); ?></p>
             <p class="resolution">
                 Resolución N&ordm; <?php echo $v('resolucion_numero'); ?>
                 de fecha <?php echo $v('resolucion_fecha'); ?>, publicada en<br>

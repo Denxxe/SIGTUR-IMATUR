@@ -57,7 +57,7 @@ trait ReportesExportTrait {
         // Registrados"), así que los listados mandan el suyo tal cual.
         $titulo = $tituloExplicito !== null && trim($tituloExplicito) !== ''
             ? trim($tituloExplicito)
-            : ucwords(str_replace('_', ' ', $filename));
+            : $this->tituloDeArchivo($filename);
         $ncol   = max(1, count($headers));
         [$sheetRows, $merges, $dataStart] = $this->construirHojaMembrete($titulo, $ncol,
             function ($rowMerged, $rowCells) use ($headers, $rows) {
@@ -73,7 +73,57 @@ trait ReportesExportTrait {
         foreach ($headers as $i => $h) $widths[$i] = strlen((string)$h);
         foreach ($rows as $row) { $j = 0; foreach ((array)$row as $v) { $widths[$j] = max($widths[$j] ?? 8, strlen((string)$v)); $j++; } }
 
-        $this->descargarXlsx($filename, $sheetRows, $merges, $widths, $dataStart);
+        // Filtros en el encabezado (de la fila de títulos a la última fila de datos).
+        $filtro = $rows ? 'A' . $dataStart . ':' . $this->colLetra($ncol) . ($dataStart + count($rows)) : null;
+        $this->descargarXlsx($filename, $sheetRows, $merges, $widths, $dataStart, $filtro);
+    }
+
+    /**
+     * Título del documento a partir del nombre de archivo, con tildes y conectores.
+     * Derivarlo del slug daba «Reporte Permisos Reposos» o «Saldo Vacaciones»
+     * (2026-12-11). Lo que no esté aquí cae a la regla anterior.
+     */
+    private function tituloDeArchivo(string $filename): string {
+        $t = [
+            'accesos_sistema'               => 'Accesos al Sistema',
+            'amonestaciones_faltas'         => 'Faltas y Amonestaciones',
+            'auditoria_sistema'             => 'Bitácora de Cambios del Sistema',
+            'bienes_asignados'              => 'Bienes Asignados por Departamento',
+            'bienes_desincorporados'        => 'Bienes Desincorporados',
+            'carga_familiar'                => 'Carga Familiar del Personal',
+            'cobertura_formacion_parroquia' => 'Cobertura de Formación por Parroquia',
+            'constancias_emitidas'          => 'Constancias Emitidas',
+            'directorio_personal'           => 'Directorio del Personal',
+            'egresos_personal'              => 'Egresos del Personal',
+            'estadisticas_visitas'          => 'Estadísticas de Visitas',
+            'formacion_trimestral'          => 'Informe Trimestral de Formación',
+            'kardex_inventario'             => 'Kárdex de Movimientos de Bienes',
+            'participacion_salidas'         => 'Participación en Salidas Turísticas',
+            'personal_comision_servicio'    => 'Personal en Comisión de Servicio',
+            'reporte_asistencia'            => 'Reporte de Asistencia',
+            'reporte_inventario'            => 'Reporte de Inventario de Bienes',
+            'reporte_permisos_reposos'      => 'Reporte de Permisos y Reposos',
+            'reporte_rutas'                 => 'Catálogo de Rutas Turísticas',
+            'reporte_talleres'              => 'Reporte de Talleres y Formación',
+            'reporte_visitantes'            => 'Reporte de Visitantes',
+            'saldo_vacaciones'              => 'Saldo de Vacaciones del Personal',
+            'salidas_ejecutadas'            => 'Salidas Turísticas Ejecutadas',
+        ];
+        foreach ($t as $prefijo => $titulo) {
+            if (strpos($filename, $prefijo) === 0) {
+                // «formacion_trimestral_2026_T3» conserva lo que sigue como detalle.
+                $resto = trim(str_replace('_', ' ', substr($filename, strlen($prefijo))));
+                return $resto !== '' ? $titulo . ' — ' . strtoupper($resto) : $titulo;
+            }
+        }
+        return ucwords(str_replace('_', ' ', $filename));
+    }
+
+    /** 1 → A, 27 → AA. */
+    private function colLetra(int $n): string {
+        $s = '';
+        while ($n > 0) { $m = ($n - 1) % 26; $s = chr(65 + $m) . $s; $n = intdiv($n - 1, 26); }
+        return $s;
     }
 
     /**
@@ -90,6 +140,9 @@ trait ReportesExportTrait {
             function ($rowMerged, $rowCells) use ($secciones, &$widths) {
                 foreach ($secciones as $sec) {
                     $rowMerged($sec['titulo'], 2);
+                    // `nota`: un párrafo explicativo bajo el título (gráficas con detalle).
+                    if (!empty($sec['nota'])) $rowMerged($sec['nota'], 8, 15 * max(2, (int)ceil(mb_strlen($sec['nota']) / 90)));
+                    if (!$sec['headers']) continue;
                     $rowCells($sec['headers'], 4);
                     foreach ($sec['headers'] as $i => $h) $widths[$i] = max($widths[$i] ?? 8, strlen((string)$h));
                     foreach ($sec['rows'] as $i => $row) {
@@ -149,7 +202,7 @@ trait ReportesExportTrait {
         return [$sheetRows, $merges, $dataStart];
     }
 
-    private function descargarXlsx($filename, $sheetRows, array $merges, array $widths, int $dataStart) {
+    private function descargarXlsx($filename, $sheetRows, array $merges, array $widths, int $dataStart, ?string $autoFiltro = null) {
         // Un solo cálculo de ancho para <cols> y para la posición de los logos.
         $anchos = XlsxLogos::anchosColumnas($widths);
         $cols = '';
@@ -161,10 +214,28 @@ trait ReportesExportTrait {
         $piezas = XlsxLogos::piezasParaHoja($anchos);
         $drawingTag = !empty($piezas['drawingXml']) ? '<drawing r:id="rIdDrawing"/>' : '';
 
+        // Impresión desde Excel (2026-12-11): A4, todas las columnas en el ancho de
+        // la hoja (fitToWidth=1, alto libre), horizontal si la tabla es ancha, la fila
+        // de títulos repetida en cada hoja (Print_Titles, en workbook.xml) y
+        // «Página N de M» al pie. Antes salía con la configuración por defecto de
+        // Excel: vertical y con las últimas columnas cortadas en otra hoja.
+        $orientacion = array_sum($anchos) > 110 ? 'landscape' : 'portrait';
+        $impresion = '<printOptions horizontalCentered="1"/>'
+            . '<pageMargins left="0.4" right="0.4" top="0.5" bottom="0.6" header="0.3" footer="0.3"/>'
+            . '<pageSetup paperSize="9" orientation="' . $orientacion . '" fitToWidth="1" fitToHeight="0"/>'
+            . '<headerFooter><oddFooter>&amp;L&amp;8IMATUR · SIGTUR&amp;R&amp;8Página &amp;P de &amp;N</oddFooter></headerFooter>';
+        $filtroXml = $autoFiltro ? '<autoFilter ref="' . $autoFiltro . '"/>' : '';
+        $abs = fn(string $ref) => preg_replace('/([A-Z]+)(\d+)/', '\$$1\$$2', $ref);   // A11 → $A$11
+
         $sheet = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
             . '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+            . '<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>'
             . '<sheetViews><sheetView workbookViewId="0"><pane ySplit="' . ($dataStart - 1) . '" topLeftCell="A' . $dataStart . '" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>'
-            . '<cols>' . $cols . '</cols><sheetData>' . $sheetRows . '</sheetData>' . $mergeXml . $drawingTag . '</worksheet>';
+            . '<cols>' . $cols . '</cols><sheetData>' . $sheetRows . '</sheetData>' . $filtroXml . $mergeXml . $impresion . $drawingTag . '</worksheet>';
+        $nombres = '<definedNames>'
+            . ($autoFiltro ? '<definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">Reporte!' . $abs($autoFiltro) . '</definedName>' : '')
+            . '<definedName name="_xlnm.Print_Titles" localSheetId="0">Reporte!$' . $dataStart . ':$' . $dataStart . '</definedName>'
+            . '</definedNames>';
 
         // ── Estilos ───────────────────────────────────────────────────────────
         $styles = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
@@ -186,7 +257,7 @@ trait ReportesExportTrait {
             . '<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border>'
             . '<border><left style="thin"><color rgb="FFCBD5E1"/></left><right style="thin"><color rgb="FFCBD5E1"/></right><top style="thin"><color rgb="FFCBD5E1"/></top><bottom style="thin"><color rgb="FFCBD5E1"/></bottom></border></borders>'
             . '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
-            . '<cellXfs count="8">'
+            . '<cellXfs count="9">'
             . '<xf numFmtId="0" fontId="0" fillId="0" borderId="0"/>'                                                                                  // 0 default
             . '<xf numFmtId="0" fontId="1" fillId="0" borderId="0" applyFont="1" applyAlignment="1"><alignment horizontal="center"/></xf>'              // 1 inst
             . '<xf numFmtId="0" fontId="3" fillId="0" borderId="0" applyFont="1" applyAlignment="1"><alignment horizontal="center"/></xf>'              // 2 título
@@ -195,6 +266,7 @@ trait ReportesExportTrait {
             . '<xf numFmtId="164" fontId="0" fillId="0" borderId="1" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>'             // 5 data
             . '<xf numFmtId="164" fontId="0" fillId="3" borderId="1" applyNumberFormat="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>' // 6 zebra
             . '<xf numFmtId="0" fontId="1" fillId="3" borderId="1" applyFont="1" applyFill="1" applyBorder="1"/>'                                        // 7 total
+            . '<xf numFmtId="0" fontId="0" fillId="3" borderId="0" applyFill="1" applyAlignment="1"><alignment horizontal="left" vertical="top" wrapText="1"/></xf>' // 8 nota (párrafo explicativo)
             . '</cellXfs>'
             . '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>'
             . '</styleSheet>';
@@ -234,7 +306,7 @@ trait ReportesExportTrait {
         $zip->addFromString('xl/workbook.xml',
             '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
             . '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
-            . '<sheets><sheet name="Reporte" sheetId="1" r:id="rId1"/></sheets></workbook>');
+            . '<sheets><sheet name="Reporte" sheetId="1" r:id="rId1"/></sheets>' . $nombres . '</workbook>');
         $zip->addFromString('xl/_rels/workbook.xml.rels',
             '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
             . '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'

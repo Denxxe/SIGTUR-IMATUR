@@ -256,7 +256,7 @@ $edades = function ($g): string {
     </div>
 
     <div class="pie-emision">
-        Emitido en Cumaná el <?php echo Util::fechaEnLetras(date('Y-m-d')); ?>
+        Emitido en Cumaná <?php echo Util::fechaEnLetras(date('Y-m-d')); ?>
         · <?php echo $v($ruta->nombre); ?> — salida del <?php echo date('d/m/Y', strtotime($ejec->fecha)); ?>
     </div>
 </div>

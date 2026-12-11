@@ -116,7 +116,8 @@
                                         </button>
                                         <?php if ($g->is_active): ?>
                                             <form action="<?php echo URL_ROOT; ?>/nomina/desactivarGrado" method="POST" style="display:inline"
-                                                  onsubmit="return confirm('¿Dar de baja el grado <?php echo htmlspecialchars($g->codigo); ?>?\n\nEl personal que lo tenga registrado pasará a cobrar 0 % de prima de profesionalización, y aparecerá con una advertencia en la próxima nómina.');">
+                                                  data-confirmar="¿Dar de baja el grado <?php echo htmlspecialchars($g->codigo); ?>?" data-confirmar-tipo="peligro" data-confirmar-aceptar="Dar de baja"
+                                                  data-confirmar-detalle="El personal que lo tenga registrado pasará a cobrar 0 % de prima de profesionalización, y aparecerá con una advertencia en la próxima nómina.">
                                                 <input type="hidden" name="codigo" value="<?php echo htmlspecialchars($g->codigo); ?>">
                                                 <button type="submit" class="row-action row-action--del">
                                                     <i class="bi bi-slash-circle"></i> Dar de baja
@@ -162,7 +163,8 @@
                                             <i class="bi bi-pencil"></i> Editar
                                         </button>
                                         <form action="<?php echo URL_ROOT; ?>/nomina/eliminarAntiguedad" method="POST" style="display:inline"
-                                              onsubmit="return confirm('¿Eliminar el tramo de <?php echo (int)$t->anios; ?> año(s)?<?php echo $t->es_tope ? '\n\nEs el TOPE de la escala: al quitarlo, el tope pasa al año más alto que quede y quienes superen esa antigüedad cobrarán ese porcentaje.' : ''; ?>');">
+                                              data-confirmar="¿Eliminar el tramo de <?php echo (int)$t->anios; ?> año(s)?" data-confirmar-tipo="peligro" data-confirmar-aceptar="Eliminar"
+                                              data-confirmar-detalle="<?php echo $t->es_tope ? 'Es el TOPE de la escala: al quitarlo, el tope pasa al año más alto que quede y quienes superen esa antigüedad cobrarán ese porcentaje.' : ''; ?>">
                                             <input type="hidden" name="anios" value="<?php echo (int)$t->anios; ?>">
                                             <button type="submit" class="row-action row-action--del">
                                                 <i class="bi bi-trash"></i> Eliminar
@@ -223,7 +225,8 @@ $rangoAg = function (int $i) use ($escAg): string {
                                 </button>
                                 <?php if (count($escAg) > 1): ?>
                                 <form action="<?php echo URL_ROOT; ?>/nomina/eliminarAguinaldo" method="POST" style="display:inline"
-                                      onsubmit="return confirm('¿Eliminar el tramo «<?php echo htmlspecialchars($rangoAg($i), ENT_QUOTES); ?>»?\n\nEsos años pasarán a tomar los días del tramo anterior.');">
+                                      data-confirmar="¿Eliminar el tramo «<?php echo htmlspecialchars($rangoAg($i), ENT_QUOTES); ?>»?" data-confirmar-tipo="peligro" data-confirmar-aceptar="Eliminar"
+                                      data-confirmar-detalle="Esos años pasarán a tomar los días del tramo anterior.">
                                     <input type="hidden" name="desde_anio" value="<?php echo (int)$t->desde_anio; ?>">
                                     <button type="submit" class="row-action row-action--del"><i class="bi bi-trash"></i> Eliminar</button>
                                 </form>
@@ -380,7 +383,7 @@ $rangoAg = function (int $i) use ($escAg): string {
                                     <i class="bi bi-pencil"></i> Editar
                                 </button>
                                 <form action="<?php echo URL_ROOT; ?>/nomina/eliminarTasaBcv" method="POST" style="display:inline;"
-                                      onsubmit="return confirm('¿Eliminar la tasa de <?php echo htmlspecialchars($t->periodo); ?>?');">
+                                      data-confirmar="¿Eliminar la tasa de <?php echo htmlspecialchars($t->periodo); ?>?" data-confirmar-tipo="peligro" data-confirmar-aceptar="Eliminar">
                                     <input type="hidden" name="periodo" value="<?php echo htmlspecialchars($t->periodo); ?>">
                                     <button type="submit" class="row-action row-action--del"><i class="bi bi-trash"></i> Eliminar</button>
                                 </form>

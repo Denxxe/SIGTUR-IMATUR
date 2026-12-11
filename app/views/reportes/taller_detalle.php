@@ -225,7 +225,7 @@
 
     <!-- PIE INSTITUCIONAL (solo impresión/PDF) -->
     <div class="d-none d-print-block" style="margin-top:20px; padding-top:10px; border-top:1px solid #e5e7eb; display:flex; justify-content:space-between; font-size:8pt; color:#6b7280;">
-        <div>Calle Sucre N° 11, San Francisco, Parroquia Santa Inés, Municipio Sucre — Edo. Sucre</div>
+        <div><?php echo htmlspecialchars(Documento::pie()['direccion']); ?></div>
         <div>Generado por SIGTUR-IMATUR © <?php echo date('Y'); ?></div>
     </div>
 </div>

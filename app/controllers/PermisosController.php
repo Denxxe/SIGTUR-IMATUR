@@ -30,6 +30,24 @@ class PermisosController extends Controller {
         header('Location: ' . URL_ROOT . '/permisos/index');
     }
 
+    /**
+     * Documento imprimible del permiso o reposo (2026-12-11): solicitud si está
+     * Pendiente, constancia si está Aprobado; Rechazado/Anulado sale con sello de agua.
+     * Standalone (sin layout), con membrete, firma y pie comunes (Documento).
+     */
+    public function imprimir($id) {
+        $pl = PermisoLaboral::find((int)$id);
+        if (!$pl || empty($pl->is_active)) {
+            flash('global_msg', 'El permiso no existe.', 'danger');
+            header('Location: ' . URL_ROOT . '/permisos/index');
+            return;
+        }
+        $this->view('permisos/imprimible', [
+            'permiso'  => $pl,
+            'empleado' => Empleado::find($pl->id_empleado),
+        ]);
+    }
+
     public function aprobar($id) {
         $this->cambiar($id, 'Aprobado', 'Permiso aprobado.');
     }

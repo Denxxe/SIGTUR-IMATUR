@@ -228,7 +228,7 @@ $ejec = $data['ejecucion'] ?? null;   // la SALIDA (mig. 078): fecha y hora sale
         <div class="letter-signature">
             <p class="farewell">Atentamente</p>
             <p class="name">
-                <?php echo $v('director_nombre') . ' ' . $v('director_apellido'); ?>
+                <?php echo htmlspecialchars(Documento::firmante()['nombre']); ?>
             </p>
             <p class="resolution">
                 Resolución N&ordm; <?php echo $v('resolucion_numero'); ?>
@@ -241,7 +241,7 @@ $ejec = $data['ejecucion'] ?? null;   // la SALIDA (mig. 078): fecha y hora sale
 
         <!-- Footer -->
         <div class="letter-footer">
-            Calle Sucre N° 11, San Francísco, Parroquia Santa Inés, Municipio Sucre &mdash; Edo. Sucre<br>
+            <?php echo htmlspecialchars(Documento::pie()['direccion']); ?><br>
             Telf.: <?php echo $v('telf_institucion') ?: '(0293) 431-4073'; ?>
             &nbsp;&nbsp; Correo: <?php echo $v('correo_institucion') ?: 'imatur.cumana@gmail.com'; ?>
         </div>

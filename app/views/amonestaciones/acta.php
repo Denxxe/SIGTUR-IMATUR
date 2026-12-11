@@ -16,8 +16,19 @@ $fLarga = function ($f) use ($meses) {
     $t = strtotime($f);
     return (int)date('d', $t) . ' de ' . $meses[(int)date('n', $t)] . ' de ' . date('Y', $t);
 };
-$firmante      = trim($g('director_nombre_completo')) ?: trim($g('director_nombre') . ' ' . $g('director_apellido'));
-$cargoFirmante = $g('director_cargo') ?: 'Director(a) General';
+$fir           = Documento::firmante();      // mismo firmante en todo documento
+$firmante      = $fir['nombre'];
+$cargoFirmante = $fir['cargo'];
+$gen           = strtoupper((string)($e->genero ?? ''));
+$ciudadano     = Documento::ciudadano($gen);
+$trabajador    = Documento::trabajador($gen);
+$adscrito      = $gen === 'F' ? 'adscrita' : ($gen === 'M' ? 'adscrito' : 'adscrito(a)');
+$notificado    = $gen === 'F' ? 'notificada' : ($gen === 'M' ? 'notificado' : 'notificado(a)');
+// «a» + «el» se contrae: «al ciudadano», «al trabajador».
+$alCiudadano   = $gen === 'M' ? 'al ciudadano' : 'a ' . $ciudadano;
+$alTrabajador  = $gen === 'M' ? 'al trabajador' : 'a ' . $trabajador;
+$nombreEmp     = mb_strtoupper(trim($e->nombre . ' ' . $e->apellido), 'UTF-8');
+$cedulaEmp     = Documento::cedula($e->cedula);
 $falta   = $data['falta'] ?? null;
 $orden   = (int)($data['orden'] ?? 0);
 $limite  = (int)($data['limite'] ?? 3);
@@ -34,16 +45,16 @@ $articulo = Amonestacion::etiquetaArticulo($a->articulo ?? null);
 <title>Acta de Amonestación — <?php echo $v($a->numero ?: ('#' . $a->id)); ?></title>
 <style>
   * { margin:0; padding:0; box-sizing:border-box; }
-  body { font-family:'Times New Roman', serif; font-size:12pt; color:#000; background:#fff; }
-  .page { width:21cm; min-height:29.7cm; margin:0 auto; padding:1.8cm 2.2cm; position:relative; }
+  body { font-family:'Times New Roman', serif; font-size:11.5pt; color:#000; background:#fff; }
+  .page { width:21cm; min-height:29.7cm; margin:0 auto; padding:1.6cm 2.2cm; position:relative; }
   .doc-nro { display:flex; justify-content:space-between; font-size:11pt; margin:0.3cm 0 0.7cm; }
   .titulo { text-align:center; font-size:14pt; font-weight:bold; text-transform:uppercase; text-decoration:underline; margin-bottom:0.8cm; letter-spacing:1px; }
-  .cuerpo p { line-height:1.8; text-align:justify; margin-bottom:0.45cm; }
+  .cuerpo p { line-height:1.65; text-align:justify; margin-bottom:0.38cm; }
   .hechos { border:1px solid #000; padding:8px 12px; margin:0 0 0.45cm; line-height:1.6; text-align:justify; }
   .ley { border-left:4px solid #000; background:#f3f3f3; padding:8px 12px; margin:0 0 0.45cm; font-size:11pt; line-height:1.55; text-align:justify; }
   .ley b { text-transform:uppercase; font-size:10pt; letter-spacing:.4px; display:block; margin-bottom:3px; }
   .nota { font-size:10pt; line-height:1.5; text-align:justify; margin-bottom:0.45cm; }
-  .firmas { display:grid; grid-template-columns:1fr 1fr; gap:1.3cm 1.6cm; margin-top:1.4cm; }
+  .firmas { display:grid; grid-template-columns:1fr 1fr; gap:0.9cm 1.6cm; margin-top:1cm; page-break-inside:avoid; break-inside:avoid; }
   .firma { text-align:center; font-size:10pt; }
   .firma-linea { border-top:1px solid #000; margin:0 auto 4px; width:90%; }
   .firma-nombre { font-weight:bold; text-transform:uppercase; }
@@ -53,7 +64,7 @@ $articulo = Amonestacion::etiquetaArticulo($a->articulo ?? null);
   @media print {
     .btn-print { display:none; }
     /* Margen en el padding, no en @page: sin margen de página Chrome no imprime su encabezado (fecha · URL). */
-    .page { min-height:auto; padding:1.4cm 2.6cm; }
+    .page { min-height:auto; padding:1.1cm 2.4cm; }
     @page { size:A4; margin:0; }
   }
 </style>
@@ -74,17 +85,18 @@ $articulo = Amonestacion::etiquetaArticulo($a->articulo ?? null);
 
   <div class="cuerpo">
     <p>
-      En la ciudad de Cumaná, estado Sucre, a los <?php echo $fLarga($a->fecha); ?>, quien suscribe,
+      En la ciudad de Cumaná, estado Sucre, <?php echo $v(Documento::fechaExpedicion($a->fecha)); ?>, quien suscribe,
       <strong><?php echo $v($firmante ?: '____________________'); ?></strong>, en su carácter de
       <strong><?php echo $v($cargoFirmante); ?></strong> del Instituto Municipal Autónomo de Turismo del Municipio Sucre (IMATUR),
-      deja constancia por medio de la presente de la <strong>AMONESTACIÓN ESCRITA</strong> impuesta al ciudadano(a)
-      <strong><?php echo $v($e->nombre . ' ' . $e->apellido); ?></strong>, titular de la cédula de identidad
-      N° <strong><?php echo $v($e->cedula); ?></strong>, quien desempeña el cargo de
-      <strong><?php echo $v($e->cargo ?? '—'); ?></strong>, adscrito(a) a <strong><?php echo $v($e->departamento ?? '—'); ?></strong>,
+      deja constancia por medio de la presente de la <strong>AMONESTACIÓN ESCRITA</strong> impuesta <?php echo $alCiudadano; ?>
+      <strong><?php echo $v($nombreEmp); ?></strong>, titular de la cédula de identidad
+      N° <strong><?php echo $v($cedulaEmp); ?></strong>, quien desempeña el cargo de
+      <strong><?php echo $v($e->cargo ?? '—'); ?></strong>, <?php echo $adscrito; ?> a <strong><?php echo $v($e->departamento ?? '—'); ?></strong>,
       por los hechos que se describen a continuación:
     </p>
     <div class="hechos"><?php echo nl2br($v($a->motivo)); ?></div>
-    <?php if ($falta): ?>
+    <?php // Si el motivo ya cita la falta (lo escribe el escalado automático), no se repite.
+          if ($falta && strpos((string)$a->motivo, date('d/m/Y', strtotime($falta->fecha))) === false): ?>
     <p>
       La presente amonestación se origina en la falta registrada el <?php echo $fLarga($falta->fecha); ?>,
       tipificada como <strong><?php echo $v($falta->tipo ?? 'falta'); ?></strong>.
@@ -105,15 +117,15 @@ $articulo = Amonestacion::etiquetaArticulo($a->articulo ?? null);
 
     <p class="nota">
       <?php if ($orden > 0): ?>
-        Esta es la amonestación N° <strong><?php echo $orden; ?></strong> registrada al trabajador(a) en su expediente
+        Esta es la amonestación N° <strong><?php echo $orden; ?></strong> registrada <?php echo $alTrabajador; ?> en su expediente
         (límite institucional: <?php echo $limite; ?>).
       <?php endif; ?>
       Se le advierte que la reiteración de esta conducta podrá constituir causa justificada de despido conforme al
-      artículo 79 de la LOTTT. Si el trabajador(a) goza de inamovilidad laboral, el despido requerirá la autorización
+      artículo 79 de la LOTTT. Si <?php echo $trabajador; ?> goza de inamovilidad laboral, el despido requerirá la autorización
       previa de la Inspectoría del Trabajo mediante el procedimiento de calificación de faltas del artículo 422 <i>ejusdem</i>.
     </p>
     <p class="nota">
-      El trabajador(a) firma en señal de haber sido notificado(a), lo cual no implica aceptación de los hechos.
+      <?php echo ucfirst($trabajador); ?> firma en señal de haber sido <?php echo $notificado; ?>, lo cual no implica aceptación de los hechos.
       Si se negara a firmar, se dejará constancia de la notificación con la firma de dos (2) testigos.
     </p>
   </div>
@@ -126,8 +138,8 @@ $articulo = Amonestacion::etiquetaArticulo($a->articulo ?? null);
     </div>
     <div class="firma">
       <div class="firma-linea"></div>
-      <div class="firma-nombre"><?php echo $v($e->nombre . ' ' . $e->apellido); ?></div>
-      <div>C.I. <?php echo $v($e->cedula); ?> · Recibí: ____/____/______</div>
+      <div class="firma-nombre"><?php echo $v($nombreEmp); ?></div>
+      <div>C.I. <?php echo $v($cedulaEmp); ?> · Recibí: ____/____/______</div>
     </div>
     <div class="firma">
       <div class="firma-linea"></div>
@@ -138,6 +150,7 @@ $articulo = Amonestacion::etiquetaArticulo($a->articulo ?? null);
       <div>Testigo · C.I. ______________</div>
     </div>
   </div>
+  <?php require '../app/views/inc/doc_pie.php'; ?>
 </div>
 <script>
   var _t = document.title;

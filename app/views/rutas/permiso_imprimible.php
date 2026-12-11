@@ -150,9 +150,9 @@ $rango = date('j', strtotime($p->semana_desde)) . ' de ' . $meses[(int)date('n',
     </div>
 
     <div class="firma">
-        <div class="linea"><?php echo $cv('director_nombre') ?: $v($p->responsable_nombre); ?></div>
+        <div class="linea"><?php echo htmlspecialchars(Documento::firmante()['nombre']); ?></div>
         <div class="cargo">
-            <?php echo $v($p->responsable_cargo ?: ($cfg['director_cargo']['valor'] ?? 'Presidenta')); ?><br>
+            <?php echo htmlspecialchars(Documento::firmante()['cargo']); ?><br>
             IMATUR-SUCRE
         </div>
     </div>

@@ -92,7 +92,7 @@ $bs   = fn($n) => number_format((float)$n, 2, ',', '.');
             Quien suscribe, en representación del <strong>Instituto Municipal Autónomo de Turismo
             (IMATUR-SUCRE)</strong>, hace constar que en esta misma fecha se recibió de
             <span class="dato"><?php echo $v($pg->pagador_nombre ?: '_____________________________'); ?></span><?php if (!empty($pg->pagador_cedula)): ?>,
-            titular de la cédula de identidad N° <span class="dato"><?php echo $v($pg->pagador_cedula); ?></span><?php endif; ?>,
+            titular de la cédula de identidad N° <span class="dato"><?php echo $v(Documento::cedula($pg->pagador_cedula)); ?></span><?php endif; ?>,
             la cantidad que se detalla a continuación, <strong>en efectivo</strong>, por concepto del
             servicio de recorrido turístico que se indica.
         </p>
@@ -125,14 +125,14 @@ $bs   = fn($n) => number_format((float)$n, 2, ',', '.');
 
         <p>
             Se expide la presente acta como <strong>respaldo de que el servicio fue pagado</strong>, en
-            Cumaná, a los <?php echo $v(Util::fechaEnLetras($pg->fecha)); ?>.
+            Cumaná, <?php echo $v(Util::fechaEnLetras($pg->fecha)); ?>.
         </p>
     </div>
 
     <div class="firmas">
         <div>
             <div class="linea">Recibido por IMATUR</div>
-            <div class="quien"><?php echo $cv('director_nombre'); ?></div>
+            <div class="quien"><?php echo htmlspecialchars(Documento::firmante()['nombre']); ?></div>
         </div>
         <div>
             <div class="linea">Conforme — quien paga</div>

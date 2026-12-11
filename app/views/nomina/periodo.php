@@ -49,12 +49,14 @@ $delta = $totConf - $totCalc;
             </form>
             <?php if ($sinConfirmar > 0): ?>
             <form action="<?php echo URL_ROOT; ?>/nomina/aceptarCalculados/<?php echo $periodo->id; ?>" method="POST" style="display:inline;"
-                  onsubmit="return confirm('Se tomarán como confirmados los <?php echo $sinConfirmar; ?> total(es) calculados que están vacíos. ¿Continuar?');">
+                  data-confirmar="¿Aceptar los totales calculados?" data-confirmar-aceptar="Aceptar calculados"
+                  data-confirmar-detalle="Se tomarán como confirmados los <?php echo $sinConfirmar; ?> total(es) calculados que están vacíos.">
                 <button type="submit" class="btn-sig btn-sig--ghost"><i class="bi bi-check2-all"></i> Aceptar calculados (<?php echo $sinConfirmar; ?>)</button>
             </form>
             <?php endif; ?>
             <form action="<?php echo URL_ROOT; ?>/nomina/cerrarPeriodo/<?php echo $periodo->id; ?>" method="POST" style="display:inline;"
-                  onsubmit="return confirm('Al cerrar el período ya no se podrá recalcular ni editar. ¿Continuar?');">
+                  data-confirmar="¿Cerrar el período?" data-confirmar-tipo="aviso" data-confirmar-aceptar="Cerrar período"
+                  data-confirmar-detalle="Al cerrar el período ya no se podrá recalcular ni editar.">
                 <button type="submit" class="btn-sig btn-sig--primary"><i class="bi bi-lock"></i> Cerrar período</button>
             </form>
         <?php endif; ?>

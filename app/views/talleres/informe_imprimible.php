@@ -159,8 +159,8 @@ $fechaFormato = !empty($taller->fecha_inicio) ? date('d/m/Y', strtotime($taller-
         </div>
         <div class="signature-block">
             <div class="sig-line">
-                <div class="sig-name"><?php echo htmlspecialchars($config['firmante_nombre']['valor'] ?? 'Director(a) General'); ?></div>
-                <div class="sig-role"><?php echo htmlspecialchars($config['firmante_cargo']['valor'] ?? 'Director General'); ?></div>
+                <div class="sig-name"><?php echo htmlspecialchars(Documento::firmante()['nombre']); ?></div>
+                <div class="sig-role"><?php echo htmlspecialchars(Documento::firmante()['cargo']); ?></div>
             </div>
         </div>
     </div>
@@ -190,7 +190,7 @@ $fechaFormato = !empty($taller->fecha_inicio) ? date('d/m/Y', strtotime($taller-
                     ($esLibre ? ($p->nombre_libre ?? '') : ($p->nombre ?? '')) . ' ' .
                     ($esLibre ? ($p->apellido_libre ?? '') : ($p->apellido ?? ''))
                 ));
-                $cedula  = htmlspecialchars($esLibre ? ($p->cedula_libre ?? '—') : ($p->cedula ?? '—'));
+                $cedula  = htmlspecialchars($esLibre ? ($p->cedula_libre ?? '—') : (Documento::cedula($p->cedula ?? '') ?: '—'));
                 $genSrc  = $esLibre ? ($p->genero_libre ?? '') : ($p->genero ?? '');
                 $genero  = ['M' => 'M', 'F' => 'F'][$genSrc] ?? '—';
                 $fnac    = $esLibre ? ($p->fecha_nac_libre ?? null) : ($p->fecha_nacimiento ?? null);

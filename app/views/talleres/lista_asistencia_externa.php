@@ -137,7 +137,7 @@ $offset = 0;
                 $filaActual++;
                 $nro     = $offset + $filaActual;
                 $esLibre = empty($p->id_persona);
-                $cedula  = $esLibre ? ($p->cedula_libre  ?? '') : ($p->cedula ?? '');
+                $cedula  = $esLibre ? ($p->cedula_libre  ?? '') : Documento::cedula($p->cedula ?? '');
                 $nombre  = $esLibre ? trim(($p->nombre_libre ?? '') . ' ' . ($p->apellido_libre ?? '')) : trim(($p->nombre ?? '') . ' ' . ($p->apellido ?? ''));
                 $edad    = $esLibre ? edadExt($p->fecha_nac_libre ?? null) : edadExt($p->fecha_nacimiento ?? null);
                 $sexo    = $esLibre ? ($p->genero_libre ?? '') : ($p->genero ?? '');

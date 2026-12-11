@@ -195,7 +195,7 @@ seccionHijo('Carga Familiar', 'bi-people', 'modalFamiliar',
         echo '<td>' . htmlspecialchars($edadDe($r->fecha_nacimiento ?? null)) . '</td>';
         echo '<td><span class="sig-badge sig-badge--info">' . $val($r->parentesco) . '</span></td>';
         echo '<td><span class="sig-badge ' . ($vive ? 'sig-badge--success' : 'sig-badge--danger') . '">' . ($vive ? 'Vivo' : 'Fallecido') . '</span></td>';
-        echo '<td class="col-actions"><a href="' . URL_ROOT . '/empleados/eliminarFamiliar/' . $r->id . '/' . $eid . '" class="row-action row-action--del" onclick="return confirm(\'¿Eliminar este familiar?\')"><i class="bi bi-trash"></i></a></td>';
+        echo '<td class="col-actions"><a href="' . URL_ROOT . '/empleados/eliminarFamiliar/' . $r->id . '/' . $eid . '" class="row-action row-action--del" data-confirmar="¿Eliminar este familiar?" data-confirmar-tipo="peligro" data-confirmar-aceptar="Eliminar"><i class="bi bi-trash"></i></a></td>';
         echo '</tr>';
     }
 );
@@ -210,7 +210,7 @@ seccionHijo('Cursos Realizados', 'bi-journal-text', 'modalCurso',
         echo '<td class="cell-strong">' . $val($r->curso) . '</td>';
         echo '<td>' . $ffecha($r->fecha_inicio) . '</td>';
         echo '<td>' . $ffecha($r->fecha_culminacion) . '</td>';
-        echo '<td class="col-actions"><a href="' . URL_ROOT . '/empleados/eliminarCurso/' . $r->id . '/' . $eid . '" class="row-action row-action--del" onclick="return confirm(\'¿Eliminar este curso?\')"><i class="bi bi-trash"></i></a></td>';
+        echo '<td class="col-actions"><a href="' . URL_ROOT . '/empleados/eliminarCurso/' . $r->id . '/' . $eid . '" class="row-action row-action--del" data-confirmar="¿Eliminar este curso?" data-confirmar-tipo="peligro" data-confirmar-aceptar="Eliminar"><i class="bi bi-trash"></i></a></td>';
         echo '</tr>';
     }
 );
@@ -225,7 +225,7 @@ seccionHijo('Experiencia Laboral (trabajos anteriores)', 'bi-briefcase', 'modalE
         echo '<td>' . $val($r->cargo) . '</td>';
         echo '<td>' . $ffecha($r->fecha_inicio) . '</td>';
         echo '<td>' . $ffecha($r->fecha_culminacion) . '</td>';
-        echo '<td class="col-actions"><a href="' . URL_ROOT . '/empleados/eliminarExperiencia/' . $r->id . '/' . $eid . '" class="row-action row-action--del" onclick="return confirm(\'¿Eliminar esta experiencia?\')"><i class="bi bi-trash"></i></a></td>';
+        echo '<td class="col-actions"><a href="' . URL_ROOT . '/empleados/eliminarExperiencia/' . $r->id . '/' . $eid . '" class="row-action row-action--del" data-confirmar="¿Eliminar esta experiencia laboral?" data-confirmar-tipo="peligro" data-confirmar-aceptar="Eliminar"><i class="bi bi-trash"></i></a></td>';
         echo '</tr>';
     }
 );
@@ -270,7 +270,7 @@ $rec = $data['recaudos'] ?? ['items' => [], 'faltan_obligatorios' => 0];
                                 <a href="<?php echo URL_ROOT; ?>/descarga/expediente/<?php echo (int)$doc->id; ?>" target="_blank" style="font-size:13px;">
                                     <i class="bi bi-file-earmark-arrow-down"></i> <?php echo htmlspecialchars($doc->nombre_original ?? 'documento'); ?>
                                 </a>
-                                <a href="<?php echo URL_ROOT; ?>/empleados/eliminarDocumento/<?php echo $doc->id; ?>/<?php echo $eid; ?>" class="row-action row-action--del" onclick="return confirm('¿Eliminar este recaudo?')"><i class="bi bi-trash"></i></a>
+                                <a href="<?php echo URL_ROOT; ?>/empleados/eliminarDocumento/<?php echo $doc->id; ?>/<?php echo $eid; ?>" class="row-action row-action--del" data-confirmar="¿Eliminar este recaudo?" data-confirmar-tipo="peligro" data-confirmar-aceptar="Eliminar"><i class="bi bi-trash"></i></a>
                             </div>
                         <?php endforeach; ?>
                         <?php if (empty($it['documentos'])): ?><span class="u-c-text-tertiary">—</span><?php endif; ?>
@@ -346,7 +346,7 @@ $rec = $data['recaudos'] ?? ['items' => [], 'faltan_obligatorios' => 0];
                 <?php foreach ($tiposDisponibles as $k => $label): ?>
                     <li>
                         <form method="POST" action="<?php echo URL_ROOT; ?>/empleados/generarConstancia/<?php echo $eid; ?>/<?php echo $k; ?>"
-                              onsubmit="return confirm('¿Generar <?php echo htmlspecialchars($label, ENT_QUOTES); ?>?')">
+                              data-confirmar="¿Generar <?php echo htmlspecialchars($label, ENT_QUOTES); ?>?" data-confirmar-titulo="Generar constancia" data-confirmar-aceptar="Generar">
                             <button type="submit" class="dropdown-item">
                                 <i class="bi bi-file-earmark-text"></i> <?php echo htmlspecialchars($label); ?>
                             </button>
@@ -369,7 +369,7 @@ $rec = $data['recaudos'] ?? ['items' => [], 'faltan_obligatorios' => 0];
                     <td><?php echo date('d/m/Y H:i', strtotime($co->fecha_emision)); ?></td>
                     <td class="col-actions">
                         <a href="<?php echo URL_ROOT; ?>/empleados/constancia/<?php echo $co->id; ?>" target="_blank" class="row-action"><i class="bi bi-printer"></i> Ver / Imprimir</a>
-                        <a href="<?php echo URL_ROOT; ?>/empleados/eliminarConstancia/<?php echo $co->id; ?>/<?php echo $eid; ?>" class="row-action row-action--del" onclick="return confirm('¿Eliminar esta constancia del historial?')"><i class="bi bi-trash"></i></a>
+                        <a href="<?php echo URL_ROOT; ?>/empleados/eliminarConstancia/<?php echo $co->id; ?>/<?php echo $eid; ?>" class="row-action row-action--del" data-confirmar="¿Eliminar esta constancia del historial?" data-confirmar-tipo="peligro" data-confirmar-aceptar="Eliminar"><i class="bi bi-trash"></i></a>
                     </td>
                 </tr>
             <?php endforeach; endif; ?>

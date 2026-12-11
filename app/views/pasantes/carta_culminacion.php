@@ -23,6 +23,7 @@
         .letter-header-text p { font-size: 9.5pt; font-weight: 700; text-transform: uppercase; line-height: 1.7; color: #111; letter-spacing: .01em; margin: 0; }
         .letter-divider { border: none; border-top: 1.5px solid #111; margin: 8px 0 30px; }
         .letter-date { text-align: right; margin-bottom: 22px; }
+        .letter-title { text-align: center; font-weight: 700; font-size: 13pt; text-transform: uppercase; text-decoration: underline; letter-spacing: .04em; margin-bottom: 24px; }
         .letter-body p { text-align: justify; text-indent: 2em; margin-bottom: 16px; }
         .letter-signature { text-align: center; margin-top: 32px; }
         .letter-signature .farewell { margin-bottom: 54px; }
@@ -66,57 +67,49 @@ if (!empty($p->fecha_inicio) && !empty($p->fecha_fin)) {
 
         <?php require '../app/views/inc/membrete.php'; ?>
 
-        <p class="letter-date">Cumaná, <?php echo htmlspecialchars($data['fecha_hoy']); ?></p>
+        <p class="letter-date">Cumaná, <?php echo htmlspecialchars(Documento::fechaLarga()); ?></p>
 
+        <p class="letter-title">Constancia de Culminación de Pasantías</p>
+
+        <?php
+        $fir = Documento::firmante();
+        $gen = strtoupper((string)($p->genero ?? ''));
+        ?>
         <div class="letter-body">
             <p>
-                Quienes suscriben, en representación del
+                Quien suscribe, <strong><?php echo htmlspecialchars($fir['nombre']); ?></strong>, en su carácter de
+                <strong><?php echo htmlspecialchars($fir['cargo']); ?></strong> del
                 <strong>Instituto Municipal Autónomo de Turismo (IMATUR-SUCRE)</strong>,
-                por medio de la presente hacen constar que el/la ciudadano/a
-                <strong><?php echo htmlspecialchars(strtoupper($p->nombre . ' ' . $p->apellido)); ?></strong>,
-                titular de la Cédula de Identidad N° <strong><?php echo htmlspecialchars($p->cedula); ?></strong>,
+                por medio de la presente hace constar que <?php echo Documento::ciudadano($gen); ?>
+                <strong><?php echo htmlspecialchars(mb_strtoupper($p->nombre . ' ' . $p->apellido, 'UTF-8')); ?></strong>,
+                titular de la cédula de identidad N° <strong><?php echo htmlspecialchars(Documento::cedula($p->cedula)); ?></strong>,
                 cursante de la carrera de <strong><?php echo htmlspecialchars($p->carrera); ?></strong>
-                en la institución <strong><?php echo htmlspecialchars($p->institucion); ?></strong>,
-                realizó sus Pasantías Profesionales en esta institución.
+                en <strong><?php echo htmlspecialchars($p->institucion); ?></strong>,
+                realizó y culminó sus pasantías profesionales en esta institución.
             </p>
             <?php if (!empty($p->fecha_inicio) && !empty($p->fecha_fin)): ?>
             <p>
                 El período de pasantías comprendió desde el
-                <strong><?php echo date('d/m/Y', strtotime($p->fecha_inicio)); ?></strong>
+                <strong><?php echo htmlspecialchars(Documento::fechaLarga($p->fecha_inicio)); ?></strong>
                 hasta el
-                <strong><?php echo date('d/m/Y', strtotime($p->fecha_fin)); ?></strong>
+                <strong><?php echo htmlspecialchars(Documento::fechaLarga($p->fecha_fin)); ?></strong>
                 (<?php echo $horas; ?>), cumpliendo satisfactoriamente con las actividades asignadas
                 por el departamento correspondiente.
             </p>
             <?php endif; ?>
             <?php if (!empty($p->evaluacion)): ?>
             <p>
-                Evaluación obtenida: <strong><?php echo htmlspecialchars($p->evaluacion); ?></strong><?php if (!empty($p->nota)): ?>, con calificación de <strong><?php echo htmlspecialchars($p->nota); ?></strong><?php endif; ?>.
+                Evaluación obtenida: <strong><?php echo htmlspecialchars($p->evaluacion); ?></strong><?php if (!empty($p->nota)): ?>, con calificación de <strong><?php echo htmlspecialchars($p->nota); ?></strong> puntos<?php endif; ?>.
             </p>
             <?php endif; ?>
             <p>
-                La presente constancia se expide a solicitud de la parte interesada, en
-                Cumaná, a los <?php echo htmlspecialchars($data['fecha_hoy']); ?>.
+                Constancia que se expide a solicitud de la parte interesada, en la ciudad de Cumaná,
+                <?php echo htmlspecialchars(Documento::fechaExpedicion()); ?>.
             </p>
         </div>
 
-        <div class="letter-signature">
-            <p class="farewell">Atentamente</p>
-            <p class="name"><?php echo $v('director_nombre') . ' ' . $v('director_apellido'); ?></p>
-            <p class="resolution">
-                <?php echo htmlspecialchars($v('director_cargo') ?: 'Director General'); ?><br>
-                Resolución N° <?php echo $v('resolucion_numero'); ?>
-                de fecha <?php echo $v('resolucion_fecha'); ?>, publicada en<br>
-                Gaceta Municipal Extraordinaria N° <?php echo $v('gaceta_numero'); ?>
-                de fecha <?php echo $v('gaceta_fecha'); ?>
-            </p>
-        </div>
-
-        <div class="letter-footer">
-            Calle Sucre N° 11, San Francísco, Parroquia Santa Inés, Municipio Sucre &mdash; Edo. Sucre<br>
-            Telf.: <?php echo $v('telf_institucion') ?: '(0293) 431-4073'; ?>
-            &nbsp;&nbsp; Correo: <?php echo $v('correo_institucion') ?: 'imatur.cumana@gmail.com'; ?>
-        </div>
+        <?php $df = ['sello' => true, 'atentamente' => true]; require '../app/views/inc/doc_firma.php'; ?>
+        <?php require '../app/views/inc/doc_pie.php'; ?>
 
     </div>
 </div>

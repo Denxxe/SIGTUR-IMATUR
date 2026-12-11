@@ -62,7 +62,8 @@ $t = $data['taller'];
                 </div>
                 <div class="text-end mt-3">
                     <button type="submit" class="btn-sig btn-sig--primary"
-                            onclick="return confirm('Se asignará el siguiente número FORM y quedará registrado. ¿Emitir el oficio?');">
+                            data-confirmar="¿Emitir el oficio?" data-confirmar-aceptar="Emitir e imprimir"
+                            data-confirmar-detalle="Se asignará el siguiente número FORM y quedará registrado.">
                         <i class="bi bi-printer"></i> Emitir e imprimir
                     </button>
                 </div>

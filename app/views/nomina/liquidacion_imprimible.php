@@ -27,7 +27,7 @@ $salario = [
 <style>
   * { margin:0; padding:0; box-sizing:border-box; }
   body { font-family:Arial, Helvetica, sans-serif; font-size:9.5pt; color:#000; background:#fff; }
-  .page { width:21cm; margin:0 auto; padding:1.2cm 1.5cm; }
+  .page { width:21cm; margin:0 auto; padding:1cm 1.5cm 0.8cm; }
   table { width:100%; border-collapse:collapse; }
   td, th { border:1px solid #000; padding:3px 6px; vertical-align:middle; }
   th { background:#e5e7eb; font-weight:bold; text-transform:uppercase; font-size:8.5pt; }
@@ -38,8 +38,8 @@ $salario = [
   .total td { font-weight:bold; }
   .salario { width:62%; margin-left:auto; margin-bottom:10px; }
   .nro { text-align:right; font-size:9pt; margin-bottom:6px; }
-  .firmas { margin-top:30px; }
-  .firmas td { border:none; text-align:center; padding-top:40px; }
+  .firmas { margin-top:16px; page-break-inside:avoid; }
+  .firmas td { border:none; text-align:center; padding-top:32px; }
   .firmas .linea { border-top:1px solid #000; display:inline-block; width:80%; padding-top:3px; font-weight:bold; font-size:8.5pt; }
   .btn-print { position:fixed; top:12px; right:12px; padding:8px 18px; background:#2563EB; color:#fff; border:none; border-radius:6px; font-size:13px; cursor:pointer; }
   .borrador { position:fixed; top:40%; left:0; right:0; text-align:center; font-size:72pt; color:rgba(220,38,38,.12); transform:rotate(-25deg); pointer-events:none; font-weight:bold; }
@@ -68,7 +68,7 @@ $salario = [
   <table>
     <tr><td colspan="4" class="titulo">Liquidación de Prestaciones Sociales</td></tr>
     <tr><td colspan="2" class="lbl">Nombres y apellidos</td><td class="lbl">Cédula</td><td class="lbl">Cargo</td></tr>
-    <tr><td colspan="2" class="val"><?php echo $v(trim($l->nombre . ' ' . $l->apellido)); ?></td><td class="val"><?php echo $v($l->cedula); ?></td><td class="val"><?php echo $v($l->cargo); ?></td></tr>
+    <tr><td colspan="2" class="val"><?php echo $v(trim($l->nombre . ' ' . $l->apellido)); ?></td><td class="val"><?php echo $v(Documento::cedula($l->cedula)); ?></td><td class="val"><?php echo $v($l->cargo); ?></td></tr>
     <tr><td colspan="3" class="lbl">Dirección o departamento</td><td class="lbl">Condición laboral</td></tr>
     <tr><td colspan="3" class="val"><?php echo $v($l->departamento); ?></td><td class="val"><?php echo $v($l->condicion); ?></td></tr>
     <tr><td class="lbl">Fecha ingreso</td><td class="lbl">Fecha egreso</td><td colspan="2" class="lbl">Tiempo laboral</td></tr>

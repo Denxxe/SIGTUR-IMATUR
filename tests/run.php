@@ -27,6 +27,7 @@ require_once APP_ROOT . '/app/models/BonoVacacional.php';
 require_once APP_ROOT . '/app/models/Feriado.php';
 require_once APP_ROOT . '/app/models/Liquidacion.php';
 require_once APP_ROOT . '/app/models/CodificacionBienes.php';
+require_once APP_ROOT . '/app/models/Documento.php';
 require_once APP_ROOT . '/app/models/Inventario.php';
 require_once APP_ROOT . '/app/models/Taller.php';
 require_once APP_ROOT . '/app/models/Indicador.php';
@@ -611,6 +612,19 @@ eq(Amonestacion::etiquetaArticulo('80-z'), '', 'un literal que no existe no se c
 check(str_contains((string)Amonestacion::textoFundamento('79-f'), 'tres días hábiles'), 'el texto del literal f es el de la ley');
 eq(Amonestacion::FUNDAMENTO_POR_FALTA['Inasistencia injustificada'], '79-f', 'inasistencia injustificada → literal f');
 eq(Amonestacion::FUNDAMENTO_POR_FALTA['Incumplimiento de reglas'], '79-i', 'incumplimiento de reglas → literal i');
+
+seccion('Documento: piezas comunes de los documentos imprimibles (2026-12-11)');
+eq(Documento::cedula('7193356'), 'V-7.193.356', 'cédula con letra y puntos');
+eq(Documento::cedula('E-81234567'), 'E-81.234.567', 'respeta la letra E de extranjero');
+eq(Documento::cedula('v 12.345.678'), 'V-12.345.678', 'normaliza una cédula ya formateada a mano');
+eq(Documento::cedula(''), '', 'vacía sigue vacía');
+eq(Documento::ciudadano('F'), 'la ciudadana', 'trato femenino');
+eq(Documento::ciudadano('M'), 'el ciudadano', 'trato masculino');
+eq(Documento::ciudadano(null), 'el(la) ciudadano(a)', 'sin género registrado: forma neutra');
+eq(Documento::fechaLarga('2026-12-03'), '3 de diciembre de 2026', 'fecha larga sin cero inicial');
+eq(Documento::fechaExpedicion('2026-12-11'), 'a los once (11) días del mes de diciembre de dos mil veintiséis (2026)', 'fecha de expedición en letras');
+eq(Documento::fechaExpedicion('2026-12-21'), 'a los veintiún (21) días del mes de diciembre de dos mil veintiséis (2026)', '«veintiún días», con apócope');
+eq(Documento::fechaExpedicion('2026-03-01'), 'al primer (1er) día del mes de marzo de dos mil veintiséis (2026)', 'el día 1 se redacta «al primer día»');
 
 seccion("sigtur_uid (ids únicos para label[for] en bucles)");
 $u1 = sigtur_uid('am fecha'); $u2 = sigtur_uid('am fecha');

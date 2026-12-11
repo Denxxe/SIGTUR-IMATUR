@@ -346,8 +346,8 @@ function validarGrupo() {
     const esGrupo = document.querySelector('input[name=tipo]:checked')?.value === 'grupo';
     if (esGrupo) {
         const n = document.querySelectorAll('#seccionGrupo input[type=checkbox]:checked').length;
-        if (n === 0) { alert('Selecciona al menos un pasante adicional para el grupo, o elige "Individual".'); return false; }
-        if (n > 3)   { alert('El grupo no puede tener más de 3 pasantes adicionales (4 en total).'); return false; }
+        if (n === 0) { sigturAviso('Selecciona al menos un pasante adicional para el grupo, o elige «Individual».', { titulo: 'Falta el grupo' }); return false; }
+        if (n > 3)   { sigturAviso('El grupo no puede tener más de 3 pasantes adicionales (4 en total).', { titulo: 'Grupo demasiado grande' }); return false; }
     }
     return true;
 }

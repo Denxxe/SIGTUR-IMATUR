@@ -6,7 +6,7 @@
 <style>
   * { margin:0; padding:0; box-sizing:border-box; }
   body { font-family: 'Times New Roman', serif; font-size: 11pt; color: #000; background: #fff; padding: 0; }
-  .page { width: 21cm; min-height: 29.7cm; margin: 0 auto; padding: 1.8cm 2cm 2cm 2cm; }
+  .page { width: 21cm; min-height: 29.7cm; margin: 0 auto; padding: 1.5cm 2cm 1.5cm 2cm; }
 
   /* Encabezado institucional */
   .header { display:flex; align-items:center; justify-content:space-between; margin-bottom: 0.4cm; }
@@ -33,11 +33,11 @@
   .tabla-pasantes td { padding:5px 4px; border:1px solid #000; vertical-align:top; text-align:center; }
 
   /* Fechas */
-  .fechas { font-size:11pt; line-height:2; margin-bottom:0.5cm; }
+  .fechas { font-size:11pt; line-height:1.8; margin-bottom:0.4cm; }
   .fechas strong { font-weight:bold; }
 
   /* Cierre */
-  .cierre { font-size:11pt; line-height:1.7; text-align:justify; margin-bottom:1.5cm; }
+  .cierre { font-size:11pt; line-height:1.7; text-align:justify; margin-bottom:0.4cm; }
 
   /* Firma */
   .firma { text-align:center; }
@@ -52,7 +52,9 @@
   .btn-print { position:fixed; top:12px; right:12px; padding:8px 18px; background:#2563EB; color:#fff; border:none; border-radius:6px; font-size:13px; cursor:pointer; font-family:sans-serif; }
   @media print {
     .btn-print { display:none; }
-    .page { padding: 1.4cm 1.8cm 1.8cm 1.8cm; }
+    /* Margen en el padding y no en @page: sin franja, Chrome no imprime su encabezado (fecha · URL). */
+    .page { min-height:auto; padding: 1.4cm 1.8cm 1.4cm 1.8cm; }
+    @page { size:A4; margin:0; }
   }
 </style>
 </head>
@@ -86,7 +88,8 @@
     <?php else: ?>
       Ciudadano(a) Responsable de Gestión de Proyecto<br>
     <?php endif; ?>
-    <strong><?php echo htmlspecialchars($ref->institucion ?? ''); ?></strong>
+    <strong><?php echo htmlspecialchars($ref->institucion ?? ''); ?></strong><br>
+    Su Despacho.-
   </div>
 
   <!-- ── Saludo y cuerpo ── -->
@@ -120,10 +123,10 @@
         <td style="text-align:left;">
           <?php echo htmlspecialchars(trim(($p->apellido ?? '') . ', ' . ($p->nombre ?? ''))); ?>
         </td>
-        <td><?php echo htmlspecialchars($p->cedula ?? '—'); ?></td>
+        <td style="white-space:nowrap;"><?php echo htmlspecialchars(Documento::cedula($p->cedula ?? '') ?: '—'); ?></td>
         <td><?php echo htmlspecialchars($p->carrera ?? '—'); ?></td>
         <td style="text-align:left;"><?php echo htmlspecialchars($p->tutor_departamento ?? '—'); ?></td>
-        <td style="text-align:left;"><?php echo htmlspecialchars($p->tutor_nombre ?? '—'); ?>.</td>
+        <td style="text-align:left;"><?php echo htmlspecialchars(rtrim((string)($p->tutor_nombre ?? '—'), '.')); ?></td>
       </tr>
       <?php endforeach; ?>
     </tbody>
@@ -149,43 +152,16 @@
 
   <!-- ── Cierre ── -->
   <div class="cierre">
-    El pasante desarrollará actividades alineadas con los objetivos de su programa académico
-    y contribuirán a los proyectos del área asignada, con el compromiso de recibir la guía
+    <?php echo count($grupo) > 1 ? 'Los pasantes desarrollarán' : 'El(la) pasante desarrollará'; ?> actividades alineadas con los objetivos de su programa académico
+    y <?php echo count($grupo) > 1 ? 'contribuirán' : 'contribuirá'; ?> a los proyectos del área asignada, con el compromiso de recibir la guía
     y el acompañamiento profesional adecuado.
     <br><br>
     Sin más que agregar, agradecemos el interés demostrado por nuestra institución.
   </div>
 
-  <!-- ── Firma ── -->
-  <?php
-  $dirNombre = trim((($cfg['director_nombre']['valor'] ?? '') . ' ' . ($cfg['director_apellido']['valor'] ?? '')));
-  $dirCargo  = $cfg['director_cargo']['valor'] ?? 'Director(a)';
-  $resNum    = $cfg['resolucion_numero']['valor'] ?? '';
-  $resFecha  = $cfg['resolucion_fecha']['valor']  ?? '';
-  $gacNum    = $cfg['gaceta_numero']['valor']     ?? '';
-  $gacFecha  = $cfg['gaceta_fecha']['valor']      ?? '';
-  ?>
-  <div style="text-align:center; margin-top:0.6cm;">
-    <p style="font-size:11pt;">Atentamente,</p>
-    <div class="firma">
-      <div class="firma-nombre"><?php echo htmlspecialchars($dirNombre); ?></div>
-      <div class="firma-cargo"><?php echo htmlspecialchars($dirCargo); ?></div>
-      <?php if ($resNum && $resFecha): ?>
-      <div class="firma-res">
-        Resolución N° <?php echo htmlspecialchars($resNum); ?> de fecha <?php echo htmlspecialchars($resFecha); ?>,
-        publicada en Gaceta Municipal <?php if ($gacNum): ?>N° <?php echo htmlspecialchars($gacNum); ?><?php endif; ?>
-        <?php if ($gacFecha): ?>de fecha <?php echo htmlspecialchars($gacFecha); ?><?php endif; ?>
-      </div>
-      <?php endif; ?>
-    </div>
-  </div>
-
-  <!-- ── Pie de página ── -->
-  <div class="footer">
-    CALLE SUCRE N° 11, SAN FRANCISCO, PARROQUIA SANTA INÉS, MUNICIPIO SUCRE-EDO. SUCRE<br>
-    Telf.: <?php echo htmlspecialchars($cfg['telf_institucion']['valor'] ?? ''); ?>&nbsp;&nbsp;&nbsp;
-    Correo: <?php echo htmlspecialchars($cfg['correo_institucion']['valor'] ?? ''); ?>
-  </div>
+  <!-- ── Firma y pie: comunes a todo documento (Documento) ── -->
+  <?php $df = ['sello' => true, 'atentamente' => true]; require '../app/views/inc/doc_firma.php'; ?>
+  <?php require '../app/views/inc/doc_pie.php'; ?>
 
 </div><!-- /.page -->
 </body>

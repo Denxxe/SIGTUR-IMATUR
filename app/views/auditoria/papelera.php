@@ -120,7 +120,7 @@
                                                                 <?php endif; ?>
                                                             </td>
                                                             <td class="col-actions">
-                                                                <form action="<?php echo URL_ROOT; ?>/auditoria/restaurar/<?php echo $info['tabla']; ?>/<?php echo $item->id; ?>" method="POST" onsubmit="return confirm('¿Confirma restaurar este registro y sus vínculos?')" style="display:inline">
+                                                                <form action="<?php echo URL_ROOT; ?>/auditoria/restaurar/<?php echo $info['tabla']; ?>/<?php echo $item->id; ?>" method="POST" data-confirmar="¿Restaurar este registro y sus vínculos?" data-confirmar-titulo="Restaurar" data-confirmar-aceptar="Restaurar" style="display:inline">
                                                                     <button type="submit" class="row-action row-action--edit"><i class="bi bi-arrow-counterclockwise"></i> Restaurar</button>
                                                                 </form>
                                                             </td>

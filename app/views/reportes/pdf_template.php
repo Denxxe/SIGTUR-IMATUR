@@ -160,7 +160,7 @@
         thead th {
             background: #1e3a8a;
             color: #ffffff;
-            padding: 9px 14px;
+            padding: 8px 10px;
             text-align: left;
             font-size: 8pt;
             font-weight: 700;
@@ -169,15 +169,22 @@
             border: 1px solid #14276b;
         }
         tbody td {
-            padding: 8px 14px;
+            padding: 6px 10px;
             border: 1px solid #cbd5e1;
-            font-size: 10pt;
+            font-size: 9.5pt;
             color: #374151;
             vertical-align: top;
         }
         tbody tr:nth-child(even) td { background: #f1f5f9; }
         tbody tr:last-child td { border-bottom: none; }
-        .td-first { font-weight: 700; color: #111827; }
+        /* La 1.ª columna es el identificador (código, cédula, fecha): no se parte en dos líneas. */
+        .td-first { font-weight: 700; color: #111827; white-space: nowrap; }
+        tbody tr { page-break-inside: avoid; break-inside: avoid; }
+        /* Márgenes de las hojas 2+: con @page sin margen, el padding solo vale en la
+           primera hoja. thead y tfoot se repiten en cada hoja, así que una fila vacía
+           en cada uno hace de margen superior e inferior (mismo truco que sigturExportarTabla). */
+        tr.sp th, tr.sp td { height: 0; padding: 0; border: none !important; background: none !important; }
+        @media print { tr.sp th, tr.sp td { height: 1cm; } }
         .td-empty {
             text-align: center;
             padding: 40px 14px;
@@ -278,6 +285,7 @@
     <!-- ── Tabla ── -->
     <table>
         <thead>
+            <tr class="sp"><th colspan="<?php echo max(1, count($data['headers'] ?? [])); ?>"></th></tr>
             <tr>
                 <?php foreach ($data['headers'] ?? [] as $h): ?>
                     <th><?php echo htmlspecialchars($h ?? '—'); ?></th>
@@ -296,19 +304,20 @@
                     <tr>
                         <?php foreach ($row as $j => $cell): ?>
                             <td <?php if ($j === 0) echo 'class="td-first"'; ?>>
-                                <?php echo htmlspecialchars((string)($cell ?? '')); ?>
+                                <?php $__c = trim((string)($cell ?? '')); echo $__c === '' ? '—' : htmlspecialchars($__c); ?>
                             </td>
                         <?php endforeach; ?>
                     </tr>
                 <?php endforeach; ?>
             <?php endif; ?>
         </tbody>
+        <tfoot><tr class="sp"><td colspan="<?php echo max(1, count($data['headers'] ?? [])); ?>"></td></tr></tfoot>
     </table>
 
     <!-- ── Pie institucional ── -->
     <div class="inst-footer">
         <div class="address">
-            Calle Sucre N° 11, San Francisco, Parroquia Santa Inés, Municipio Sucre — Edo. Sucre
+            <?php echo htmlspecialchars(Documento::pie()['direccion']); ?>
         </div>
         <div class="generated">
             Generado por SIGTUR-IMATUR © <?php echo date('Y'); ?>

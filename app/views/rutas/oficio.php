@@ -235,7 +235,7 @@ if (!empty($oficiosPrevios)):
             <div class="u-ta-center" style="margin-top:28px;">
                 <p style="margin-bottom:50px;">Atentamente</p>
                 <p class="u-fw-700 u-tt-uppercase u-ls-_04em" style="font-size:11pt;">
-                    <?php echo $v('director_nombre') . ' ' . $v('director_apellido') ?: '<span class="u-c-x9ca3af u-fst-italic">[Nombre del director]</span>'; ?>
+                    <?php echo htmlspecialchars(Documento::firmante()['nombre']); ?>
                 </p>
                 <p class="u-lh-1_5 u-mt-3px" style="font-size:9.5pt; font-family:Arial,sans-serif;">
                     Resolución N&ordm; <?php echo $v('resolucion_numero') ?: '<span class="u-c-x9ca3af u-fst-italic">XX</span>'; ?>
@@ -247,7 +247,7 @@ if (!empty($oficiosPrevios)):
             </div>
 
             <div class="u-pt-8px u-ta-center u-lh-1_5" style="margin-top:36px; border-top:1px solid #555; font-family:Arial,sans-serif; font-size:8pt; color:#444;">
-                Calle Sucre N° 11, San Francísco, Parroquia Santa Inés, Municipio Sucre &mdash; Edo. Sucre<br>
+                <?php echo htmlspecialchars(Documento::pie()['direccion']); ?><br>
                 Telf.: <?php echo $v('telf_institucion') ?: '(0293) 431-4073'; ?>
                 &nbsp;&nbsp; Correo: <?php echo $v('correo_institucion') ?: 'imatur.cumana@gmail.com'; ?>
             </div>

@@ -172,7 +172,8 @@
             <div class="u-jc-flex-end u-gap-sp-3 u-bdt-1px-solid-border-subtle" style="display:flex; padding-top:var(--sp-6);">
                 <a href="<?php echo URL_ROOT; ?>/pasantes/eliminar/<?php echo $data['pasante']->id; ?>"
                    class="btn-sig btn-sig--danger"
-                   onclick="return confirm('¿Desactivar este pasante? Podrá recuperarlo desde la Papelera.')">
+                   data-confirmar="¿Desactivar este pasante?" data-confirmar-tipo="peligro" data-confirmar-aceptar="Desactivar"
+                   data-confirmar-detalle="Podrá recuperarlo desde la Papelera.">
                     <i class="bi bi-trash"></i> Desactivar
                 </a>
                 <button type="submit" class="btn-sig btn-sig--primary" style="padding:0 var(--sp-10); height:48px; font-size:16px;">
