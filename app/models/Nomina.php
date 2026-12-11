@@ -582,6 +582,8 @@ class Nomina extends Model
      */
     public static function esAltoNivel($empleado): bool
     {
+        // Clasificación «Alto Nivel» (libre nombramiento, mig. 102) o cargo de alto nivel.
+        if (($empleado->clasificacion ?? null) === 'Alto Nivel') return true;
         $nivel = $empleado->nivel_jerarquico ?? ($empleado->nivel_cargo ?? null);
         return in_array($nivel, self::NIVELES_ALTO_NIVEL, true);
     }

@@ -4,7 +4,7 @@
 -- =====================================================================
 --
 -- Generado: 2026-08-27, ampliado el 2026-10-03  ·  PostgreSQL 17
--- Cubre: esquema base + TODAS las migraciones 001–101.
+-- Cubre: esquema base + TODAS las migraciones 001–102.
 --
 -- ESTE ARCHIVO ES AUTOSUFICIENTE. Después de importarlo NO hay que
 -- aplicar ninguna migración de database/migrations/ — ya están todas
@@ -802,7 +802,7 @@ CREATE TABLE public.empleados (
     fecha_vencimiento_contrato date,
     fecha_ingreso_administracion date,
     vacaciones_ajuste_dias integer DEFAULT 0 NOT NULL,
-    CONSTRAINT empleados_clasificacion_check CHECK (((clasificacion IS NULL) OR ((clasificacion)::text = ANY ((ARRAY['Empleado'::character varying, 'Obrero'::character varying])::text[])))),
+    CONSTRAINT empleados_clasificacion_check CHECK (((clasificacion IS NULL) OR ((clasificacion)::text = ANY ((ARRAY['Empleado'::character varying, 'Obrero'::character varying, 'Alto Nivel'::character varying])::text[])))),
     CONSTRAINT empleados_grupo_rotacion_check CHECK (((grupo_rotacion IS NULL) OR (grupo_rotacion = ANY (ARRAY['A'::bpchar, 'B'::bpchar])))),
     CONSTRAINT empleados_institucion_origen_check CHECK (((institucion_origen)::text = ANY ((ARRAY['Alcaldía'::character varying, 'Gobernación'::character varying, 'IMATUR'::character varying])::text[]))),
     CONSTRAINT empleados_tipo_contrato_check CHECK (((tipo_contrato)::text = ANY ((ARRAY['Fijo'::character varying, 'Contratado'::character varying, 'Libre Nombramiento'::character varying])::text[])))

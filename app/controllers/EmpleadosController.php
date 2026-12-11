@@ -226,10 +226,9 @@ class EmpleadosController extends Controller {
             // Estabilidad del contrato (whitelist desde el modelo — patrón H-07)
             $tipoContrato  = in_array($_POST['tipo_contrato'] ?? '', Empleado::TIPOS_CONTRATO, true)
                              ? $_POST['tipo_contrato'] : Empleado::TIPO_CONTRATO_DEFAULT;
-            // Libre Nombramiento lo impone el cargo (mig. 100): un cargo de alto nivel
-            // siempre lo es, y ningún otro cargo puede serlo.
-            $cargoSel = !empty($_POST['id_cargo']) ? Cargo::find((int)$_POST['id_cargo']) : null;
-            if ($cargoSel && Empleado::nivelEsLibreNombramiento($cargoSel->nivel_jerarquico ?? null)) {
+            // Libre Nombramiento lo impone la clasificación Alto Nivel (mig. 102): esa
+            // clasificación siempre lo es, y ninguna otra puede serlo.
+            if (Empleado::esClasifAltoNivel($_POST['clasificacion'] ?? null)) {
                 $tipoContrato = Empleado::LIBRE_NOMBRAMIENTO;
             } elseif ($tipoContrato === Empleado::LIBRE_NOMBRAMIENTO) {
                 $tipoContrato = Empleado::TIPO_CONTRATO_DEFAULT;
