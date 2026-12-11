@@ -7,8 +7,21 @@ class Empleado extends Model
 {
     // ── Enums centralizados (fuente única — patrón H-07) ───────────────────────
     // Estabilidad del contrato. 'Suplente'/'Comisión de Servicio' deprecados (mig. 025).
-    const TIPOS_CONTRATO       = ['Fijo', 'Contratado'];
+    // 'Libre Nombramiento' (mig. 100): cargos de alto nivel (Presidencia/Dirección),
+    // los nombra la Presidencia y no tienen vencimiento. Lo impone el cargo, no se escoge.
+    const TIPOS_CONTRATO       = ['Fijo', 'Contratado', 'Libre Nombramiento'];
     const TIPO_CONTRATO_DEFAULT = 'Contratado';
+    const LIBRE_NOMBRAMIENTO    = 'Libre Nombramiento';
+
+    /** ¿El tipo de contrato vence por tiempo? Solo el Contratado (Fijo y Libre Nombramiento no). */
+    public static function contratoVence(?string $tipo): bool {
+        return !in_array($tipo, ['Fijo', self::LIBRE_NOMBRAMIENTO], true);
+    }
+
+    /** ¿El nivel del cargo es de alto nivel (libre nombramiento)? Misma lista que la nómina. */
+    public static function nivelEsLibreNombramiento(?string $nivel): bool {
+        return in_array($nivel, Nomina::NIVELES_ALTO_NIVEL, true);
+    }
     // Origen / nómina del empleado. 'Comisión de Servicio' se modela como flag aparte.
     const INSTITUCIONES_ORIGEN  = ['Alcaldía', 'Gobernación', 'IMATUR'];
     const INSTITUCION_ORIGEN_DEFAULT = 'IMATUR';
@@ -726,6 +739,19 @@ class Empleado extends Model
         if ($deptoDestino === $deptoOrigen && $cargoDest === $cargoOrigen) {
             throw new Exception('El destino coincide con el departamento y cargo actuales.');
         }
+        // Libre Nombramiento sigue al cargo (mig. 100). Al llegar a un cargo de alto
+        // nivel se aplica solo; al dejarlo hay que decidir si queda Fijo o Contratado
+        // (y su vencimiento), y eso se hace en «Editar», no en un traslado.
+        $tipoDest = $emp->tipo_contrato ?? null;
+        if ($cargoDest !== $cargoOrigen) {
+            $cargoNuevo = Cargo::find($cargoDest);
+            if (!$cargoNuevo) throw new Exception('Cargo destino no válido.');
+            if (self::nivelEsLibreNombramiento($cargoNuevo->nivel_jerarquico ?? null)) {
+                $tipoDest = self::LIBRE_NOMBRAMIENTO;
+            } elseif ($tipoDest === self::LIBRE_NOMBRAMIENTO) {
+                throw new Exception('Este empleado es de libre nombramiento. Para pasarlo a un cargo que no es de alto nivel, use «Editar» e indique si queda Fijo o Contratado.');
+            }
+        }
         $db = new Database();
         $db->beginTransaction();
         try {
@@ -737,8 +763,11 @@ class Empleado extends Model
             $db->bind(':f', $fecha); $db->bind(':m', $motivo); $db->bind(':o', $obs); $db->bind(':u', $user_id);
             $db->execute();
 
-            $db->query("UPDATE empleados SET id_departamento = :dd, id_cargo = :cd, updated_at = CURRENT_TIMESTAMP, updated_by = :u WHERE id = :id");
+            $db->query("UPDATE empleados SET id_departamento = :dd, id_cargo = :cd, tipo_contrato = :tc,
+                               fecha_vencimiento_contrato = CASE WHEN :tc2 = 'Libre Nombramiento' THEN NULL ELSE fecha_vencimiento_contrato END,
+                               updated_at = CURRENT_TIMESTAMP, updated_by = :u WHERE id = :id");
             $db->bind(':dd', $deptoDestino); $db->bind(':cd', $cargoDest); $db->bind(':u', $user_id); $db->bind(':id', $id);
+            $db->bind(':tc', $tipoDest); $db->bind(':tc2', $tipoDest);
             $db->execute();
 
             $db->endTransaction();
@@ -747,8 +776,8 @@ class Empleado extends Model
             throw $e;
         }
         self::auditStatic('empleados', 'UPDATE', $id,
-            ['id_departamento' => $deptoOrigen, 'id_cargo' => $cargoOrigen],
-            ['id_departamento' => $deptoDestino, 'id_cargo' => $cargoDest], $user_id);
+            ['id_departamento' => $deptoOrigen, 'id_cargo' => $cargoOrigen, 'tipo_contrato' => $emp->tipo_contrato ?? null],
+            ['id_departamento' => $deptoDestino, 'id_cargo' => $cargoDest, 'tipo_contrato' => $tipoDest], $user_id);
         return true;
     }
 

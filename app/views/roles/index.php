@@ -32,7 +32,7 @@ $estiloGrupo = [
     'Recepción'  => ['c' => '#16a34a', 'icon' => 'bi-door-open'],
     'Formación'  => ['c' => '#7c3aed', 'icon' => 'bi-mortarboard'],
     'Turismo'    => ['c' => '#ea580c', 'icon' => 'bi-compass'],
-    'Inventario' => ['c' => '#d97706', 'icon' => 'bi-box-seam'],
+    'Bienes' => ['c' => '#d97706', 'icon' => 'bi-box-seam'],
     'Sistema'    => ['c' => '#dc2626', 'icon' => 'bi-shield-lock'],
 ];
 

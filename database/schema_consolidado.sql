@@ -4,7 +4,7 @@
 -- =====================================================================
 --
 -- Generado: 2026-08-27, ampliado el 2026-10-03  ·  PostgreSQL 17
--- Cubre: esquema base + TODAS las migraciones 001–093.
+-- Cubre: esquema base + TODAS las migraciones 001–101.
 --
 -- ESTE ARCHIVO ES AUTOSUFICIENTE. Después de importarlo NO hay que
 -- aplicar ninguna migración de database/migrations/ — ya están todas
@@ -805,7 +805,7 @@ CREATE TABLE public.empleados (
     CONSTRAINT empleados_clasificacion_check CHECK (((clasificacion IS NULL) OR ((clasificacion)::text = ANY ((ARRAY['Empleado'::character varying, 'Obrero'::character varying])::text[])))),
     CONSTRAINT empleados_grupo_rotacion_check CHECK (((grupo_rotacion IS NULL) OR (grupo_rotacion = ANY (ARRAY['A'::bpchar, 'B'::bpchar])))),
     CONSTRAINT empleados_institucion_origen_check CHECK (((institucion_origen)::text = ANY ((ARRAY['Alcaldía'::character varying, 'Gobernación'::character varying, 'IMATUR'::character varying])::text[]))),
-    CONSTRAINT empleados_tipo_contrato_check CHECK (((tipo_contrato)::text = ANY ((ARRAY['Fijo'::character varying, 'Contratado'::character varying])::text[])))
+    CONSTRAINT empleados_tipo_contrato_check CHECK (((tipo_contrato)::text = ANY ((ARRAY['Fijo'::character varying, 'Contratado'::character varying, 'Libre Nombramiento'::character varying])::text[])))
 );
 
 
@@ -3380,7 +3380,7 @@ COPY public.roles (id, nombre, descripcion, is_active, created_at, updated_at, d
 2	RRHH	Gestión de personal y asistencia	t	2026-04-12 14:15:24.492607	\N	\N	\N	\N	\N
 3	Turismo	Gestión de rutas y formación	t	2026-04-12 14:15:24.492607	\N	\N	\N	\N	\N
 5	Recepción	Registro de visitantes, visitas y marcaje de asistencias. Sin acceso a módulos de gestión.	t	2026-05-20 10:35:25.876512	\N	\N	\N	\N	\N
-4	Inventario	Gestión de bienes institucionales	t	2026-04-12 14:15:24.492607	2026-05-26 02:31:55.886056	\N	\N	\N	\N
+4	Bienes	Gestión de los bienes de la institución	t	2026-04-12 14:15:24.492607	2026-05-26 02:31:55.886056	\N	\N	\N	\N
 1	Administrador	Acceso total al sistema	t	2026-04-12 14:15:24.492607	2026-05-26 15:14:08.526225	\N	\N	\N	\N
 6	Solo Lectura	Prueba para verificar el insert del rol y otrogar permisos	t	2026-05-26 02:33:32.316047	2026-05-26 20:53:54.119892	\N	\N	\N	\N
 \.

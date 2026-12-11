@@ -29,7 +29,7 @@ trait ReportesInventarioTrait {
             ];
         }
         $this->renderReporte([
-            'eyebrow' => 'Inventario · Reporte', 'titulo' => 'Kardex de Movimientos',
+            'eyebrow' => 'Bienes · Reporte', 'titulo' => 'Kardex de Movimientos',
             'subtitulo' => 'Entradas, salidas y asignaciones de bienes por período.',
             'resumen' => ['Movimientos' => count($regs)],
             'columnas' => ['Fecha', 'Código BN', 'Bien', 'Tipo', 'Responsable', 'Descripción'],
@@ -41,7 +41,7 @@ trait ReportesInventarioTrait {
                 ['name' => 'fecha_hasta', 'label' => 'Hasta', 'type' => 'date', 'value' => $_GET['fecha_hasta'] ?? ''],
             ],
             'export_url' => URL_ROOT . '/reportes/exportarKardexCsv?' . $this->qsFiltros(),
-            'vacio' => 'No hay movimientos de inventario para el filtro.',
+            'vacio' => 'No hay movimientos de bienes para el filtro.',
         ]);
     }
 
@@ -51,7 +51,7 @@ trait ReportesInventarioTrait {
         foreach ($this->queryKardex() as $r) {
             $rows[] = [$r->fecha, $r->codigo_bn, $r->item, $r->tipo_movimiento, trim(($r->nombre ?? '') . ' ' . ($r->apellido ?? '')), $r->descripcion];
         }
-        $this->exportCsv('kardex_inventario', ['Fecha', 'Código BN', 'Bien', 'Tipo', 'Responsable', 'Descripción'], $rows);
+        $this->exportCsv('kardex_bienes', ['Fecha', 'Código BN', 'Bien', 'Tipo', 'Responsable', 'Descripción'], $rows);
     }
 
     private function queryKardex() {
@@ -90,7 +90,7 @@ trait ReportesInventarioTrait {
             ];
         }
         $this->renderReporte([
-            'eyebrow' => 'Inventario · Reporte', 'titulo' => 'Bienes Asignados',
+            'eyebrow' => 'Bienes · Reporte', 'titulo' => 'Bienes Asignados',
             'subtitulo' => 'Responsable actual de cada bien (según el último movimiento de asignación).',
             'resumen' => ['Bienes asignados' => count($regs)],
             'columnas' => ['Código BN', 'Bien', 'Condición', 'Responsable', 'Desde'],
@@ -132,7 +132,7 @@ trait ReportesInventarioTrait {
             $stats     = $this->statsInventario();
 
             $data = [
-                'titulo'           => 'Reporte de Inventario',
+                'titulo'           => 'Reporte de Bienes',
                 'registros'        => $registros,
                 'stats'            => $stats,
                 'filtro_condicion' => $_GET['condicion'] ?? '',
@@ -145,7 +145,7 @@ trait ReportesInventarioTrait {
             ];
             $this->view('reportes/inventario', $data);
         } catch (Exception $e) {
-            flash('global_msg', 'Error al generar el reporte de inventario: ' . $e->getMessage(), 'danger');
+            flash('global_msg', 'Error al generar el reporte de bienes: ' . $e->getMessage(), 'danger');
             header('Location: ' . URL_ROOT . '/reportes/index');
         }
     }
@@ -168,7 +168,7 @@ trait ReportesInventarioTrait {
                     $r->serial    ?? '-',
                 ];
             }
-            $this->exportCsv('reporte_inventario', $headers, $rows);
+            $this->exportCsv('reporte_bienes', $headers, $rows);
         } catch (Exception $e) {
             flash('global_msg', 'Error al exportar: ' . $e->getMessage(), 'danger');
             header('Location: ' . URL_ROOT . '/reportes/index');
@@ -199,7 +199,7 @@ trait ReportesInventarioTrait {
                 'Regulares'    => $stats->regulares,
                 'Dañados'      => $stats->danados,
             ];
-            $this->exportPdf("Reporte de Inventario de Bienes", "IMATUR — Control Patrimonial", $headers, $rows, $kpis);
+            $this->exportPdf("Reporte de Bienes", "IMATUR — Control Patrimonial", $headers, $rows, $kpis);
         } catch (Exception $e) {
             flash('global_msg', 'Error al exportar PDF: ' . $e->getMessage(), 'danger');
             header('Location: ' . URL_ROOT . '/reportes/index');

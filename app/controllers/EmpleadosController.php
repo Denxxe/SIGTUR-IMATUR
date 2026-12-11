@@ -226,6 +226,14 @@ class EmpleadosController extends Controller {
             // Estabilidad del contrato (whitelist desde el modelo — patrón H-07)
             $tipoContrato  = in_array($_POST['tipo_contrato'] ?? '', Empleado::TIPOS_CONTRATO, true)
                              ? $_POST['tipo_contrato'] : Empleado::TIPO_CONTRATO_DEFAULT;
+            // Libre Nombramiento lo impone el cargo (mig. 100): un cargo de alto nivel
+            // siempre lo es, y ningún otro cargo puede serlo.
+            $cargoSel = !empty($_POST['id_cargo']) ? Cargo::find((int)$_POST['id_cargo']) : null;
+            if ($cargoSel && Empleado::nivelEsLibreNombramiento($cargoSel->nivel_jerarquico ?? null)) {
+                $tipoContrato = Empleado::LIBRE_NOMBRAMIENTO;
+            } elseif ($tipoContrato === Empleado::LIBRE_NOMBRAMIENTO) {
+                $tipoContrato = Empleado::TIPO_CONTRATO_DEFAULT;
+            }
 
             // Origen / nómina del empleado
             $institucionOrigen = in_array($_POST['institucion_origen'] ?? '', Empleado::INSTITUCIONES_ORIGEN, true)
@@ -279,7 +287,7 @@ class EmpleadosController extends Controller {
                 'talla_zapato'   => ($uniforme && !empty($_POST['talla_zapato'])) ? trim($_POST['talla_zapato']) : null,
                 // Vencimiento del contrato: solo aplica a Contratados (los Fijos no expiran por tiempo).
                 // La fecha de egreso real la gestiona el módulo de egreso (R-12), no este formulario.
-                'fecha_vencimiento_contrato' => ($tipoContrato !== 'Fijo' && !empty($_POST['fecha_vencimiento_contrato']))
+                'fecha_vencimiento_contrato' => (Empleado::contratoVence($tipoContrato) && !empty($_POST['fecha_vencimiento_contrato']))
                                                 ? $_POST['fecha_vencimiento_contrato'] : null,
                 'id_horario'     => !empty($_POST['id_horario']) ? (int)$_POST['id_horario'] : null,
                 // Datos personales extra + formación académica (van a personas)
@@ -352,8 +360,8 @@ class EmpleadosController extends Controller {
             }
 
             // B4 — Vencimiento del contrato: OBLIGATORIO para Contratados, mínimo 3 meses.
-            // Los Fijos no expiran por tiempo (campo nulo).
-            if ($tipoContrato !== 'Fijo') {
+            // Los Fijos y los de Libre Nombramiento no expiran por tiempo (campo nulo).
+            if (Empleado::contratoVence($tipoContrato)) {
                 if (empty($data['fecha_vencimiento_contrato'])) {
                     flash('global_msg', 'El vencimiento del contrato es obligatorio para empleados Contratados.', 'danger');
                     header('Location: ' . $volverForm);

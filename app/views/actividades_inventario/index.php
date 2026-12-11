@@ -18,8 +18,8 @@ $enCurso     = $data['enCurso'] ?? [];
 
 <div class="page__head anim-slide-up">
     <div class="page__title-block">
-        <div class="page__eyebrow">Inventario · Trazabilidad</div>
-        <h1 class="page__title"><?php echo $data['titulo'] ?? 'Movimientos de Inventario'; ?></h1>
+        <div class="page__eyebrow">Bienes · Trazabilidad</div>
+        <h1 class="page__title"><?php echo $data['titulo'] ?? 'Movimientos de Bienes'; ?></h1>
         <p class="page__subtitle">Traslados, asignación de responsable y mantenimiento de los bienes.</p>
     </div>
     <div class="page__actions">

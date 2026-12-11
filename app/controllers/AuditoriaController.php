@@ -30,7 +30,7 @@ class AuditoriaController extends Controller {
                     'Departamentos' => ['tabla' => 'departamentos', 'icon' => 'bi-diagram-3'],
                 ],
             ],
-            'Inventario' => [
+            'Bienes' => [
                 'icon'    => 'bi-box-seam-fill',
                 'modulos' => ['InventarioController', 'CategoriasController', 'UbicacionesController'],
                 'items'   => [

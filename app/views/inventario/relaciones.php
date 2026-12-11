@@ -17,7 +17,7 @@ $bs     = fn($n) => $n === null ? '—' : 'Bs. ' . number_format((float)$n, 2, '
 
 <div class="page__head anim-slide-up">
     <div class="page__title-block">
-        <div class="page__eyebrow">Inventario · Alcaldía</div>
+        <div class="page__eyebrow">Bienes · Alcaldía</div>
         <h1 class="page__title"><?php echo $data['titulo'] ?? 'Oficios de relación de bienes'; ?></h1>
         <p class="page__subtitle">Comunicación de bienes nuevos a la Coordinación de Bienes de la Alcaldía.</p>
     </div>

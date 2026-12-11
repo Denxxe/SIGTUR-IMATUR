@@ -16,7 +16,7 @@ $conDeficit = array_filter($filas, fn($f) => $f['deficit'] > 0);
 
 <div class="page__head anim-slide-up">
     <div class="page__title-block">
-        <div class="page__eyebrow">Inventario · Suficiencia</div>
+        <div class="page__eyebrow">Bienes · Suficiencia</div>
         <h1 class="page__title"><?php echo $data['titulo'] ?? 'Suficiencia de bienes'; ?></h1>
         <p class="page__subtitle">¿Tiene cada departamento los bienes que le corresponden?</p>
     </div>

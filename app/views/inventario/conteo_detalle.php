@@ -13,7 +13,7 @@ $filtro = $data['filtro'] ?? '';
 
 <div class="page__head anim-slide-up">
     <div class="page__title-block">
-        <div class="page__eyebrow">Inventario · Conteo <?php echo htmlspecialchars($c->estado); ?></div>
+        <div class="page__eyebrow">Bienes · Conteo <?php echo htmlspecialchars($c->estado); ?></div>
         <h1 class="page__title"><?php echo htmlspecialchars($c->motivo); ?></h1>
         <p class="page__subtitle">
             Iniciado el <?php echo htmlspecialchars($c->fecha_inicio); ?>

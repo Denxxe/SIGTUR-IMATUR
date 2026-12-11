@@ -345,7 +345,7 @@ trait ReportesRrhhTrait {
         $filas = [];
         foreach ($regs as $r) {
             $esCom = ($r->institucion_origen ?? 'IMATUR') !== 'IMATUR';
-            $vencTxt = ($r->tipo_contrato ?? '') === 'Fijo'
+            $vencTxt = !Empleado::contratoVence($r->tipo_contrato ?? '')
                 ? 'Indefinido'
                 : (!empty($r->fecha_vencimiento_contrato) ? date('d/m/Y', strtotime($r->fecha_vencimiento_contrato)) : '—');
             $filas[] = [
@@ -391,7 +391,7 @@ trait ReportesRrhhTrait {
         $regs = $this->queryDirectorio();
         $rows = [];
         foreach ($regs as $r) {
-            $venc = ($r->tipo_contrato ?? '') === 'Fijo' ? 'Indefinido' : ($r->fecha_vencimiento_contrato ?? '—');
+            $venc = !Empleado::contratoVence($r->tipo_contrato ?? '') ? 'Indefinido' : ($r->fecha_vencimiento_contrato ?? '—');
             $rows[] = [trim(($r->nombre ?? '') . ' ' . ($r->apellido ?? '')), $r->cedula, $r->cargo, $r->departamento,
                        $r->clasificacion, $r->nivel_academico, $r->tipo_contrato, $venc, $r->institucion_origen, $r->fecha_ingreso,
                        $r->telefono, $r->correo];

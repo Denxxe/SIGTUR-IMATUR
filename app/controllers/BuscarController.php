@@ -58,7 +58,7 @@ class BuscarController extends Controller {
                         'url'   => URL_ROOT . '/inventario/index',
                     ];
                 }
-                $grupos[] = ['titulo' => 'Inventario', 'icono' => 'bi-box-seam', 'items' => $items];
+                $grupos[] = ['titulo' => 'Bienes', 'icono' => 'bi-box-seam', 'items' => $items];
             }
 
             // ── Formación ─────────────────────────────────────────────────────

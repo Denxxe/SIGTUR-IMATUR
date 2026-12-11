@@ -12,7 +12,7 @@ $falta = $data['faltantes'] ?? [];
 
 <div class="page__head anim-slide-up">
     <div class="page__title-block">
-        <div class="page__eyebrow"><a href="<?php echo URL_ROOT; ?>/inventario/index" style="text-decoration:none;">Inventario</a> · Codificación</div>
+        <div class="page__eyebrow"><a href="<?php echo URL_ROOT; ?>/inventario/index" style="text-decoration:none;">Bienes</a> · Codificación</div>
         <h1 class="page__title">
             <?php echo $data['titulo'] ?? 'Codificación de bienes'; ?>
             <span class="sig-badge <?php echo $p['activa'] ? 'sig-badge--success' : 'sig-badge--neutral'; ?>">

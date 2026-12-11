@@ -14,7 +14,7 @@ class ActividadesinventarioController extends Controller {
         $autorizador = ActividadInventario::autorizador();
 
         $data = [
-            'titulo'      => 'Movimientos de Inventario',
+            'titulo'      => 'Movimientos de Bienes',
             'actividades' => ActividadInventario::all(),
             // Solo se mueven bienes que siguen en el inventario activo.
             'inventario'  => Inventario::all(),

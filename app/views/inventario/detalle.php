@@ -17,7 +17,7 @@ $fmt  = fn($v) => $v !== null && $v !== '' ? htmlspecialchars((string)$v) : '<sp
 
 <div class="page__head anim-slide-up">
     <div class="page__title-block">
-        <div class="page__eyebrow">Inventario · Hoja de vida del bien</div>
+        <div class="page__eyebrow">Bienes · Hoja de vida del bien</div>
         <h1 class="page__title"><?php echo htmlspecialchars($b->nombre); ?></h1>
         <p class="page__subtitle">
             <?php if (!empty($b->codigo_bn)): ?>

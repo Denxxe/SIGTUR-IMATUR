@@ -122,7 +122,7 @@ $firmada  = !empty($acta->fecha_firma);
                 <strong>Instituto Municipal Autónomo de Turismo (IMATUR SUCRE)</strong>, adscrito a la
                 Alcaldía del Municipio Sucre del estado Sucre, deja constancia de la
                 <strong>desincorporación</strong> de los bienes muebles que se describen a
-                continuación, los cuales salen del inventario activo de la institución y quedan a la
+                continuación, los cuales salen de los bienes activos de la institución y quedan a la
                 orden de la Alcaldía para su retiro
                 <?php if (!empty($acta->motivo)): ?>
                     por el siguiente motivo: <strong><?php echo htmlspecialchars($acta->motivo); ?></strong>.

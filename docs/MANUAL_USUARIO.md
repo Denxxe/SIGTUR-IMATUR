@@ -22,7 +22,7 @@ Aplicación web de uso interno. Última actualización: 2026-09-19.
 
 ## 2. La pantalla principal
 
-- **Barra lateral (izquierda):** menú de módulos, agrupado por área (RRHH, Recepción, Formación, Turismo, Inventario, Análisis, Sistema). Solo muestra lo que tu rol puede usar.
+- **Barra lateral (izquierda):** menú de módulos, agrupado por área (RRHH, Recepción, Formación, Turismo, Bienes, Análisis, Sistema). Solo muestra lo que tu rol puede usar.
 - **Encabezado (arriba):**
   - 🔎 **Búsqueda global:** escribe y pulsa Enter para buscar empleados, bienes, talleres, rutas o visitantes (según tu acceso).
   - 🔔 **Campana de notificaciones:** muestra las alertas pendientes (contratos por vencer, expedientes incompletos, talleres vencidos, bienes en alerta, etc.) con un número rojo si hay asuntos por atender.
@@ -39,7 +39,7 @@ Aplicación web de uso interno. Última actualización: 2026-09-19.
 | **Administrador** | Todo el sistema, incluida la configuración, usuarios, roles, auditoría y accesos. |
 | **RRHH** | Empleados, cargos, departamentos, horarios, asistencia, permisos/reposos, amonestaciones, vacaciones, **nómina**, visitantes, reportes y configuración. |
 | **Turismo** | Talleres, sedes de formación, pasantes, rutas y salidas, visitantes y reportes. |
-| **Inventario** | Bienes, categorías, ubicaciones, movimientos y reportes. |
+| **Bienes** | Registro de bienes, categorías, ubicaciones, movimientos y reportes. |
 | **Recepción** | Registro de visitas y asistencia. |
 | **Solo Lectura** | Consulta de reportes y visitantes, sin modificar nada. |
 
@@ -47,7 +47,7 @@ Estos son los roles de partida; el menú de cada usuario muestra **solo** los m�
 
 > Si intentas entrar a algo fuera de tu rol, el sistema te redirige con un aviso. Los cambios de permisos los hace el Administrador en *Sistema → Roles y Permisos*.
 
-**Crear un rol nuevo.** En *Sistema → Roles y Permisos* se crea el rol (nombre y descripción); luego se abre su tarjeta, se **activan los interruptores** de los módulos que verá (o *Todos* en un grupo) y se pulsa **Guardar permisos**. La barra inferior avisa si quedan cambios sin guardar, y *Descartar* los deshace. No hace falta nada más: el rol funciona completo con esos módulos. En el grupo *Inventario* hay una casilla especial, **«Bienes: registrar y modificar»**: sin ella, quien tenga el módulo de Bienes solo puede **consultar** (no ve los botones de registrar, editar, codificar ni eliminar).
+**Crear un rol nuevo.** En *Sistema → Roles y Permisos* se crea el rol (nombre y descripción); luego se abre su tarjeta, se **activan los interruptores** de los módulos que verá (o *Todos* en un grupo) y se pulsa **Guardar permisos**. La barra inferior avisa si quedan cambios sin guardar, y *Descartar* los deshace. No hace falta nada más: el rol funciona completo con esos módulos. En el grupo *Bienes* hay una casilla especial, **«Bienes: registrar y modificar»**: sin ella, quien tenga el módulo de Bienes solo puede **consultar** (no ve los botones de registrar, editar, codificar ni eliminar).
 
 ---
 
@@ -165,7 +165,7 @@ Para entrar a un museo, castillo o fundación hace falta un **oficio de permiso*
 - **Ficha Institucional.** Al marcar la salida como ejecutada, el sistema **la crea solo**, en borrador y precargada con lo que ya sabe. Turismo la completa al volver a la oficina: un **renglón por institución** con su conteo por sexo y rango de edades, los **docentes** y **representantes** acompañantes, y las **instituciones de apoyo** (Protección Civil, etc.). **Los totales los calcula el sistema** a partir de los renglones — no se escriben a mano. Hay **una sola ficha por salida** y se puede **cerrar** (y reabrir). Se imprime en el formato oficial.
 - **Oficio de visita.** Documento imprimible que IMATUR emite hacia el punto a visitar, con correlativo propio. No confundirlo con el oficio **entrante** del punto 1.
 
-### 4.5 Inventario (Bienes)
+### 4.5 Bienes
 
 **Alta y codificación.** Un bien nace **sin código**, en estatus **"En espera de codificación"**.
 1. Se registra el bien con sus datos (cada bien es un registro individual: dos sillas iguales son dos registros).
@@ -177,12 +177,12 @@ El listado tiene pestaña **"Sin codificar"** con su contador. El N° de orden n
 **Dos ejes distintos, no los mezcles:**
 - **Estatus** (situación administrativa): En espera de codificación · Activo · En mantenimiento · Extraviado · Robado · **Desincorporado**.
 - **Condición** (estado físico): Nuevo · Bueno · Regular · Dañado.
-- Un bien **en mantenimiento NO desaparece** del inventario; un bien **desincorporado sí sale** del inventario activo, pero **su registro se conserva** (pestaña *Desincorporados*).
+- Un bien **en mantenimiento NO desaparece** de los bienes activos; un bien **desincorporado sí sale** de los bienes activos, pero **su registro se conserva** (pestaña *Desincorporados*).
 
 **Movimientos.** Asignación de responsable, traslado, salida y retorno de mantenimiento, y baja. El sistema impide lo que no tiene sentido: mover un bien dado de baja, trasladarlo al mismo sitio, sacarlo dos veces a mantenimiento o retornarlo sin mantenimiento abierto. Un bien sin codificar solo admite asignación de responsable.
 
 **Herramientas de control:**
-- **Conteos de Inventario:** verificación física (por ejemplo, por cambio de gestión), bien por bien, con **acta imprimible** al cerrar.
+- **Conteos de bienes:** verificación física (por ejemplo, por cambio de gestión), bien por bien, con **acta imprimible** al cerrar.
 - **Mantenimiento Preventivo:** calendario por equipo, con aviso cuando se acerca el vencimiento.
 - **Etiquetas de Bienes:** hoja imprimible con el código oficial y un **QR** que abre la hoja de vida del bien. Solo lista bienes ya codificados. Funciona sin internet.
 - **Suficiencia de Bienes:** compara la dotación esperada por departamento contra lo que realmente hay.
@@ -196,7 +196,7 @@ El listado tiene pestaña **"Sin codificar"** con su contador. El N° de orden n
 
 > **Solo consulta:** si tu rol tiene el módulo de Bienes pero no el permiso *Bienes: registrar y modificar*, verás el distintivo **«Solo consulta»** y no aparecerán los botones de registrar, editar, codificar, mover ni eliminar.
 
-**Codificación propia (*Inventario → Codificación*).** La Alcaldía notificó que **IMATUR pasará a codificar sus propios bienes**, continuando la secuencia desde su última revisión. El sistema ya está preparado:
+**Codificación propia (*Bienes → Codificación*).** La Alcaldía notificó que **IMATUR pasará a codificar sus propios bienes**, continuando la secuencia desde su última revisión. El sistema ya está preparado:
 - Cuando la Alcaldía entregue su última codificación, se escribe aquí el **punto de partida** (el último N° de orden que asignó) y se cargan en el **catálogo** los grupos-subgrupos-secciones válidos. También se elige cuántos **dígitos** tiene el N° de orden y si hay **una sola secuencia** o una por clasificación.
 - Al marcar **Encender la codificación propia**, el botón *Codificar* pide la **clasificación** y **propone el siguiente N° de orden**; el bien queda **«codificado por IMATUR»** (ícono de edificio). Lo que llegue en un BM-1 se sigue transcribiendo como antes y queda **«reconocido por la Alcaldía»** (ícono verde).
 - El sistema **no deja encenderla** sin punto de partida y catálogo, y **nunca reutiliza** un número, aunque el bien esté desincorporado.
@@ -261,7 +261,7 @@ Entra a **Análisis → Reportes**. Verás solo las tarjetas de tu rol. Cada rep
 - **RRHH:** directorio de personal, asistencia, permisos y reposos, amonestaciones y faltas, **egresos y rotación**, comisión de servicio, constancias emitidas, expedientes incompletos, carga familiar y **saldo de vacaciones**.
 - **Recepción:** reporte de visitantes y estadísticas de visitas.
 - **Formación/Turismo:** talleres, **informe trimestral**, cobertura comunitaria, rutas, participación en rutas, **ejecuciones de ruta**, pasantes y posibles duplicados.
-- **Inventario:** inventario, kardex de movimientos, bienes asignados, **bienes desincorporados** (con la columna *Por retirar / Retirado*), **conteos**, **mantenimiento preventivo**, **etiquetas** y **suficiencia de bienes**.
+- **Bienes:** reporte de bienes, kardex de movimientos, bienes asignados, **bienes desincorporados** (con la columna *Por retirar / Retirado*), **conteos**, **mantenimiento preventivo**, **etiquetas** y **suficiencia de bienes**.
 - **Seguridad (Admin):** auditoría del sistema y **accesos** (quién entró, cuándo y desde qué IP).
 - **Indicadores de Gestión:** panel con KPIs por área; arriba puedes elegir el **año** a consultar.
 
@@ -279,7 +279,7 @@ Una alerta que ya revisaste **deja de aparecer**; vuelve a mostrarse solo si cam
 
 ## 8. Búsqueda global
 
-Escribe en el 🔎 del encabezado (mínimo 2 letras) y pulsa Enter. Muestra coincidencias agrupadas (empleados, inventario, talleres, rutas, visitantes) **según tu acceso**. Haz clic en un resultado para abrirlo.
+Escribe en el 🔎 del encabezado (mínimo 2 letras) y pulsa Enter. Muestra coincidencias agrupadas (empleados, bienes, talleres, rutas, visitantes) **según tu acceso**. Haz clic en un resultado para abrirlo.
 
 ---
 
@@ -298,7 +298,7 @@ Entra desde tu nombre (arriba a la derecha) → **Mi Perfil**:
 - **La sesión se cerró sola.** Es por inactividad (30 min); vuelve a iniciar sesión.
 - **Guardé dos veces por error.** El sistema evita registros duplicados por doble envío; si dudas, revisa el listado antes de repetir.
 - **¿Se pierde algo al eliminar?** No: casi todo es borrado lógico y se puede recuperar desde *Sistema → Papelera* (según permisos).
-- **Borré un bien y no aparece en el reporte de bienes desincorporados.** Son cosas distintas: **desincorporar** un bien es un movimiento (sale del inventario activo y queda en la pestaña *Desincorporados*); **eliminar** lo manda a la Papelera, que es para registros creados por error.
+- **Borré un bien y no aparece en el reporte de bienes desincorporados.** Son cosas distintas: **desincorporar** un bien es un movimiento (sale de los bienes activos y queda en la pestaña *Desincorporados*); **eliminar** lo manda a la Papelera, que es para registros creados por error.
 - **No puedo marcar una salida de ruta como ejecutada.** Revisa la fecha: no se puede dar por ejecutada una salida que todavía no ha ocurrido. Y si ya está en *Ejecutado* o *No ejecutado*, esos estados son finales.
 - **Me equivoqué al cerrar una salida.** Los estados de cierre no se revierten a propósito: son constancia. Si la salida no se hizo y se repuso otro día, el camino correcto es **Reprogramar**, que crea una salida nueva enlazada.
 - **El cobro de una salida quedó con la tarifa vieja.** Es intencional: la tarifa y la tasa se **congelan** en cada salida para que cambiar el precio del recorrido o la tasa del día no altere lo ya cobrado.

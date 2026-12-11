@@ -2,9 +2,9 @@
 
 <div class="page__head anim-slide-up">
     <div class="page__title-block">
-        <div class="page__eyebrow">Inventario · Catálogo</div>
+        <div class="page__eyebrow">Bienes · Catálogo</div>
         <h1 class="page__title"><?php echo $data['titulo'] ?? 'Gestión de Categorías'; ?></h1>
-        <p class="page__subtitle">Clasificación de los bienes del inventario institucional.</p>
+        <p class="page__subtitle">Clasificación de los bienes de la institución.</p>
     </div>
     <div class="page__actions">
         <button type="button" class="btn-sig btn-sig--primary" data-bs-toggle="modal" data-bs-target="#modalCat" onclick="nuevaCat()">

@@ -73,12 +73,12 @@ class RolesController extends Controller {
             'UbicacionesformacionController'  => ['label' => 'Sedes de Formación',    'icon' => 'bi-geo-alt',           'grupo' => 'Formación'],
             'PasantesController'              => ['label' => 'Pasantes',              'icon' => 'bi-person-workspace',  'grupo' => 'Formación'],
             'RutasController'                 => ['label' => 'Rutas Turísticas',      'icon' => 'bi-map',               'grupo' => 'Turismo'],
-            'InventarioController'            => ['label' => 'Inventario',            'icon' => 'bi-box-seam',          'grupo' => 'Inventario'],
-            'CategoriasController'            => ['label' => 'Categorías',            'icon' => 'bi-tags',              'grupo' => 'Inventario'],
-            'UbicacionesController'           => ['label' => 'Ubicaciones',           'icon' => 'bi-building',          'grupo' => 'Inventario'],
-            'ActividadesinventarioController' => ['label' => 'Movimientos de Bienes', 'icon' => 'bi-arrow-left-right',  'grupo' => 'Inventario'],
+            'InventarioController'            => ['label' => 'Bienes: consultar',     'icon' => 'bi-box-seam',          'grupo' => 'Bienes'],
+            'CategoriasController'            => ['label' => 'Categorías',            'icon' => 'bi-tags',              'grupo' => 'Bienes'],
+            'UbicacionesController'           => ['label' => 'Ubicaciones',           'icon' => 'bi-building',          'grupo' => 'Bienes'],
+            'ActividadesinventarioController' => ['label' => 'Movimientos de Bienes', 'icon' => 'bi-arrow-left-right',  'grupo' => 'Bienes'],
             // Capacidad, no controlador: sin ella el módulo Inventario es de solo lectura (mig. 084).
-            'InventarioEscritura'             => ['label' => 'Bienes: registrar y modificar', 'icon' => 'bi-pencil-square', 'grupo' => 'Inventario'],
+            'InventarioEscritura'             => ['label' => 'Bienes: registrar y modificar', 'icon' => 'bi-pencil-square', 'grupo' => 'Bienes'],
             'UsuariosController'              => ['label' => 'Usuarios del Sistema',  'icon' => 'bi-shield-lock',       'grupo' => 'Sistema'],
             'RolesController'                 => ['label' => 'Roles y Permisos',      'icon' => 'bi-key',               'grupo' => 'Sistema'],
             // 'AuditoriaController' (Bitácora general) NO es asignable: es exclusiva del Administrador
@@ -136,10 +136,10 @@ class RolesController extends Controller {
             'RutasController'                 => ['url' => '/rutas/index',                'label' => 'Rutas Turísticas',   'icon' => 'bi-compass',          'grupo' => 'Turismo'],
 
             // ── Inventario ────────────────────────────────────────────────────
-            'InventarioController'            => ['url' => '/inventario/index',           'label' => 'Bienes',             'icon' => 'bi-box-seam',         'grupo' => 'Inventario'],
-            'CategoriasController'            => ['url' => '/categorias/index',           'label' => 'Categorías',         'icon' => 'bi-tags',             'grupo' => 'Inventario'],
-            'UbicacionesController'           => ['url' => '/ubicaciones/index',          'label' => 'Ubicaciones',        'icon' => 'bi-geo-alt',          'grupo' => 'Inventario'],
-            'ActividadesinventarioController' => ['url' => '/actividadesinventario/index','label' => 'Movimientos',        'icon' => 'bi-arrow-left-right', 'grupo' => 'Inventario'],
+            'InventarioController'            => ['url' => '/inventario/index',           'label' => 'Registro de bienes', 'icon' => 'bi-box-seam',         'grupo' => 'Bienes'],
+            'CategoriasController'            => ['url' => '/categorias/index',           'label' => 'Categorías',         'icon' => 'bi-tags',             'grupo' => 'Bienes'],
+            'UbicacionesController'           => ['url' => '/ubicaciones/index',          'label' => 'Ubicaciones',        'icon' => 'bi-geo-alt',          'grupo' => 'Bienes'],
+            'ActividadesinventarioController' => ['url' => '/actividadesinventario/index','label' => 'Movimientos',        'icon' => 'bi-arrow-left-right', 'grupo' => 'Bienes'],
 
             // ── Análisis ──────────────────────────────────────────────────────
             'ReportesController'              => ['url' => '/reportes/index',             'label' => 'Reportes',           'icon' => 'bi-bar-chart-line',   'grupo' => 'Análisis'],

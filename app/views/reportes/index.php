@@ -47,13 +47,13 @@ $secciones = [
         ],
     ],
     [
-        'titulo' => 'Inventario', 'icono' => 'bi-box-seam-fill', 'modulos' => ['InventarioController'],
+        'titulo' => 'Bienes', 'icono' => 'bi-box-seam-fill', 'modulos' => ['InventarioController'],
         'reportes' => [
-            ['Reporte de Inventario', 'Control patrimonial de bienes por condición y categoría.', 'reportes/inventario', 'bi-box-seam', '#0D9488'],
+            ['Reporte de Bienes', 'Control patrimonial de bienes por condición y categoría.', 'reportes/inventario', 'bi-box-seam', '#0D9488'],
             ['Kardex de Movimientos', 'Entradas, salidas y asignaciones de bienes por período.', 'reportes/kardex', 'bi-arrow-left-right', '#2563EB'],
             ['Bienes Asignados', 'Responsable actual de cada bien según el último movimiento.', 'reportes/bienesAsignados', 'bi-person-check', '#0891B2'],
             ['Bienes Desincorporados', 'Bienes dados de baja: motivo, fecha del acta y si la Alcaldía ya los retiró.', 'reportes/bajasInventario', 'bi-trash3', '#64748B'],
-            ['Conteos de Inventario', 'Verificación física por cambio de gestión, con acta imprimible.', 'inventario/conteos', 'bi-clipboard-check', '#7C3AED'],
+            ['Conteos de Bienes', 'Verificación física por cambio de gestión, con acta imprimible.', 'inventario/conteos', 'bi-clipboard-check', '#7C3AED'],
             ['Mantenimiento Preventivo', 'Calendario de mantenimiento de equipos y avisos de vencimiento.', 'inventario/planMantenimiento', 'bi-tools', '#D97706'],
             ['Etiquetas de Bienes', 'Hoja imprimible con código y QR para pegar en cada bien.', 'inventario/etiquetas', 'bi-upc-scan', '#0891B2'],
             ['Suficiencia de Bienes', 'Si alcanzan los bienes según el personal de cada departamento.', 'inventario/suficiencia', 'bi-clipboard-data', '#DB2777'],
@@ -69,7 +69,7 @@ $secciones = [
     [
         'titulo' => 'Indicadores de Gestión', 'icono' => 'bi-graph-up-arrow', 'modulos' => ReportesController::modulosIndicadores(),
         'reportes' => [
-            ['Indicadores de Gestión', 'KPIs globales: personal, formación, turismo e inventario, con tendencias.', 'reportes/indicadores', 'bi-bar-chart-line', '#059669'],
+            ['Indicadores de Gestión', 'KPIs globales: personal, formación, turismo y bienes, con tendencias.', 'reportes/indicadores', 'bi-bar-chart-line', '#059669'],
         ],
     ],
 ];

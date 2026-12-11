@@ -17,7 +17,7 @@ $f = fn($d) => $d ? date('d/m/Y', strtotime($d)) : '—';
 
 <div class="page__head anim-slide-up">
     <div class="page__title-block">
-        <div class="page__eyebrow">Inventario · Alcaldía</div>
+        <div class="page__eyebrow">Bienes · Alcaldía</div>
         <h1 class="page__title"><?php echo $data['titulo'] ?? 'Actas de Desincorporación'; ?></h1>
         <p class="page__subtitle">El acta lista los bienes que la Alcaldía retira. Su firma y sello son el aval del retiro.</p>
     </div>

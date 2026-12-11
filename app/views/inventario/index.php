@@ -27,8 +27,8 @@ $hayFiltro = ($data['f_categoria'] ?? 0) || ($data['f_ubicacion'] ?? 0)
 
 <div class="page__head anim-slide-up">
     <div class="page__title-block">
-        <div class="page__eyebrow">Inventario · Bienes Nacionales</div>
-        <h1 class="page__title"><?php echo $data['titulo'] ?? 'Inventario Institucional'; ?></h1>
+        <div class="page__eyebrow">Bienes Nacionales</div>
+        <h1 class="page__title"><?php echo $data['titulo'] ?? 'Bienes Institucionales'; ?></h1>
         <p class="page__subtitle">Registro y control de los bienes de la institución.
             <?php echo $propia ? 'El código lo asigna <strong>IMATUR</strong> (codificación propia).' : 'El código oficial lo asigna la Alcaldía.'; ?></p>
     </div>
@@ -76,7 +76,7 @@ $hayFiltro = ($data['f_categoria'] ?? 0) || ($data['f_ubicacion'] ?? 0)
     $pend = (int)($resumen[Inventario::EST_SIN_CODIFICAR] ?? 0);
     $baja = (int)($resumen[Inventario::EST_BAJA] ?? 0);
     $tabs = [
-        ''           => ['Inventario activo', 'bi-box-seam', null],
+        ''           => ['Bienes activos', 'bi-box-seam', null],
         'pendientes' => ['Sin codificar',     'bi-hourglass-split', $pend],
         'baja'       => ['Desincorporados',   'bi-archive',         $baja],
     ];
@@ -574,7 +574,7 @@ function marcarRetirado(item) {
             <div class="modal-body">
                 <input type="hidden" name="id" id="baja_id">
                 <p class="u-mb-sp-3">
-                    <strong id="baja_nombre"></strong> sale del inventario activo y queda
+                    <strong id="baja_nombre"></strong> sale de los bienes activos y queda
                     <em>Por retirar</em> hasta que la Alcaldía se lo lleve. Después podrás
                     incluirlo en un <a href="<?php echo URL_ROOT; ?>/inventario/actas">Acta de Desincorporación</a>.
                 </p>

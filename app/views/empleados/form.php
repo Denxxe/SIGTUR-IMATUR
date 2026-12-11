@@ -143,10 +143,23 @@ $pasos = ['Datos personales', 'Formación', 'Datos institucionales', 'Carga fami
         <h5 class="mb-4"><i class="bi bi-building"></i> Datos institucionales</h5>
         <div class="row g-3">
             <div class="col-md-6"><div class="sig-field"><label class="sig-field__label" for="id_cargo">Cargo <span class="req">*</span></label>
-                <select id="id_cargo" name="id_cargo" class="sig-select" required>
+                <select id="id_cargo" name="id_cargo" class="sig-select" required onchange="wzCargoCambio()">
                     <option value="">— Seleccione —</option>
-                    <?php foreach ($data['cargos'] ?? [] as $c): ?>
-                        <option value="<?php echo $c->id; ?>" <?php echo $sel('id_cargo',$c->id); ?>><?php echo htmlspecialchars($c->nombre); ?></option>
+                    <?php
+                    // Alto nivel (Presidencia/Dirección) aparte: son de libre nombramiento (mig. 100).
+                    $gruposCargo = ['Alto nivel (libre nombramiento)' => [], 'Coordinación' => [], 'Adscritos' => [], 'Otros' => []];
+                    foreach ($data['cargos'] ?? [] as $c) {
+                        $nv = $c->nivel_jerarquico ?? '';
+                        $g  = Empleado::nivelEsLibreNombramiento($nv) ? 'Alto nivel (libre nombramiento)'
+                            : ($nv === 'Coordinación' ? 'Coordinación' : ($nv === 'Adscrito' ? 'Adscritos' : 'Otros'));
+                        $gruposCargo[$g][] = $c;
+                    }
+                    foreach ($gruposCargo as $grupo => $lista): if (!$lista) continue; ?>
+                        <optgroup label="<?php echo htmlspecialchars($grupo); ?>">
+                        <?php foreach ($lista as $c): ?>
+                            <option value="<?php echo $c->id; ?>" data-libre="<?php echo Empleado::nivelEsLibreNombramiento($c->nivel_jerarquico ?? '') ? '1' : '0'; ?>" <?php echo $sel('id_cargo',$c->id); ?>><?php echo htmlspecialchars($c->nombre); ?></option>
+                        <?php endforeach; ?>
+                        </optgroup>
                     <?php endforeach; ?>
                 </select></div></div>
             <div class="col-md-6"><div class="sig-field"><label class="sig-field__label" for="id_departamento">Departamento <span class="req">*</span></label>
@@ -175,9 +188,10 @@ $pasos = ['Datos personales', 'Formación', 'Datos institucionales', 'Carga fami
             <div class="col-md-4"><div class="sig-field"><label class="sig-field__label" for="wz_tipo_contrato">Tipo de contrato <span class="req">*</span></label>
                 <select name="tipo_contrato" id="wz_tipo_contrato" class="sig-select" required onchange="wzVencToggle()">
                     <?php foreach (Empleado::TIPOS_CONTRATO as $tc): ?>
-                        <option value="<?php echo $tc; ?>" <?php echo $isEdit ? $sel('tipo_contrato',$tc) : ($tc === Empleado::TIPO_CONTRATO_DEFAULT ? 'selected' : ''); ?>><?php echo $tc; ?></option>
+                        <option value="<?php echo $tc; ?>" <?php echo $isEdit ? $sel('tipo_contrato',$tc) : ($tc === Empleado::TIPO_CONTRATO_DEFAULT ? 'selected' : ''); ?>><?php echo $tc === Empleado::LIBRE_NOMBRAMIENTO ? 'Libre nombramiento' : $tc; ?></option>
                     <?php endforeach; ?>
-                </select></div></div>
+                </select>
+                <small id="wz_libre_info" class="u-c-text-tertiary" style="display:none;margin-top:4px;">Cargo de alto nivel: lo nombra la Presidencia, sin tiempo de contrato.</small></div></div>
             <div class="col-md-4"><div class="sig-field"><label class="sig-field__label" for="wz_origen">Institución / Nómina <span class="req">*</span></label>
                 <select name="institucion_origen" id="wz_origen" class="sig-select" required onchange="wzOrigenCambio()">
                     <?php foreach (Empleado::INSTITUCIONES_ORIGEN as $io): ?>
@@ -395,12 +409,39 @@ function wzAddMonths(iso, n) {
     if (d.getDate() < day) d.setDate(0); // ajuste de meses con menos días
     return d;
 }
+// Libre nombramiento (mig. 100): lo impone un cargo de alto nivel. Con ese cargo el
+// tipo de contrato queda fijo en «Libre nombramiento»; con cualquier otro, esa opción
+// no se puede escoger.
+function wzCargoCambio() {
+    const cargo = document.getElementById('id_cargo');
+    const tipo  = document.getElementById('wz_tipo_contrato');
+    const info  = document.getElementById('wz_libre_info');
+    if (!cargo || !tipo) return;
+    const opt   = cargo.options[cargo.selectedIndex];
+    const libre = !!(opt && opt.dataset.libre === '1');
+    Array.from(tipo.options).forEach(o => {
+        const esLibre = o.value === 'Libre Nombramiento';
+        o.hidden = libre ? !esLibre : esLibre;
+        o.disabled = o.hidden;
+    });
+    if (libre) {
+        tipo.value = 'Libre Nombramiento';
+    } else if (tipo.value === 'Libre Nombramiento' || !tipo.value) {
+        tipo.value = 'Contratado';
+    }
+    tipo.style.pointerEvents = libre ? 'none' : '';
+    tipo.style.background    = libre ? 'var(--bg-muted)' : '';
+    tipo.tabIndex            = libre ? -1 : 0;
+    if (info) info.style.display = libre ? 'block' : 'none';
+    wzVencToggle();
+}
+const WZ_SIN_VENC = ['Fijo', 'Libre Nombramiento']; // no vencen por tiempo
 function wzVencToggle() {
     const tipo = document.getElementById('wz_tipo_contrato');
     const wrap = document.getElementById('wz_venc_wrap');
     const venc = document.getElementById('wz_fecha_venc');
     if (!wrap || !venc) return;
-    const esFijo = tipo && tipo.value === 'Fijo';
+    const esFijo = tipo && WZ_SIN_VENC.includes(tipo.value);
     const req = document.getElementById('wz_venc_req');
     wrap.style.display = esFijo ? 'none' : '';
     if (esFijo) {
@@ -418,7 +459,7 @@ function wzVencCalc() {
     const info = document.getElementById('wz_venc_info');
     const tipo = document.getElementById('wz_tipo_contrato');
     if (!venc || !info) return;
-    if (tipo && tipo.value === 'Fijo') { venc.setCustomValidity(''); return; }
+    if (tipo && WZ_SIN_VENC.includes(tipo.value)) { venc.setCustomValidity(''); return; }
 
     let minDate = null;
     if (ing && ing.value) { minDate = wzAddMonths(ing.value, 3); if (minDate) venc.setAttribute('min', wzFmtISO(minDate)); }
@@ -576,7 +617,7 @@ function wzKeepAlive() {
 
 document.addEventListener('DOMContentLoaded', () => {
     wzRestore();
-    wzToggleDisc(); wzOrigenCambio(); wzToggleUniforme(); wzVencToggle();
+    wzToggleDisc(); wzOrigenCambio(); wzToggleUniforme(); wzCargoCambio();
     const cedInp = document.getElementById('emp_cedula');
     if (cedInp) { cedInp.addEventListener('input', wzCheckCedula); cedInp.addEventListener('blur', wzCheckCedula); }
     wzShow(0);

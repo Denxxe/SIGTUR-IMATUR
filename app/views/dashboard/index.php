@@ -172,7 +172,7 @@ if ($ve('inventario')) {
             : ['deseable' => 'aceptable', 'precaucion' => 'atencion', 'peligro' => 'critico', 'sin_datos' => 'neutral'][$evDet['estado']];
     $colDep = Indicador::estilo($evDet['estado'])[0];
     $alInv  = ($data['kpiBienesAlerta']??0) > 0;
-    $kpiSections[] = ['label'=>'Inventario y Patrimonio','color'=>'#64748B','icon'=>'bi-box-seam','cards'=>[
+    $kpiSections[] = ['label'=>'Bienes y Patrimonio','color'=>'#64748B','icon'=>'bi-box-seam','cards'=>[
         ['label'=>'Bienes Activos',    'value'=>number_format($data['kpiBienes']??0),          'sub'=>'activos registrados',             'icon'=>'bi-box-seam-fill',             'bg'=>'#64748B','href'=>URL_ROOT.'/inventario/index',
             'status'=>($data['kpiBienes']??0)>0?'optimo':'atencion', 'rangos'=>$rgVol],
         ['label'=>'Bienes en Alerta',  'value'=>number_format($data['kpiBienesAlerta']??0),    'sub'=>'dañados o en reparación',         'icon'=>'bi-exclamation-triangle-fill', 'bg'=>'#DC2626','alert'=>$alInv,
@@ -422,7 +422,7 @@ $hasVisitas     = $ve('visitas') && !empty($data['visitasPorDia']);
                     if ($ve('talleres'))         $acciones[] = ['Nueva Actividad',     'bi-calendar-event',         URL_ROOT.'/talleres/index'];
                     if ($ve('rutas'))            $acciones[] = ['Rutas Turísticas',    'bi-geo-alt-fill',           URL_ROOT.'/rutas/index'];
                     if ($ve('pasantes'))         $acciones[] = ['Pasantes',            'bi-journal-text',           URL_ROOT.'/pasantes/index'];
-                    if ($ve('inventario'))       $acciones[] = ['Inventario',          'bi-box-seam-fill',          URL_ROOT.'/inventario/index'];
+                    if ($ve('inventario'))       $acciones[] = ['Bienes',              'bi-box-seam-fill',          URL_ROOT.'/inventario/index'];
                     if ($ve('personal'))         $acciones[] = ['Personal',            'bi-people-fill',            URL_ROOT.'/empleados/index'];
                     if ($ve('reportes'))         $acciones[] = ['Reportes',            'bi-file-earmark-bar-graph', URL_ROOT.'/reportes/index'];
                     if ($ve('config'))           $acciones[] = ['Configuración',       'bi-gear-fill',              URL_ROOT.'/config/index'];
@@ -468,7 +468,7 @@ $tablaNames = [
     'participantes_ruta'   => 'participante en ruta',
     'empleados'            => 'empleado',
     'personas'             => 'persona registrada',
-    'inventario'           => 'bien de inventario',
+    'inventario'           => 'bien',
     'pasantes'             => 'pasante',
     'visitas'              => 'visita institucional',
     'visitantes'           => 'visitante',
@@ -568,7 +568,7 @@ document.addEventListener('DOMContentLoaded', function () {
             '#chartTalleresMes'  => ['titulo' => 'Actividades de formación de los últimos 6 meses', 'columnas' => ['Mes', 'Actividades'],
                                      'filas' => $par($lblTall, $valTall), 'detalle' => ['url' => $R . 'talleres', 'texto' => 'Ver el reporte de actividades'], 'clave' => 'tall_mes'],
             '#chartInvCondicion' => ['titulo' => 'Estado físico del patrimonio', 'columnas' => ['Condición', 'Bienes'],
-                                     'filas' => $invAbs, 'porcentaje' => true, 'detalle' => ['url' => $R . 'inventario', 'texto' => 'Ver el inventario de bienes'], 'clave' => 'inv_cond'],
+                                     'filas' => $invAbs, 'porcentaje' => true, 'detalle' => ['url' => $R . 'inventario', 'texto' => 'Ver los bienes'], 'clave' => 'inv_cond'],
             '#chartAsistencia'   => ['titulo' => 'Asistencia del personal de los últimos 4 meses', 'columnas' => ['Mes', 'Registros'],
                                      'filas' => $par($lblAsist, $valAsist), 'detalle' => ['url' => $R . 'asistencia', 'texto' => 'Ver el reporte de asistencia'], 'clave' => 'asist_mes'],
             '#chartEmpDepto'     => ['titulo' => 'Empleados activos por departamento', 'columnas' => ['Departamento', 'Empleados'],

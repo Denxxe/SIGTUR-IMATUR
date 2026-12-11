@@ -156,7 +156,7 @@ $qs = http_build_query(array_filter([
                         <td class="u-fs-12px u-c-text-secondary">
                             <?php
                             $tc = $r->tipo_contrato ?? 'Fijo';
-                            $tcColor = ['Fijo' => 'sig-badge--brand', 'Contratado' => 'sig-badge--info', 'Suplente' => 'sig-badge--warning', 'Comisión de Servicio' => 'sig-badge--neutral'];
+                            $tcColor = ['Fijo' => 'sig-badge--brand', 'Contratado' => 'sig-badge--info', 'Libre Nombramiento' => 'sig-badge--brand', 'Suplente' => 'sig-badge--warning', 'Comisión de Servicio' => 'sig-badge--neutral'];
                             ?>
                             <span class="sig-badge sig-badge--sm <?php echo $tcColor[$tc] ?? 'sig-badge--neutral'; ?>"><?php echo htmlspecialchars($tc); ?></span>
                         </td>

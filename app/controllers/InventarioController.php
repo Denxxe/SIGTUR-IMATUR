@@ -66,7 +66,7 @@ class InventarioController extends Controller {
         if ($fOrigen    !== '') $items = array_values(array_filter($items, fn($i) => ($i->origen    ?? '') === $fOrigen));
 
         $data = [
-            'titulo'      => 'Gestión de Bienes e Inventario',
+            'titulo'      => 'Gestión de Bienes',
             // Codificación propia (mig. 087): el modal de codificar cambia según esté encendida.
             'codif'       => CodificacionBienes::params(),
             'codifSiguiente'  => CodificacionBienes::activa() ? CodificacionBienes::siguienteNroOrden() : null,
@@ -200,7 +200,7 @@ class InventarioController extends Controller {
                     ? 'Bien registrado. Asígnale su código con el botón «Codificar»: el sistema propone el siguiente N° de orden.'
                     : 'Bien registrado. Queda "En espera de codificación" hasta que la Alcaldía asigne su N° de orden.'));
         } catch (Exception $e) {
-            flash('global_msg', 'Fallo en inventario: ' . $e->getMessage(), 'danger');
+            flash('global_msg', 'Error en bienes: ' . $e->getMessage(), 'danger');
         }
         header('Location: ' . URL_ROOT . '/inventario/index');
     }
@@ -909,7 +909,7 @@ class InventarioController extends Controller {
 
     public function conteos() {
         $this->view('inventario/conteos', [
-            'titulo'    => 'Conteos de inventario',
+            'titulo'    => 'Conteos de bienes',
             'conteos'   => ConteoInventario::all(),
             'abierto'   => ConteoInventario::abierto(),
             'empleados' => Empleado::all(),

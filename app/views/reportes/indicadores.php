@@ -467,7 +467,7 @@ foreach ($semTiles as $st) {
 <?php endif; ?>
 <!-- Sub-área: Inventario y Patrimonio ───────────────────────────────── -->
 <?php if ($ve('inventario')): ?>
-<?php areaSep('Eficiencia · Inventario y Patrimonio', '#64748B', 'bi-box-seam'); ?>
+<?php areaSep('Eficiencia · Bienes y Patrimonio', '#64748B', 'bi-box-seam'); ?>
 <div class="row g-3 mb-4 anim-slide-up">
     <?php
     metricCard('Salud del Patrimonio', (100 - $tasaDeprec) . '%', $colDeprec,
@@ -1332,7 +1332,7 @@ function pctDR($v,$t){return $t>0?round(($v/$t)*100,1):0;}
 ════════════════════════════════════════════════════════════════════════ -->
 <div class="u-ai-center u-gap-sp-3 u-m-sp-6-0-sp-4-0" style="display:flex;">
     <div class="u-w-4px u-h-20px u-br-2px u-fsh-0" style="background:#059669;"></div>
-    <span class="u-fs-0_72rem u-fw-700 u-tt-uppercase u-ls-0_08em u-c-text-secondary">Inventario de Bienes</span>
+    <span class="u-fs-0_72rem u-fw-700 u-tt-uppercase u-ls-0_08em u-c-text-secondary">Bienes</span>
     <div class="u-flex-1 u-h-1px u-bg-border-subtle"></div>
 </div>
 
@@ -1470,10 +1470,10 @@ document.addEventListener('DOMContentLoaded', function () {
                 'filas' => $filas($data['visitasPorMotivo'] ?? [], 'motivo', 'total'), 'porcentaje' => true],
             '#chartInvCond' => ['titulo' => 'Bienes por estado físico', 'columnas' => ['Condición', 'Bienes'],
                 'filas' => $filas($data['invPorCondicion'] ?? [], 'condicion', 'total'), 'porcentaje' => true,
-                'detalle' => ['url' => $R . 'inventario', 'texto' => 'Ver el inventario de bienes']],
+                'detalle' => ['url' => $R . 'inventario', 'texto' => 'Ver los bienes']],
             '#chartInvCat' => ['titulo' => 'Bienes por categoría', 'columnas' => ['Categoría', 'Bienes'],
                 'filas' => $filas($data['invPorCat'] ?? [], 'categoria', 'total', 'Sin categoría'), 'porcentaje' => true,
-                'detalle' => ['url' => $R . 'inventario', 'texto' => 'Ver el inventario de bienes']],
+                'detalle' => ['url' => $R . 'inventario', 'texto' => 'Ver los bienes']],
             '#chartMovInv' => ['titulo' => 'Movimientos de bienes ' . $anioG, 'columnas' => ['Tipo de movimiento', 'Movimientos'],
                 'filas' => $filas($data['movInventario'] ?? [], 'tipo_movimiento', 'total'), 'porcentaje' => true,
                 'detalle' => ['url' => $R . 'kardex', 'texto' => 'Ver el kardex de movimientos']],

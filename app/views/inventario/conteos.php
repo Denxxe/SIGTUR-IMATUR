@@ -12,8 +12,8 @@ $puedeEscribir = InventarioController::puedeEscribir();
 
 <div class="page__head anim-slide-up">
     <div class="page__title-block">
-        <div class="page__eyebrow">Inventario · Auditoría</div>
-        <h1 class="page__title"><?php echo $data['titulo'] ?? 'Conteos de inventario'; ?></h1>
+        <div class="page__eyebrow">Bienes · Auditoría</div>
+        <h1 class="page__title"><?php echo $data['titulo'] ?? 'Conteos de bienes'; ?></h1>
         <p class="page__subtitle">Verificación física de todos los bienes al cambiar de gestión.</p>
     </div>
     <div class="page__actions">
@@ -85,7 +85,7 @@ $puedeEscribir = InventarioController::puedeEscribir();
     <div class="modal-dialog">
         <form action="<?php echo URL_ROOT; ?>/inventario/abrirConteo" method="POST" class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title">Iniciar conteo de inventario</h5>
+                <h5 class="modal-title">Iniciar conteo de bienes</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body">
@@ -106,7 +106,7 @@ $puedeEscribir = InventarioController::puedeEscribir();
                     <div class="col-12"><div class="sig-field"><label class="sig-field__label" for="ct_obs">Observaciones</label>
                         <textarea name="observaciones" id="ct_obs" class="sig-textarea" rows="2"></textarea></div></div>
                     <div class="col-12"><div class="sig-alert sig-alert--warning u-m-0">
-                        Se creará una línea por cada bien del inventario activo con su estado actual congelado.
+                        Se creará una línea por cada bien activo con su estado actual congelado.
                     </div></div>
                 </div>
             </div>

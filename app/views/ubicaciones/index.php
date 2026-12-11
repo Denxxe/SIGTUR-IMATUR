@@ -2,7 +2,7 @@
 
 <div class="page__head anim-slide-up">
     <div class="page__title-block">
-        <div class="page__eyebrow">Inventario · Logística</div>
+        <div class="page__eyebrow">Bienes · Logística</div>
         <h1 class="page__title"><?php echo $data['titulo'] ?? ''; ?></h1>
         <p class="page__subtitle">Sedes y almacenes donde se ubican los bienes de la institución.</p>
     </div>

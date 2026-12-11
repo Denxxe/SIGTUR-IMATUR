@@ -15,9 +15,9 @@ $lista      = $data['consolidados'] ?? [];
 
 <div class="page__head anim-slide-up">
     <div class="page__title-block">
-        <div class="page__eyebrow">Inventario · Alcaldía</div>
+        <div class="page__eyebrow">Bienes · Alcaldía</div>
         <h1 class="page__title"><?php echo $data['titulo'] ?? 'Formularios BM-1 recibidos'; ?></h1>
-        <p class="page__subtitle">Inventarios consolidados que devuelve la Alcaldía con los códigos ya asignados.</p>
+        <p class="page__subtitle">Consolidados de bienes que devuelve la Alcaldía con los códigos ya asignados.</p>
     </div>
     <div class="page__actions">
         <a href="<?php echo URL_ROOT; ?>/inventario/index" class="btn-sig btn-sig--ghost"><i class="bi bi-arrow-left"></i> Bienes</a>

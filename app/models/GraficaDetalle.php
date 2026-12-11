@@ -257,7 +257,7 @@ class GraficaDetalle {
             'inv_cond' => [
                 'modulo' => 'InventarioController',
                 'titulo' => 'Bienes por estado físico',
-                'explica' => 'Cada bien del inventario (sin los desincorporados) con su condición física. '
+                'explica' => 'Cada bien registrado (sin los desincorporados) con su condición física. '
                            . 'Los «Dañado» y los que están en mantenimiento son los que suben el deterioro.',
                 'columnas' => ['Condición', 'Código', 'Bien', 'Categoría', 'Ubicación', 'Estatus'],
                 'sql' => "SELECT i.condicion AS grupo, i.codigo_bn, i.nombre, c.nombre AS categoria, u.nombre AS ubicacion, i.estatus
@@ -272,7 +272,7 @@ class GraficaDetalle {
             'inv_cat' => [
                 'modulo' => 'InventarioController',
                 'titulo' => 'Bienes por categoría',
-                'explica' => 'Cada bien del inventario (sin los desincorporados) dentro de su categoría, con su estado y dónde está.',
+                'explica' => 'Cada bien registrado (sin los desincorporados) dentro de su categoría, con su estado y dónde está.',
                 'columnas' => ['Categoría', 'Código', 'Bien', 'Marca / modelo', 'Condición', 'Ubicación'],
                 'sql' => "SELECT c.nombre AS grupo, i.codigo_bn, i.nombre, i.marca, i.modelo, i.condicion, u.nombre AS ubicacion
                             FROM inventario i

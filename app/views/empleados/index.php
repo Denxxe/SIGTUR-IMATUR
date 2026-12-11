@@ -13,7 +13,7 @@ $ts = fn($ing, $eg) => Empleado::tiempoServicio($ing, $eg);
 $esCom = fn($e) => (($e->institucion_origen ?? 'IMATUR') !== 'IMATUR');
 // Badge de vencimiento del contrato (activos): Fijos sin vencimiento; Contratados con semáforo.
 $vencBadge = function ($e) {
-    if (($e->tipo_contrato ?? '') === 'Fijo') return '<span class="sig-badge sig-badge--neutral" title="Sin vencimiento por tiempo">Indefinido</span>';
+    if (!Empleado::contratoVence($e->tipo_contrato ?? '')) return '<span class="sig-badge sig-badge--neutral" title="Sin vencimiento por tiempo">Indefinido</span>';
     if (empty($e->fecha_vencimiento_contrato)) return '<span class="sig-badge sig-badge--neutral">—</span>';
     $f = strtotime($e->fecha_vencimiento_contrato);
     $dias = floor(($f - strtotime(date('Y-m-d'))) / 86400);
@@ -44,6 +44,7 @@ $contratoBadge = function ($e) {
     $map = [
         'Fijo'                 => ['sig-badge--success', 'bi-shield-check'],
         'Contratado'           => ['sig-badge--info',    'bi-file-earmark-text'],
+        'Libre Nombramiento'   => ['sig-badge--brand',   'bi-award'],
         'Suplente'             => ['sig-badge--warning',  'bi-arrow-repeat'],
         'Comisión de Servicio' => ['sig-badge--neutral',  'bi-arrow-left-right'],
     ];

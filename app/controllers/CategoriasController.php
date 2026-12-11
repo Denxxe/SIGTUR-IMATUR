@@ -7,7 +7,7 @@ class CategoriasController extends Controller {
     public function index() {
         $categorias = Categoria::all();
         $data = [
-            'titulo' => 'Configuración: Categorías de Inventario',
+            'titulo' => 'Configuración: Categorías de Bienes',
             'categorias' => $categorias
         ];
         $this->view('categorias/index', $data);
@@ -28,7 +28,7 @@ class CategoriasController extends Controller {
 
             try {
                 if ($cat->save($this->getUserId())) {
-                    $msg = $esEdicion ? "Categoría de inventario actualizada." : "Nueva categoría registrada exitosamente.";
+                    $msg = $esEdicion ? "Categoría de bienes actualizada." : "Nueva categoría registrada exitosamente.";
                     flash('global_msg', $msg);
                 } else {
                     throw new Exception("No se pudo completar el registro de la categoría.");

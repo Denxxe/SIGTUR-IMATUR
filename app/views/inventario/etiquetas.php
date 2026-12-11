@@ -63,7 +63,7 @@ $rif   = ConfigSistema::rif();
 <body>
   <div class="toolbar">
     <button class="btn" onclick="window.print()">&#128438; Imprimir etiquetas</button>
-    <a class="btn btn--ghost" href="<?php echo URL_ROOT; ?>/inventario/index">Volver al inventario</a>
+    <a class="btn btn--ghost" href="<?php echo URL_ROOT; ?>/inventario/index">Volver a bienes</a>
     <div class="hint">
       <?php echo count($items); ?> etiqueta(s) · 62 × 30 mm.
       El QR abre la hoja de vida del bien. Solo se listan bienes que ya tienen código (asignado por la Alcaldía o por IMATUR).

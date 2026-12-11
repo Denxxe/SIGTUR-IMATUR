@@ -12,10 +12,10 @@ $hayFiltro = !empty($data['fecha_inicio']) || !empty($data['fecha_fin']) || !emp
 <div class="page__head anim-slide-up">
     <div class="page__title-block">
         <div class="page__eyebrow">
-            <a href="<?php echo URL_ROOT; ?>/reportes/index" style="color:inherit;text-decoration:none;">Reportes</a> · Inventario
+            <a href="<?php echo URL_ROOT; ?>/reportes/index" style="color:inherit;text-decoration:none;">Reportes</a> · Bienes
         </div>
         <h1 class="page__title"><?php echo $data['titulo'] ?? 'Bienes Desincorporados'; ?></h1>
-        <p class="page__subtitle">Historial completo de bienes desincorporados del inventario activo.</p>
+        <p class="page__subtitle">Historial completo de bienes desincorporados.</p>
     </div>
     <div class="page__actions">
         <div class="u-gap-sp-2" style="display:flex;">
