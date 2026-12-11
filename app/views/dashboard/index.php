@@ -1,4 +1,5 @@
 <?php require_once '../app/views/inc/header.php'; ?>
+<?php require_once '../app/views/inc/indicadores_helpers.php'; ?>
 
 <?php
 $rol  = (int)($data['rol']  ?? 0);
@@ -41,6 +42,19 @@ $stCnt = function ($v, int $ok, int $warn, string $wTxt = 'atencion', string $bT
 // Indicadores de volumen (visitas, formados…): con movimiento = Óptimo, en cero = Atención.
 $stVol = fn($v): string => ((int)$v) > 0 ? 'optimo' : 'atencion';
 
+// Rangos visibles en cada tarjeta (pre-defensa 2026-12-09): [crítico, atención, óptimo].
+// null en una posición = esa franja no existe para el indicador.
+$rg = fn(?string $crit, ?string $aten, ?string $opt): array => array_filter(
+    ['peligro' => $crit, 'precaucion' => $aten, 'deseable' => $opt], fn($x) => $x !== null);
+$rgVol = $rg(null, '0', '1 o más');
+// «12,5% del personal» — el porcentaje que acompaña a una cifra suelta.
+$pctDe = function ($v, $tot, string $de): ?string {
+    $p = Indicador::pct((float)$v, (float)$tot);
+    return $p === null ? null : Indicador::num($p) . '% ' . $de;
+};
+$nEmp = (int)($data['kpiEmpleados'] ?? 0);
+$nBien = (int)($data['kpiBienes'] ?? 0);
+
 // ── KPI cards agrupadas por área/módulo ──────────────────────────────────
 $kpiSections = [];
 
@@ -82,20 +96,27 @@ if ($ve('personal')) {
     $subAus  = 'sin marcar ni justificar · ' . (int)($data['kpiAusenciasMes'] ?? 0) . ' falta(s) registrada(s)';
     $kpiSections[] = ['label'=>'Recursos Humanos','color'=>'#3B82F6','icon'=>'bi-people','cards'=>[
         ['label'=>'Empleados Activos',    'value'=>number_format($data['kpiEmpleados']??0),        'sub'=>'en nómina institucional',            'icon'=>'bi-people-fill',               'bg'=>'#3B82F6','href'=>URL_ROOT.'/empleados/index',
-            'status'=>($data['kpiEmpleados']??0)>0?'optimo':'critico'],
+            'status'=>($data['kpiEmpleados']??0)>0?'optimo':'critico', 'rangos'=>$rg('0', null, '1 o más')],
         ['label'=>'Asistencias '.$mesCorto,'value'=>number_format($data['kpiAsistenciaMes']??0),   'sub'=>$subAsist,                            'icon'=>'bi-calendar-check-fill',       'bg'=>'#059669','href'=>URL_ROOT.'/asistencias/index',
-            'status'=>$stAsist, 'delta'=>$data['deltaAsistenciaMes']??null],
+            'status'=>$stAsist, 'delta'=>$data['deltaAsistenciaMes']??null,
+            'pct'=>$cobAs === null ? null : Indicador::num((float)$cobAs) . '% de lo esperado',
+            'rangos'=>$rg('< 70%', '70–84%', '≥ 85%'), 'reco'=>'asistencia'],
         ['label'=>'Contratos por Vencer', 'value'=>number_format($data['kpiContratosVencen']??0),  'sub'=>$subContr,                  'icon'=>'bi-person-badge-fill',         'bg'=>$alContr?'#DC2626':'#64748B','alert'=>$alContr,
-            'status'=>$stContr],
+            'status'=>$stContr, 'pct'=>$pctDe($data['kpiContratosVencen'] ?? 0, $nEmp, 'del personal'),
+            'rangos'=>$rg('1+ vencido', '4 o más', '0–3'), 'reco'=>'contratos'],
         ['label'=>'Permisos/Reposos Hoy', 'value'=>number_format($data['kpiPermisosVigentes']??0), 'sub'=>$subPerm,'icon'=>'bi-calendar2-week-fill','bg'=>$alPend?'#0EA5E9':'#0891B2','href'=>URL_ROOT.'/permisos/index',
-            'status'=>$stPerm],
+            'status'=>$stPerm, 'pct'=>$pctDe($data['kpiPermisosVigentes'] ?? 0, $nEmp, 'del personal'),
+            'rangos'=>$rg(null, '3+ pendientes o con fecha cumplida', '0–2 pendientes'), 'reco'=>'permisos'],
         // Causa de despido: 0 Óptimo, 1 Atención, 2+ Urgente.
         ['label'=>'Amonestaciones',       'value'=>number_format($data['kpiAmonDespido']??0),      'sub'=>'en causa de despido ('.Amonestacion::limiteDespido().'+)',           'icon'=>'bi-flag-fill',                 'bg'=>$alDesp?'#DC2626':'#64748B','href'=>URL_ROOT.'/amonestaciones/index','alert'=>$alDesp,
-            'status'=>$stCnt($data['kpiAmonDespido']??0, 0, 1, 'atencion', 'urgente')],
+            'status'=>$stCnt($data['kpiAmonDespido']??0, 0, 1, 'atencion', 'urgente'),
+            'pct'=>$pctDe($data['kpiAmonDespido'] ?? 0, $nEmp, 'del personal'),
+            'rangos'=>$rg('2 o más', '1', '0'), 'reco'=>'amonestaciones'],
         ['label'=>'Impuntualidad '.$mesCorto,'value'=>$pctImp.'%',                                 'sub'=>($data['kpiImpuntualMes']??0).' marcaje(s) tarde','icon'=>'bi-alarm-fill',       'bg'=>$colImp,'href'=>URL_ROOT.'/reportes/asistencia',
-            'status'=>$stImp],
+            'status'=>$stImp, 'rangos'=>$rg('≥ 25%', '10–24%', '< 10%'), 'reco'=>'impuntualidad'],
         ['label'=>'Ausencias '.$mesCorto,    'value'=>$sinMarc === null ? '—' : number_format($sinMarc), 'sub'=>$subAus,'icon'=>'bi-person-x-fill', 'bg'=>($sinMarc ?? 0)>0?'#DC2626':'#64748B','href'=>URL_ROOT.'/asistencias/index',
-            'status'=>$stAus],
+            'status'=>$stAus, 'pct'=>$sinMarc === null || $espAs <= 0 ? null : Indicador::num(round($pctAus, 1)) . '% de lo esperado',
+            'rangos'=>$rg('> 10%', '3–10%', '≤ 3%'), 'reco'=>'ausencias'],
     ]];
 }
 
@@ -103,54 +124,66 @@ if ($ve('personal')) {
 if ($ve('visitas')) {
     $recCards = [
         ['label'=>'Visitas Hoy',       'value'=>number_format($data['kpiVisitasHoy']??0),       'sub'=>'registradas en la jornada',     'icon'=>'bi-door-open-fill', 'bg'=>'#0891B2','href'=>URL_ROOT.'/visitantes/index',
-            'status'=>$stVol($data['kpiVisitasHoy']??0), 'delta'=>$data['deltaVisitasHoy']??null],
+            'status'=>$stVol($data['kpiVisitasHoy']??0), 'delta'=>$data['deltaVisitasHoy']??null, 'rangos'=>$rgVol],
         ['label'=>'Visitantes Semana','value'=>number_format($data['kpiVisitasSemana']??0),'sub'=>'únicos en la semana actual','icon'=>'bi-people-fill',     'bg'=>'#7C3AED',
-            'status'=>$stVol($data['kpiVisitasSemana']??0), 'delta'=>$data['deltaVisitasSemana']??null],
+            'status'=>$stVol($data['kpiVisitasSemana']??0), 'delta'=>$data['deltaVisitasSemana']??null, 'rangos'=>$rgVol],
         ['label'=>'Visitantes Mes',   'value'=>number_format($data['kpiVisitantesMes']??0), 'sub'=>'únicos en el mes actual',   'icon'=>'bi-calendar-month', 'bg'=>'#059669',
-            'status'=>$stVol($data['kpiVisitantesMes']??0)],
+            'status'=>$stVol($data['kpiVisitantesMes']??0), 'rangos'=>$rgVol],
         ['label'=>'Pasantes (Visitas)','value'=>number_format($data['kpiVisitantesPasantes']??0),'sub'=>'motivo «Pasantías» — mes actual','icon'=>'bi-person-video3','bg'=>'#DB2777','href'=>URL_ROOT.'/visitantes/index',
-            'status'=>$stVol($data['kpiVisitantesPasantes']??0)],
+            'status'=>$stVol($data['kpiVisitantesPasantes']??0), 'rangos'=>$rgVol,
+            'pct'=>$pctDe($data['kpiVisitantesPasantes'] ?? 0, $data['kpiVisitantesMes'] ?? 0, 'de los visitantes del mes')],
     ];
     $kpiSections[] = ['label'=>'Recepción','color'=>'#0891B2','icon'=>'bi-door-open','cards'=>$recCards];
 }
 
 // ── ÁREA: Formación y Turismo ────────────────────────────────────────────
 if ($ve('talleres') || $ve('rutas') || $ve('pasantes')) {
-    $colOcup = ($data['tasaOcupacion']??0)>=75?'#059669':(($data['tasaOcupacion']??0)>=50?'#D97706':'#DC2626');
+    // Ocupación con los rangos del CMI (Mapa Estratégico, editables en /config).
+    $evOcupD = Cmi::evaluar('ocupacion', ($data['ocupCupos'] ?? 0) > 0 ? (float)($data['tasaOcupacion'] ?? 0) : null);
+    $stOcup  = ['deseable' => 'optimo', 'precaucion' => 'regular', 'peligro' => 'bajo', 'sin_datos' => 'neutral'][$evOcupD['estado']];
+    $colOcup = Indicador::estilo($evOcupD['estado'])[0];
     $tFin    = $data['tasaFinaliz'] ?? null;
     $colFin  = $tFin === null ? '#64748B' : ($tFin >= 80 ? '#059669' : ($tFin >= 45 ? '#D97706' : '#DC2626'));
     // Cada tarjeta aparece solo si el rol tiene el módulo que la alimenta.
     $ftCards = array_values(array_filter([
         $ve('talleres') ? ['label'=>'Actividades Activas',   'value'=>number_format($data['kpiActividadesActivas']??0),'sub'=>'en curso o programadas',         'icon'=>'bi-mortarboard-fill',    'bg'=>'#7C3AED','href'=>URL_ROOT.'/talleres/index',
-            'status'=>($data['kpiActividadesActivas']??0)>0?'optimo':'atencion'] : null,
+            'status'=>($data['kpiActividadesActivas']??0)>0?'optimo':'atencion', 'rangos'=>$rgVol] : null,
         $ve('talleres') ? ['label'=>'Formados '.$anio,       'value'=>number_format($data['kpiFormadosAnio']??0),      'sub'=>'participantes inscritos en el año','icon'=>'bi-person-check-fill',  'bg'=>'#059669',
-            'status'=>$stVol($data['kpiFormadosAnio']??0), 'delta'=>$data['deltaFormados']??null] : null,
+            'status'=>$stVol($data['kpiFormadosAnio']??0), 'delta'=>$data['deltaFormados']??null, 'rangos'=>$rgVol] : null,
         $ve('rutas') ? ['label'=>'Rutas Operativas',      'value'=>number_format($data['kpiRutas']??0),             'sub'=>'en estado Activa',               'icon'=>'bi-geo-alt-fill',        'bg'=>'#D97706','href'=>URL_ROOT.'/rutas/index',
-            'status'=>($data['kpiRutas']??0)>0?'optimo':'atencion'] : null,
+            'status'=>($data['kpiRutas']??0)>0?'optimo':'atencion', 'rangos'=>$rgVol] : null,
         $ve('pasantes') ? ['label'=>'Pasantes en Curso',     'value'=>number_format($data['kpiPasantes']??0),          'sub'=>'realizando pasantías',           'icon'=>'bi-journal-text',        'bg'=>'#0EA5E9','href'=>URL_ROOT.'/pasantes/index',
-            'status'=>$stVol($data['kpiPasantes']??0)] : null,
+            'status'=>$stVol($data['kpiPasantes']??0), 'rangos'=>$rgVol] : null,
         $ve('talleres') ? ['label'=>'Ocupación Actividades', 'value'=>($data['tasaOcupacion']??0).'%',                 'sub'=>($data['ocupInscritos']??0).' ins / '.($data['ocupCupos']??0).' cupos','icon'=>'bi-bar-chart-fill','bg'=>$colOcup,
-            'status'=>$stPct($data['tasaOcupacion']??0, 90, 75, 50, 'regular', 'bajo')] : null,
+            'status'=>$stOcup, 'rangos'=>$evOcupD['franjas'], 'reco'=>'ocupacion'] : null,
         $ve('talleres') ? ['label'=>'Tasa Finalización',     'value'=>$tFin === null ? '—' : $tFin.'%',
             'sub'=>(int)($data['finalizadasAnio']??0).' de '.(int)($data['debianAnio']??0).' que ya debían concluir', 'icon'=>'bi-check-circle-fill',   'bg'=>$colFin,
-            'status'=>$tFin === null ? 'neutral' : $stPct($tFin, 100, 80, 45)] : null,
+            'status'=>$tFin === null ? 'neutral' : $stPct($tFin, 100, 80, 45),
+            'rangos'=>$rg('< 45%', '45–79%', '≥ 80%'), 'reco'=>'finalizacion'] : null,
     ]));
     $kpiSections[] = ['label'=>'Formación y Turismo','color'=>'#7C3AED','icon'=>'bi-mortarboard','cards'=>$ftCards];
 }
 
 // ── ÁREA: Inventario y Patrimonio ────────────────────────────────────────
 if ($ve('inventario')) {
-    $colDep = ($data['tasaDeprec']??0)<=10?'#059669':(($data['tasaDeprec']??0)<=15?'#D97706':'#DC2626');
+    // «Tasa de deterioro de activos tangibles» del CMI: mismos rangos (editables en /config).
+    $evDet  = Cmi::evaluar('deterioro', $nBien > 0 ? (float)($data['tasaDeprec'] ?? 0) : null);
+    $stDet  = ($data['tasaDeprec'] ?? 0) <= 0 ? 'optimo'
+            : ['deseable' => 'aceptable', 'precaucion' => 'atencion', 'peligro' => 'critico', 'sin_datos' => 'neutral'][$evDet['estado']];
+    $colDep = Indicador::estilo($evDet['estado'])[0];
     $alInv  = ($data['kpiBienesAlerta']??0) > 0;
     $kpiSections[] = ['label'=>'Inventario y Patrimonio','color'=>'#64748B','icon'=>'bi-box-seam','cards'=>[
         ['label'=>'Bienes Activos',    'value'=>number_format($data['kpiBienes']??0),          'sub'=>'activos registrados',             'icon'=>'bi-box-seam-fill',             'bg'=>'#64748B','href'=>URL_ROOT.'/inventario/index',
-            'status'=>($data['kpiBienes']??0)>0?'optimo':'atencion'],
+            'status'=>($data['kpiBienes']??0)>0?'optimo':'atencion', 'rangos'=>$rgVol],
         ['label'=>'Bienes en Alerta',  'value'=>number_format($data['kpiBienesAlerta']??0),    'sub'=>'dañados o en reparación',         'icon'=>'bi-exclamation-triangle-fill', 'bg'=>'#DC2626','alert'=>$alInv,
-            'status'=>$stCnt($data['kpiBienesAlerta']??0, 1, 3)],
+            'status'=>$stDet, 'pct'=>$pctDe($data['kpiBienesAlerta'] ?? 0, $nBien, 'de los bienes'),
+            'rangos'=>$evDet['franjas'], 'reco'=>'bienes_alerta'],
         ['label'=>'Bajas '.$anio,      'value'=>number_format($data['kpiBajasAnio']??0),       'sub'=>'bienes dados de baja este año',   'icon'=>'bi-trash3-fill',               'bg'=>'#94A3B8',
-            'status'=>$stCnt($data['kpiBajasAnio']??0, 5, 10, 'regular')],
+            'status'=>$stCnt($data['kpiBajasAnio']??0, 5, 10, 'regular'),
+            'pct'=>$pctDe($data['kpiBajasAnio'] ?? 0, $nBien + (int)($data['kpiBajasAnio'] ?? 0), 'del patrimonio'),
+            'rangos'=>$rg('> 10', '6–10', '0–5'), 'reco'=>'bajas'],
         ['label'=>'Depreciación',      'value'=>($data['tasaDeprec']??0).'%',                  'sub'=>'del patrimonio deteriorado',      'icon'=>'bi-graph-down',                'bg'=>$colDep,
-            'status'=>($data['tasaDeprec']??0) <= 0 ? 'optimo' : (($data['tasaDeprec']??0) <= 10 ? 'aceptable' : (($data['tasaDeprec']??0) <= 15 ? 'atencion' : 'critico'))],
+            'status'=>$stDet, 'rangos'=>$evDet['franjas'], 'reco'=>'deterioro'],
     ]];
 }
 ?>
@@ -193,8 +226,17 @@ if ($ve('inventario')) {
 <style>
 /* Todas las tarjetas del panel miden lo mismo: misma altura y mismas filas
    (título + ícono · valor · subtítulo · semáforo). El semáforo va siempre abajo. */
-.kpi-uni { flex:1; display:flex; flex-direction:column; height:150px; padding:var(--sp-4);
-           text-decoration:none; color:inherit; overflow:hidden; }
+.kpi-uni { flex:1; display:flex; flex-direction:column; min-height:168px; padding:var(--sp-4);
+           text-decoration:none; color:inherit; }
+.kpi-uni__link { color:inherit; text-decoration:none; }
+.kpi-uni__link:hover { color:var(--brand-600); }
+.kpi-uni__link i { font-size:.6rem; opacity:.6; }
+.kpi-uni__pct { font-size:.78rem; font-weight:700; color:var(--text-secondary); margin-left:4px; }
+.kpi-uni .ind-rangos { margin-top:6px; }
+.kpi-uni__reco { border:0; background:transparent; padding:0; font-size:10.5px; font-weight:700; cursor:pointer; white-space:nowrap; }
+.kpi-uni__reco:hover { text-decoration:underline; }
+.kpi-uni__recos { margin:8px 0 0; padding:7px 9px 7px 22px; font-size:11px; line-height:1.45; color:var(--text-secondary);
+                  border-left:3px solid currentColor; border-radius:0 6px 6px 0; background:var(--bg-muted); }
 .kpi-uni:hover { color:inherit; }
 .kpi-uni__top { display:flex; justify-content:space-between; align-items:flex-start; gap:var(--sp-3); }
 .kpi-uni__label { font-size:.67rem; font-weight:600; text-transform:uppercase; letter-spacing:.07em;
@@ -240,21 +282,25 @@ foreach ($kpiSections as $sec):
         [$sCol, $sIco, $sTxt, $sBg] = $sMap[$st] ?? $sMap['neutral'];
         $vColor  = in_array($st, ['critico', 'urgente', 'bajo'], true) ? '#DC2626' : 'var(--text-primary)';
         $hasHref = !empty($k['href']);
-        $tag     = $hasHref ? 'a' : 'div';
+        // Franja vigente para resaltar en los rangos.
+        $fr = in_array($st, ['critico', 'urgente', 'bajo'], true) ? 'peligro'
+            : (in_array($st, ['atencion', 'regular'], true) ? 'precaucion' : (in_array($st, ['optimo', 'aceptable'], true) ? 'deseable' : null));
+        $recos = ($fr === 'peligro' || $fr === 'precaucion') && !empty($k['reco']) ? Indicador::recomendaciones($k['reco']) : [];
+        $idReco = $recos ? sigtur_uid('kreco') : '';
     ?>
     <div class="col-6 col-md-3 d-flex">
-        <<?php echo $tag; ?> <?php echo $hasHref ? 'href="' . $k['href'] . '"' : ''; ?>
-             class="sig-card kpi-uni<?php echo $hasHref ? ' sig-card--hover' : ''; ?>"
+        <div class="sig-card kpi-uni<?php echo $hasHref ? ' sig-card--hover' : ''; ?>"
              style="border-left:3px solid <?php echo $sCol; ?>;"
              title="<?php echo htmlspecialchars($k['label'] . ': ' . $sTxt); ?>">
             <div class="kpi-uni__top">
-                <div class="kpi-uni__label"><?php echo htmlspecialchars($k['label']); ?></div>
+                <div class="kpi-uni__label"><?php if ($hasHref): ?><a class="kpi-uni__link" href="<?php echo $k['href']; ?>"><?php echo htmlspecialchars($k['label']); ?> <i class="bi bi-box-arrow-up-right"></i></a><?php else: echo htmlspecialchars($k['label']); endif; ?></div>
                 <div class="kpi-uni__icon" style="background:<?php echo $k['bg']; ?>;">
                     <i class="bi <?php echo $k['icon']; ?>"></i>
                 </div>
             </div>
-            <div class="kpi-uni__value" style="color:<?php echo $vColor; ?>;"><?php echo $k['value']; ?></div>
+            <div class="kpi-uni__value" style="color:<?php echo $vColor; ?>;"><?php echo $k['value']; ?><?php if (!empty($k['pct'])): ?><span class="kpi-uni__pct"><?php echo htmlspecialchars($k['pct']); ?></span><?php endif; ?></div>
             <div class="kpi-uni__sub" title="<?php echo htmlspecialchars($k['sub']); ?>"><?php echo htmlspecialchars($k['sub']); ?></div>
+            <?php echo sigtur_rangos_html($k['rangos'] ?? null, $fr, ['peligro' => 'Crítico', 'precaucion' => 'Atención', 'deseable' => 'Óptimo']); ?>
             <div class="kpi-uni__foot">
                 <span class="kpi-uni__st" style="color:<?php echo $sCol; ?>;background:<?php echo $sBg; ?>;">
                     <i class="bi <?php echo $sIco; ?>"></i> <?php echo $sTxt; ?>
@@ -264,8 +310,19 @@ foreach ($kpiSections as $sec):
                     <?php echo $d['arrow']; ?> <?php echo $d['pct']; ?>%
                 </span>
                 <?php endif; ?>
+                <?php if ($recos): ?>
+                <button type="button" class="kpi-uni__reco" style="color:<?php echo $sCol; ?>;" data-bs-toggle="collapse"
+                        data-bs-target="#<?php echo $idReco; ?>" aria-expanded="false" aria-controls="<?php echo $idReco; ?>">
+                    <i class="bi bi-lightbulb-fill"></i> Qué hacer
+                </button>
+                <?php endif; ?>
             </div>
-        </<?php echo $tag; ?>>
+            <?php if ($recos): ?>
+            <div class="collapse" id="<?php echo $idReco; ?>">
+                <ul class="kpi-uni__recos" style="color:<?php echo $sCol; ?>;"><?php foreach ($recos as $r): ?><li><span style="color:var(--text-secondary);"><?php echo htmlspecialchars($r); ?></span></li><?php endforeach; ?></ul>
+            </div>
+            <?php endif; ?>
+        </div>
     </div>
     <?php endforeach; ?>
 </div>
@@ -312,7 +369,7 @@ $hasVisitas     = $ve('visitas') && !empty($data['visitasPorDia']);
 <?php if ($hasAsist || $hasEmp): ?>
 <div class="row g-4 mb-4 anim-slide-up">
     <?php if ($hasAsist): ?>
-    <div class="col-md-6">
+    <div class="col-12">
         <div class="sig-card h-100">
             <div class="sig-card__head">
                 <div class="sig-card__title"><i class="bi bi-calendar-check-fill u-c-xF59E0B"></i> Asistencia del Personal — últimos 4 meses</div>
@@ -323,7 +380,7 @@ $hasVisitas     = $ve('visitas') && !empty($data['visitasPorDia']);
     </div>
     <?php endif; ?>
     <?php if ($hasEmp): ?>
-    <div class="col-md-6">
+    <div class="col-12">
         <div class="sig-card h-100">
             <div class="sig-card__head">
                 <div class="sig-card__title"><i class="bi bi-bar-chart-horizontal-fill u-c-x3B82F6"></i> Empleados por Departamento</div>
@@ -502,10 +559,28 @@ document.addEventListener('DOMContentLoaded', function () {
     var noData = { text: 'Sin datos', style: { color: ts, fontSize: '12px' } };
     var axLbl  = { style: { colors: tp, fontSize: '11px' } };
     var palette= ['#3B82F6','#10B981','#F59E0B','#8B5CF6','#EC4899','#06B6D4','#F97316','#64748B'];
+    // Datos que alimentan cada gráfica: tabla acoplada y descarga (sigtur-graficas.js).
+    var GRAF_META = <?php
+        $R = URL_ROOT . '/reportes/';
+        $par = fn($l, $v) => array_map(null, $l, $v);
+        $invAbs = array_map(fn($c) => [(string)($c->condicion ?? 'N/A'), (int)($c->total ?? 0)], (array)($data['invPorCondicion'] ?? []));
+        echo json_encode([
+            '#chartTalleresMes'  => ['titulo' => 'Actividades de formación de los últimos 6 meses', 'columnas' => ['Mes', 'Actividades'],
+                                     'filas' => $par($lblTall, $valTall), 'detalle' => ['url' => $R . 'talleres', 'texto' => 'Ver el reporte de actividades']],
+            '#chartInvCondicion' => ['titulo' => 'Estado físico del patrimonio', 'columnas' => ['Condición', 'Bienes'],
+                                     'filas' => $invAbs, 'porcentaje' => true, 'detalle' => ['url' => $R . 'inventario', 'texto' => 'Ver el inventario de bienes']],
+            '#chartAsistencia'   => ['titulo' => 'Asistencia del personal de los últimos 4 meses', 'columnas' => ['Mes', 'Registros'],
+                                     'filas' => $par($lblAsist, $valAsist), 'detalle' => ['url' => $R . 'asistencia', 'texto' => 'Ver el reporte de asistencia']],
+            '#chartEmpDepto'     => ['titulo' => 'Empleados activos por departamento', 'columnas' => ['Departamento', 'Empleados'],
+                                     'filas' => $par($lblEmp, $valEmp), 'porcentaje' => true, 'detalle' => ['url' => $R . 'directorio', 'texto' => 'Ver el directorio del personal']],
+            '#chartVisitas'      => ['titulo' => 'Flujo de visitas de los últimos 14 días', 'columnas' => ['Día', 'Visitas'],
+                                     'filas' => $par($lblVis, $valVis), 'detalle' => ['url' => $R . 'visitantes', 'texto' => 'Ver el reporte de visitantes']],
+        ], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP);
+    ?>;
 
 <?php if ($ve('talleres') && !empty($lblTall)): ?>
     // Área — tipo 'monotoneCubic' cuando hay pocos puntos para evitar spikes
-    new ApexCharts(document.querySelector('#chartTalleresMes'), {
+    sigturGrafica('#chartTalleresMes', {
         chart: { type:'area', height:240, background:'transparent', toolbar:{show:false} },
         series:[{ name:'Actividades', data:<?php echo json_encode($valTall); ?> }],
         xaxis:{ categories:<?php echo json_encode($lblTall); ?>, labels:axLbl, axisBorder:{show:false}, tickPlacement:'on' },
@@ -515,11 +590,11 @@ document.addEventListener('DOMContentLoaded', function () {
         fill:{type:'gradient',gradient:{shadeIntensity:1,opacityFrom:.30,opacityTo:.02,stops:[0,100]}},
         markers:{size:<?php echo count($valTall) <= 3 ? 6 : 4; ?>,colors:['#7C3AED'],strokeWidth:2,strokeColors:isDark?'#1e1e2d':'#fff'},
         grid, theme, noData
-    }).render();
+    }, GRAF_META['#chartTalleresMes']);
 <?php endif; ?>
 
 <?php if ($ve('inventario') && !empty($lblInv)): ?>
-    new ApexCharts(document.querySelector('#chartInvCondicion'), {
+    sigturGrafica('#chartInvCondicion', {
         chart:{ type:'radialBar', height:240, background:'transparent' },
         series:<?php echo json_encode($valInvPct); ?>,
         labels:<?php echo json_encode($lblInv); ?>,
@@ -535,11 +610,11 @@ document.addEventListener('DOMContentLoaded', function () {
         }},
         legend:{show:true,position:'bottom',labels:{colors:tp},fontSize:'11px',itemMargin:{horizontal:6}},
         theme, noData
-    }).render();
+    }, GRAF_META['#chartInvCondicion']);
 <?php endif; ?>
 
 <?php if ($ve('personal') && !empty($lblAsist)): ?>
-    new ApexCharts(document.querySelector('#chartAsistencia'), {
+    sigturGrafica('#chartAsistencia', {
         chart:{ type:'bar', height:220, background:'transparent', toolbar:{show:false} },
         series:[{ name:'Registros', data:<?php echo json_encode($valAsist); ?> }],
         xaxis:{ categories:<?php echo json_encode($lblAsist); ?>, labels:axLbl, axisBorder:{show:false} },
@@ -548,12 +623,12 @@ document.addEventListener('DOMContentLoaded', function () {
         colors:['#F59E0B'],
         dataLabels:{enabled:true,style:{fontWeight:'700',fontSize:'11px'}},
         grid, theme, noData
-    }).render();
+    }, GRAF_META['#chartAsistencia']);
 <?php endif; ?>
 
 <?php if ($ve('personal') && !empty($lblEmp)): ?>
     <?php $maxEmp = max(array_merge($valEmp,[1])); ?>
-    new ApexCharts(document.querySelector('#chartEmpDepto'), {
+    sigturGrafica('#chartEmpDepto', {
         chart:{ type:'bar', height:220, background:'transparent', toolbar:{show:false} },
         series:[{ name:'Empleados', data:<?php echo json_encode($valEmp); ?> }],
         xaxis:{
@@ -569,11 +644,11 @@ document.addEventListener('DOMContentLoaded', function () {
         dataLabels:{enabled:true,style:{fontWeight:'700',fontSize:'11px'}},
         legend:{show:false},
         grid, theme, noData
-    }).render();
+    }, GRAF_META['#chartEmpDepto']);
 <?php endif; ?>
 
 <?php if ($ve('visitas') && !empty($lblVis)): ?>
-    new ApexCharts(document.querySelector('#chartVisitas'), {
+    sigturGrafica('#chartVisitas', {
         chart:{ type:'bar', height:160, background:'transparent', toolbar:{show:false} },
         series:[{ name:'Visitas', data:<?php echo json_encode($valVis); ?> }],
         xaxis:{ categories:<?php echo json_encode($lblVis); ?>, labels:{style:{colors:tp,fontSize:'10px'}}, axisBorder:{show:false} },
@@ -582,7 +657,7 @@ document.addEventListener('DOMContentLoaded', function () {
         colors:['#0891B2'],
         dataLabels:{enabled:false},
         grid, theme, noData
-    }).render();
+    }, GRAF_META['#chartVisitas']);
 <?php endif; ?>
 
 });

@@ -455,6 +455,7 @@ trait ReportesRrhhTrait {
         $this->renderReporte([
             'eyebrow' => 'RRHH · Disciplina', 'titulo' => 'Amonestaciones y Faltas',
             'subtitulo' => "Conteo por empleado. {$limite} amonestaciones = causa de despido (Contratado).",
+            'fundamento' => 'Artículo 79 de la ' . Amonestacion::LEY . ' (causas justificadas de despido), ' . Amonestacion::LEY_GACETA . '. Cada acta cita su literal.',
             'resumen' => ['Empleados' => count($roster), 'Con observaciones' => $conObs, 'En causa de despido' => $despido],
             'columnas' => ['Empleado', 'Cédula', 'Cargo', 'Departamento', 'Contrato', 'Faltas', 'Amonestaciones', 'Última fecha', 'Estado'],
             'filas' => $filas,
@@ -470,6 +471,7 @@ trait ReportesRrhhTrait {
             $rows[] = [trim(($r->nombre ?? '') . ' ' . ($r->apellido ?? '')), $r->cedula, $r->cargo, $r->departamento, $r->tipo_contrato,
                        (int)$r->faltas, (int)$r->amonestaciones . '/' . $limite, $r->ultima_fecha];
         }
+        $this->fundamentoExport = 'Artículo 79 de la ' . Amonestacion::LEY . ' (causas justificadas de despido), ' . Amonestacion::LEY_GACETA . '. Cada acta cita su literal.';
         $this->exportCsv('amonestaciones_faltas', ['Empleado', 'Cédula', 'Cargo', 'Departamento', 'Contrato', 'Faltas', 'Amonestaciones', 'Última fecha'], $rows);
     }
 
@@ -772,6 +774,7 @@ trait ReportesRrhhTrait {
             $this->renderReporte([
                 'eyebrow' => 'RRHH · Reporte', 'titulo' => 'Saldo de Vacaciones',
                 'subtitulo' => 'Derecho acumulado, días disfrutados y saldo disponible por empleado (15 días hábiles + 1 por año de servicio, tope 30).',
+                'fundamento' => 'Artículos 190 (vacaciones: 15 días hábiles + 1 día por año de servicio, hasta 15 adicionales) y 192 (bono vacacional) de la ' . Amonestacion::LEY . ', ' . Amonestacion::LEY_GACETA . '.',
                 'resumen' => ['Empleados' => count($regs), 'Saldo total verificado (días)' => $totSaldo,
                               'Sin verificar' => $sinVerif],
                 'columnas' => ['Empleado', 'Cédula', 'Cargo', 'Departamento', 'Años serv.', 'Derecho año', 'Acumulado', 'Ajuste', 'Disfrutado', 'Saldo'],
@@ -798,6 +801,7 @@ trait ReportesRrhhTrait {
                        $r['anios'], $r['derecho'], $r['acumulado'], $r['ajuste'], $r['disfrutado'],
                        $r['verificado'] ? $r['saldo'] : 'Sin verificar'];
         }
+        $this->fundamentoExport = 'Artículos 190 (vacaciones: 15 días hábiles + 1 día por año de servicio, hasta 15 adicionales) y 192 (bono vacacional) de la ' . Amonestacion::LEY . ', ' . Amonestacion::LEY_GACETA . '.';
         $this->exportCsv('saldo_vacaciones', ['Empleado', 'Cédula', 'Cargo', 'Departamento', 'Años servicio', 'Derecho año', 'Acumulado', 'Ajuste', 'Disfrutado', 'Saldo'], $rows);
     }
 

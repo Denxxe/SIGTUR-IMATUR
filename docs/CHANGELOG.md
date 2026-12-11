@@ -18,6 +18,37 @@ describe el estado actual del sistema ni lo que falta.
 
 # Parte 1 — Registro por ciclo
 
+### 2026-12-11 — Configuración por secciones
+
+- `/config` deja de ser una página larga: menú lateral con 8 secciones (Institución, Metas, Alertas y asistencia,
+  Numeración, Bienes, Rutas y formación, Rangos del CMI, Fundamento legal) y solo la elegida a la vista, con una
+  frase de dónde se usa cada dato. Marca las secciones con cambios sin guardar y, al guardar, vuelve a la misma
+  (`_seccion` → `#seccion`). Mismos campos y un solo formulario: `ConfigController::store` no cambió su lógica.
+
+### 2026-12-09 — Correcciones de la pre-defensa (migración 099)
+
+El jurado de la pre-defensa pidió nueve cambios; se hicieron todos.
+
+- **CMI aparte (1).** Pestaña *Cuadro de Mando Integral* en Indicadores con los 8 indicadores del Mapa
+  Estratégico (`Cmi`, `_cmi.php`); el análisis por área pasó a la segunda pestaña.
+- **Rangos y porcentaje en cada tarjeta (2).** Panel Principal e Indicadores muestran Crítico · Atención ·
+  Óptimo y el porcentaje junto a las cifras sueltas. Los rangos del CMI son parámetros de `/config#cmi`
+  (mig. 099) y gobiernan también ocupación y deterioro en el panel: antes el panel usaba umbrales distintos a los del tomo.
+- **Recomendaciones (3).** «Qué hacer» en las tarjetas en Atención/Crítico y plan de acción en el CMI (`Indicador::recomendaciones`).
+- **Gráficas (4, 5).** Botón *Datos* (tabla acoplada) y *Descargar* (PDF gráfica + tabla, Excel, PNG) en las
+  22 gráficas; las de barras horizontales calculan su altura (se encimaban las etiquetas por departamento).
+- **Acta de amonestación con base legal (6).** Al registrar o escalar una amonestación se elige el literal
+  del art. 79 de la LOTTT (texto de la G.O. 6.076, sugerido según el tipo de falta); `/amonestaciones/acta/{id}`
+  imprime el acta con su número `AMON-NNN/AAAA`, el literal citado, la advertencia del art. 422 (inamovilidad) y las firmas.
+- **Fundamento legal en los formatos (7).** Los reportes pueden declarar `fundamento`: sale bajo el título en
+  pantalla, en el PDF y en el Excel (amonestaciones: art. 79; saldo de vacaciones: arts. 190 y 192). Las
+  constancias citan el fundamento configurado por tipo (`fundamento_constancia_<tipo>`); la de egreso trae el
+  art. 84 LOTTT y, por ese mismo artículo, ya no imprime el motivo del egreso y deja el espacio del último salario.
+- **Registro de pruebas (8).** `php tests/run.php --registro=docs/REGISTRO_PRUEBAS_AUTOMATIZADAS.md` escribe la
+  tabla de casos (ID, módulo, caso, esperado, obtenido, resultado). 250 casos, 33 nuevos (semáforo, CMI, fundamento legal).
+- **Datos verosímiles (9).** Fuera del repo: `Documents/pruebas-sigtur/44-limpieza-datos-predefensa.sql` reemplazó en la
+  BD local los textos de broma o de prueba sin borrar filas.
+
 ### 2026-11-25 — Cuatro reglas que el código no cumplía (migración 093)
 
 Salieron al especificar los 77 casos de uso de la tesis contra el código (no contra el catálogo).

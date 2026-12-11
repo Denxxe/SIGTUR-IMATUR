@@ -252,6 +252,9 @@
         <div>
             <div class="rb-title"><?php echo htmlspecialchars($data['titulo'] ?? 'Reporte'); ?></div>
             <div class="rb-sub"><?php echo htmlspecialchars(($data['subtitulo'] ?? '') ?: 'Consolidado general de registros del sistema.'); ?></div>
+            <?php if (!empty($data['fundamento'])): ?>
+            <div class="rb-sub" style="margin-top:3px;font-style:italic;"><strong>Fundamento legal:</strong> <?php echo htmlspecialchars($data['fundamento']); ?></div>
+            <?php endif; ?>
         </div>
         <div class="rb-meta">
             <div><strong>Fecha:</strong> <?php echo date('d/m/Y'); ?> &nbsp;<strong>Hora:</strong> <?php echo date('H:i'); ?></div>

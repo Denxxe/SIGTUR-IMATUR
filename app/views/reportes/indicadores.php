@@ -41,6 +41,42 @@ $ve = fn(string $area): bool => !empty($pu[$area]);
     </div>
 </div>
 
+<?php require_once '../app/views/inc/indicadores_helpers.php'; ?>
+<?php
+// Corrección de la pre-defensa (2026-12-09): el Administrador ve el Cuadro de
+// Mando Integral en una pestaña propia, separado del análisis detallado, para
+// que los ocho indicadores del CMI no se pierdan entre las demás métricas.
+$conCmi = !empty($data['cmi']);
+?>
+<?php if ($conCmi): ?>
+<ul class="nav ind-tabs no-print anim-slide-up" role="tablist">
+    <li class="nav-item" role="presentation">
+        <button class="ind-tab active" id="tab-cmi" data-bs-toggle="tab" data-bs-target="#pane-cmi" type="button" role="tab" aria-controls="pane-cmi" aria-selected="true">
+            <i class="bi bi-bullseye"></i> Cuadro de Mando Integral <span class="ind-tab__n">8</span>
+        </button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="ind-tab" id="tab-detalle" data-bs-toggle="tab" data-bs-target="#pane-detalle" type="button" role="tab" aria-controls="pane-detalle" aria-selected="false">
+            <i class="bi bi-grid-3x3-gap"></i> Análisis detallado por área
+        </button>
+    </li>
+</ul>
+<style>
+.ind-tabs { gap:6px; border-bottom:1px solid var(--border-subtle); margin-bottom:var(--sp-5); }
+.ind-tab { border:0; background:transparent; padding:10px 16px; font-size:13px; font-weight:700; color:var(--text-secondary);
+           border-bottom:3px solid transparent; margin-bottom:-1px; display:inline-flex; align-items:center; gap:6px; }
+.ind-tab:hover { color:var(--text-primary); }
+.ind-tab.active { color:var(--brand-600); border-bottom-color:var(--brand-600); }
+.ind-tab__n { font-size:10px; background:var(--brand-600); color:#fff; border-radius:10px; padding:1px 7px; }
+@media print { .tab-content > .tab-pane { display:block !important; opacity:1 !important; } }
+</style>
+<div class="tab-content">
+<div class="tab-pane fade show active" id="pane-cmi" role="tabpanel" aria-labelledby="tab-cmi" tabindex="0">
+    <?php require '../app/views/reportes/_cmi.php'; ?>
+</div>
+<div class="tab-pane fade" id="pane-detalle" role="tabpanel" aria-labelledby="tab-detalle" tabindex="0">
+<?php endif; ?>
+
 <!-- ══════════════════════════════════════════════════════════════════════
      RESUMEN EJECUTIVO — KPI por Área
 ════════════════════════════════════════════════════════════════════════ -->
@@ -92,7 +128,7 @@ function areaSep(string $label, string $color, string $icon): void {
     <div class="col-6 col-md-3"><?php kpiCard(['label'=>'Formados '.$data['anioActual'], 'value'=>$data['kpiFormadosAnio'],       'sub'=>'inscripciones activas en el año','icon'=>'bi-person-check-fill', 'bg'=>'#059669']); ?></div>
     <?php endif; ?>
     <?php if ($ve('rutas')): ?><div class="col-6 col-md-3"><?php kpiCard(['label'=>'Rutas Operativas',    'value'=>$data['kpiRutasActivas'],       'sub'=>'en estado Activa',               'icon'=>'bi-geo-alt-fill',      'bg'=>'#D97706']); ?></div><?php endif; ?>
-    <?php if ($ve('inventario')): ?><div class="col-6 col-md-3"><?php kpiCard(['label'=>'Bienes en Alerta',    'value'=>$data['kpiBienesAlerta'],       'sub'=>'dañados o en reparación',        'icon'=>'bi-exclamation-triangle-fill','bg'=>'#DC2626','alert'=>true]); ?></div><?php endif; ?>
+    <?php if ($ve('inventario')): ?><div class="col-6 col-md-3"><?php kpiCard(['label'=>'Bienes en Alerta',    'value'=>$data['kpiBienesAlerta'],       'sub'=>'dañados o en reparación' . (($pB = Indicador::pct((int)$data['kpiBienesAlerta'], (int)$data['kpiBienesActivos'])) !== null ? ' · ' . Indicador::num($pB) . '% de los activos' : ''),        'icon'=>'bi-exclamation-triangle-fill','bg'=>'#DC2626','alert'=>true]); ?></div><?php endif; ?>
 </div>
 <?php endif; ?>
 
@@ -101,7 +137,9 @@ function areaSep(string $label, string $color, string $icon): void {
 $totalInscritos = (int)($data['kpiOcupacion']->total_inscritos    ?? 0);
 $totalCupos     = (int)($data['kpiOcupacion']->total_cupos        ?? 0);
 $tasaOcupacion  = $totalCupos > 0 ? round(($totalInscritos / $totalCupos) * 100, 1) : 0;
-$colOcup        = $tasaOcupacion >= 75 ? '#059669' : ($tasaOcupacion >= 50 ? '#D97706' : '#DC2626');
+// Mismos rangos que el CMI (Mapa Estratégico, editables en /config).
+$evOcup         = Cmi::evaluar('ocupacion', $totalCupos > 0 ? (float)$tasaOcupacion : null);
+$colOcup        = Indicador::estilo($evOcup['estado'] === Indicador::SIN_DATOS ? Indicador::PELIGRO : $evOcup['estado'])[0];
 
 $totalActs   = (int)($data['kpiEficienciaActs']->total       ?? 0);
 $finalizadas = (int)($data['kpiEficienciaActs']->finalizadas  ?? 0);
@@ -117,7 +155,9 @@ $colCancel   = $tasaCancel <= 5  ? '#059669' : ($tasaCancel <= 10 ? '#D97706' : 
 $totalBienes  = (int)($data['kpiDepreciacion']->total        ?? 0);
 $deteriorados = (int)($data['kpiDepreciacion']->deteriorados  ?? 0);
 $tasaDeprec   = $totalBienes > 0 ? round(($deteriorados / $totalBienes) * 100, 1) : 0;
-$colDeprec    = $tasaDeprec <= 10 ? '#059669' : ($tasaDeprec <= 15 ? '#D97706' : '#DC2626');
+// Mismos rangos que el CMI («Tasa de deterioro de activos tangibles»).
+$evDeprec     = Cmi::evaluar('deterioro', $totalBienes > 0 ? (float)$tasaDeprec : null);
+$colDeprec    = Indicador::estilo($evDeprec['estado'] === Indicador::SIN_DATOS ? Indicador::DESEABLE : $evDeprec['estado'])[0];
 
 // ── Metas (para el semáforo institucional) ────────────────────────────────
 $semMetaTall  = (int)($data['metaTalleres'] ?? 0);
@@ -152,7 +192,7 @@ function verdictPill(string $color): string {
 }
 
 // ── Helper: tarjeta de métrica con valor grande, sub, veredicto y barra ───
-function metricCard(string $label, string $valueDisplay, string $color, string $sub, string $icon, string $meta = '', ?int $barPct = null, bool $verdict = true): void {
+function metricCard(string $label, string $valueDisplay, string $color, string $sub, string $icon, string $meta = '', ?int $barPct = null, bool $verdict = true, ?array $franjas = null, string $recoClave = ''): void {
     echo '<div class="col-6 col-md-4">';
     echo '<div class="sig-card h-100" style="border-bottom:3px solid ' . $color . ';">';
     echo '<div class="sig-card__body u-p-sp-4">';
@@ -167,8 +207,12 @@ function metricCard(string $label, string $valueDisplay, string $color, string $
     echo '</div>';
     if ($barPct !== null) {
         echo '<div class="u-mt-sp-3"><div class="u-h-4px u-bg-bg-muted u-br-2px u-ov-hidden"><div style="height:100%;width:' . min(100, max(0, $barPct)) . '%;background:' . $color . ';border-radius:2px;"></div></div>';
-        if ($meta !== '') echo '<div class="u-ta-right u-mt-2px"><span class="u-fs-9px u-c-text-tertiary">' . htmlspecialchars($meta) . '</span></div>';
+        if ($franjas) echo sigtur_rangos_html($franjas, Indicador::estadoDeColor($color));
+        elseif ($meta !== '') echo '<div class="u-ta-right u-mt-2px"><span class="u-fs-9px u-c-text-tertiary">' . htmlspecialchars($meta) . '</span></div>';
         echo '</div>';
+    }
+    if ($recoClave !== '' && $verdict && in_array(Indicador::estadoDeColor($color), [Indicador::PRECAUCION, Indicador::PELIGRO], true)) {
+        echo sigtur_recomendaciones_html(Indicador::recomendaciones($recoClave), $color);
     }
     echo '</div></div></div>';
 }
@@ -213,16 +257,16 @@ $semTiles[] = [
     'icon'   => 'bi-mortarboard-fill',
     'estado' => $actsVencidas === 0 ? 'nodata' : ($tasaFinaliz >= 100 ? 'ok' : ($tasaFinaliz >= 80 ? 'acept' : ($tasaFinaliz >= 45 ? 'warn' : 'crit'))),
     'metric' => $actsVencidas === 0 ? '— sin actividades vencidas' : $tasaFinaliz . '% finalizadas',
-    'hint'   => 'Meta ≥ 80%',
+    'hint'   => '≥ 80% · 45–79,9% · < 45%',
 ];
 // 2. Ocupación de cupos
 $semTiles[] = [
     'area'   => 'Ocupación de Cupos',
     'ver'    => $ve('talleres'),
     'icon'   => 'bi-people-fill',
-    'estado' => $totalCupos === 0 ? 'nodata' : ($tasaOcupacion >= 90 ? 'ok' : ($tasaOcupacion >= 75 ? 'acept' : ($tasaOcupacion >= 50 ? 'warn' : 'crit'))),
+    'estado' => $totalCupos === 0 ? 'nodata' : ['deseable' => 'ok', 'precaucion' => 'warn', 'peligro' => 'crit'][$evOcup['estado']],
     'metric' => $totalCupos === 0 ? '— sin cupos definidos' : $tasaOcupacion . '% ocupación',
-    'hint'   => 'Meta ≥ 75%',
+    'hint'   => implode(' · ', array_reverse($evOcup['franjas'])),
 ];
 // 3. Control de cancelaciones
 $semTiles[] = [
@@ -231,7 +275,7 @@ $semTiles[] = [
     'icon'   => 'bi-x-circle-fill',
     'estado' => $totalActs === 0 ? 'nodata' : ($tasaCancel <= 0 ? 'ok' : ($tasaCancel <= 5 ? 'acept' : ($tasaCancel <= 10 ? 'warn' : 'crit'))),
     'metric' => $totalActs === 0 ? '— sin actividades' : $tasaCancel . '% canceladas',
-    'hint'   => 'Umbral < 10%',
+    'hint'   => '≤ 5% · 5–10% · > 10%',
 ];
 // 4. Meta anual de formación
 $semTiles[] = [
@@ -240,7 +284,7 @@ $semTiles[] = [
     'icon'   => 'bi-flag-fill',
     'estado' => $semPctTall === null ? 'nometa' : ($semPctTall >= 100 ? 'ok' : ($semPctTall >= 90 ? 'acept' : ($semPctTall >= 45 ? 'warn' : 'crit'))),
     'metric' => $semPctTall === null ? '— meta no definida' : $semPctTall . '% (' . $semTallAnio . '/' . $semMetaTall . ')',
-    'hint'   => 'Actividades ejecutadas',
+    'hint'   => '≥ 90% · 45–89% · < 45%',
 ];
 // 5. Meta anual de rutas
 $semTiles[] = [
@@ -249,16 +293,16 @@ $semTiles[] = [
     'icon'   => 'bi-geo-alt-fill',
     'estado' => $semPctRut === null ? 'nometa' : ($semPctRut >= 100 ? 'ok' : ($semPctRut >= 90 ? 'acept' : ($semPctRut >= 45 ? 'warn' : 'crit'))),
     'metric' => $semPctRut === null ? '— meta no definida' : $semPctRut . '% (' . $semRutAnio . '/' . $semMetaRut . ')',
-    'hint'   => 'Rutas ejecutadas',
+    'hint'   => '≥ 90% · 45–89% · < 45%',
 ];
 // 6. Salud del patrimonio (inverso de la depreciación)
 $semTiles[] = [
     'area'   => 'Salud del Patrimonio',
     'ver'    => $ve('inventario'),
     'icon'   => 'bi-box-seam-fill',
-    'estado' => $totalBienes === 0 ? 'nodata' : ($tasaDeprec <= 0 ? 'ok' : ($tasaDeprec <= 10 ? 'acept' : ($tasaDeprec <= 15 ? 'warn' : 'crit'))),
+    'estado' => $totalBienes === 0 ? 'nodata' : ($tasaDeprec <= 0 ? 'ok' : ['deseable' => 'acept', 'precaucion' => 'warn', 'peligro' => 'crit'][$evDeprec['estado']]),
     'metric' => $totalBienes === 0 ? '— sin bienes' : $tasaDeprec . '% deteriorado',
-    'hint'   => 'Umbral < 15%',
+    'hint'   => implode(' · ', array_reverse($evDeprec['franjas'])),
 ];
 
 // Solo los mosaicos de las áreas que el rol tiene asignadas.
@@ -311,7 +355,7 @@ foreach ($semTiles as $st) {
                     <span style="font-size:0.95rem;font-weight:800;color:<?php echo $sColor; ?>;"><?php echo $sLabel; ?></span>
                 </div>
                 <div class="u-fs-0_7rem u-c-text-primary u-fw-600"><?php echo htmlspecialchars($st['metric']); ?></div>
-                <div class="u-c-text-tertiary u-mt-2px" style="font-size:0.62rem;"><?php echo htmlspecialchars($st['hint']); ?></div>
+                <div class="u-c-text-tertiary u-mt-2px" style="font-size:0.62rem;" title="Rangos: óptimo · atención · crítico"><i class="bi bi-rulers"></i> <?php echo htmlspecialchars($st['hint']); ?></div>
             </div>
         </div>
     </div>
@@ -346,8 +390,9 @@ foreach ($semTiles as $st) {
                     <div class="u-h-4px u-bg-bg-muted u-br-2px u-ov-hidden">
                         <div style="height:100%;width:<?php echo min(100,$tasaOcupacion); ?>%;background:<?php echo $colOcup; ?>;border-radius:2px;"></div>
                     </div>
-                    <div class="u-ta-right u-mt-2px"><span class="u-fs-9px u-c-text-tertiary">Meta: ≥ 75%</span></div>
+                    <?php echo sigtur_rangos_html($evOcup['franjas'], $evOcup['estado']); ?>
                 </div>
+                <?php if (in_array($evOcup['estado'], [Indicador::PRECAUCION, Indicador::PELIGRO], true)) echo sigtur_recomendaciones_html(Indicador::recomendaciones('ocupacion'), $colOcup); ?>
             </div>
         </div>
     </div>
@@ -369,8 +414,9 @@ foreach ($semTiles as $st) {
                     <div class="u-h-4px u-bg-bg-muted u-br-2px u-ov-hidden">
                         <div style="height:100%;width:<?php echo min(100,$tasaFinaliz); ?>%;background:<?php echo $colFinaliz; ?>;border-radius:2px;"></div>
                     </div>
-                    <div class="u-ta-right u-mt-2px"><span class="u-fs-9px u-c-text-tertiary">Meta: ≥ 80%</span></div>
+                    <?php echo sigtur_rangos_html(['peligro' => '< 45%', 'precaucion' => '45–79,9%', 'deseable' => '≥ 80%'], Indicador::estadoDeColor($colFinaliz)); ?>
                 </div>
+                <?php if ($actsVencidas > 0 && $colFinaliz !== '#059669') echo sigtur_recomendaciones_html(Indicador::recomendaciones('finalizacion'), $colFinaliz); ?>
             </div>
         </div>
     </div>
@@ -392,8 +438,9 @@ foreach ($semTiles as $st) {
                     <div class="u-h-4px u-bg-bg-muted u-br-2px u-ov-hidden">
                         <div style="height:100%;width:<?php echo min(100,$tasaCancel); ?>%;background:<?php echo $colCancel; ?>;border-radius:2px;"></div>
                     </div>
-                    <div class="u-ta-right u-mt-2px"><span class="u-fs-9px u-c-text-tertiary">Umbral: &lt; 10%</span></div>
+                    <?php echo sigtur_rangos_html(['peligro' => '> 10%', 'precaucion' => '5–10%', 'deseable' => '≤ 5%'], Indicador::estadoDeColor($colCancel)); ?>
                 </div>
+                <?php if ($totalActs > 0 && $colCancel !== '#059669') echo sigtur_recomendaciones_html(Indicador::recomendaciones('cancelacion_talleres'), $colCancel); ?>
             </div>
         </div>
     </div>
@@ -406,11 +453,14 @@ foreach ($semTiles as $st) {
 <div class="row g-3 mb-4 anim-slide-up">
     <?php
     metricCard('Cumplimiento de Jornada', $tasaJornada . '%', $colJornada,
-        round($hReal) . ' h reales / ' . round($hProg) . ' h programadas (mes)', 'bi-clock-history', 'Meta: ≥ 90%', (int)round($tasaJornada));
+        round($hReal) . ' h reales / ' . round($hProg) . ' h programadas (mes)', 'bi-clock-history', 'Meta: ≥ 90%', (int)round($tasaJornada), true,
+        Indicador::franjas(Indicador::ALTO, 90, 75), 'jornada');
     metricCard('Precisión de Asistencia', $tasaPrecAsist . '%', $colPrecAsist,
-        $paOk . ' completos / ' . $paTot . ' registros (mes)', 'bi-check2-square', 'Meta: ≥ 95%', (int)round($tasaPrecAsist));
+        $paOk . ' completos / ' . $paTot . ' registros (mes)', 'bi-check2-square', 'Meta: ≥ 95%', (int)round($tasaPrecAsist), true,
+        Indicador::franjas(Indicador::ALTO, 95, 85), 'precision_asistencia');
     metricCard('Documentación del Personal', $tasaDoc . '%', $colDoc,
-        $okDoc . ' completos / ' . $tDoc . ' empleados', 'bi-folder-check', 'Meta: ≥ 90%', (int)round($tasaDoc));
+        $okDoc . ' completos / ' . $tDoc . ' empleados', 'bi-folder-check', 'Meta: ≥ 90%', (int)round($tasaDoc), true,
+        Indicador::franjas(Indicador::ALTO, 90, 70), 'documentacion');
     ?>
 </div>
 
@@ -421,9 +471,11 @@ foreach ($semTiles as $st) {
 <div class="row g-3 mb-4 anim-slide-up">
     <?php
     metricCard('Salud del Patrimonio', (100 - $tasaDeprec) . '%', $colDeprec,
-        $deteriorados . ' deteriorados de ' . $totalBienes . ' bienes', 'bi-shield-check', 'Deterioro < 15%', (int)round(100 - $tasaDeprec));
+        $deteriorados . ' deteriorados de ' . $totalBienes . ' bienes (deterioro ' . $tasaDeprec . '%)', 'bi-shield-check', 'Deterioro < 15%', (int)round(100 - $tasaDeprec), true,
+        array_map(fn($t) => 'deterioro ' . $t, $evDeprec['franjas']), 'deterioro');
     metricCard('Precisión del Registro', $tasaPrecInv . '%', $colPrecInv,
-        $piOk . ' completos / ' . $piTot . ' bienes', 'bi-upc-scan', 'Durables con código BN', (int)round($tasaPrecInv));
+        $piOk . ' completos / ' . $piTot . ' bienes', 'bi-upc-scan', 'Durables con código BN', (int)round($tasaPrecInv), true,
+        Indicador::franjas(Indicador::ALTO, 95, 85), 'precision_inventario');
     metricCard('Asignación de Responsables', $tasaAsig . '%', '#0891B2',
         $aiAsig . ' asignados / ' . $aiTot . ' durables', 'bi-person-check', 'Bajo custodia actual', (int)round($tasaAsig), false);
     ?>
@@ -652,7 +704,7 @@ $amDesp = (int)($data['amonDespido'] ?? 0);
         <div class="sig-card h-100" style="border-top:3px solid #059669;">
             <div class="sig-card__body u-p-sp-4 u-ta-center">
                 <div class="u-fs-11px u-fw-700 u-tt-uppercase u-c-text-tertiary"><i class="bi bi-calendar2-week u-c-x059669"></i> Permisos/Reposos hoy</div>
-                <div class="u-fs-26px u-fw-900 u-c-x059669"><?php echo $permVig; ?></div>
+                <div class="u-fs-26px u-fw-900 u-c-x059669"><?php echo $permVig; ?> <span class="u-fs-13px u-c-text-tertiary u-fw-600"><?php $pvPct = Indicador::pct($permVig, (int)$data['kpiEmpleados']); echo $pvPct === null ? '' : Indicador::num($pvPct) . '% del personal'; ?></span></div>
                 <div class="u-fs-11px u-c-text-tertiary"><?php echo (int)($data['permisosPendientes'] ?? 0); ?> pendiente(s) de aprobar</div>
             </div>
         </div>
@@ -661,8 +713,11 @@ $amDesp = (int)($data['amonDespido'] ?? 0);
         <div class="sig-card h-100" style="border-top:3px solid <?php echo $amDesp > 0 ? '#EF4444' : '#D97706'; ?>;">
             <div class="sig-card__body u-p-sp-4 u-ta-center">
                 <div class="u-fs-11px u-fw-700 u-tt-uppercase u-c-text-tertiary"><i class="bi bi-flag-fill u-c-xD97706"></i> Amonestaciones</div>
-                <div class="u-fs-26px u-fw-900 u-c-text-primary"><?php echo (int)($data['amonResumen']->empleados ?? 0); ?></div>
+                <?php $amEmp = (int)($data['amonResumen']->empleados ?? 0); $amPct = Indicador::pct($amEmp, (int)$data['kpiEmpleados']); ?>
+                <div class="u-fs-26px u-fw-900 u-c-text-primary"><?php echo $amEmp; ?> <span class="u-fs-13px u-c-text-tertiary u-fw-600"><?php echo $amPct === null ? '' : Indicador::num($amPct) . '% del personal'; ?></span></div>
                 <div style="font-size:11px;color:<?php echo $amDesp > 0 ? '#EF4444' : 'var(--text-tertiary)'; ?>;font-weight:<?php echo $amDesp > 0 ? '700' : '400'; ?>;"><?php echo $amDesp; ?> en causa de despido</div>
+                <div class="u-jc-center" style="display:flex;"><?php echo sigtur_rangos_html(['peligro' => '2+ en despido', 'precaucion' => '1 en despido', 'deseable' => '0 en despido'], $amDesp >= 2 ? 'peligro' : ($amDesp === 1 ? 'precaucion' : 'deseable')); ?></div>
+                <?php if ($amDesp > 0) echo sigtur_recomendaciones_html(Indicador::recomendaciones('amonestaciones'), '#DC2626'); ?>
             </div>
         </div>
     </div>
@@ -672,13 +727,16 @@ $amDesp = (int)($data['amonDespido'] ?? 0);
                 <div class="u-fs-11px u-fw-700 u-tt-uppercase u-c-text-tertiary"><i class="bi bi-alarm u-c-xEF4444"></i> Impuntualidad (mes)</div>
                 <div class="u-fs-26px u-fw-900 u-c-text-primary"><?php echo $pmPct; ?>%</div>
                 <div class="u-fs-11px u-c-text-tertiary"><?php echo $pmImp; ?> de <?php echo $pmCon; ?> marcajes</div>
+                <?php $estImp = $pmPct >= 25 ? 'peligro' : ($pmPct >= 10 ? 'precaucion' : 'deseable'); ?>
+                <div class="u-jc-center" style="display:flex;"><?php echo sigtur_rangos_html(['peligro' => '≥ 25%', 'precaucion' => '10–24%', 'deseable' => '< 10%'], $estImp); ?></div>
+                <?php if ($estImp !== 'deseable') echo sigtur_recomendaciones_html(Indicador::recomendaciones('impuntualidad'), $estImp === 'peligro' ? '#DC2626' : '#D97706'); ?>
             </div>
         </div>
     </div>
 </div>
 
 <div class="row g-4 mb-6 anim-slide-up">
-    <div class="col-md-8">
+    <div class="col-12">
         <div class="sig-card h-100">
             <div class="sig-card__head">
                 <div class="sig-card__title">
@@ -690,7 +748,7 @@ $amDesp = (int)($data['amonDespido'] ?? 0);
             </div>
         </div>
     </div>
-    <div class="col-md-4">
+    <div class="col-12">
         <div class="sig-card h-100">
             <div class="sig-card__head">
                 <div class="sig-card__title">
@@ -753,7 +811,7 @@ $colTall   = $pctTall === null ? '#7C3AED' : ($pctTall >= 90 ? '#059669' : ($pct
 <?php endif; ?>
 
 <div class="row g-4 mb-6 anim-slide-up">
-    <div class="col-md-6">
+    <div class="col-12">
         <div class="sig-card h-100">
             <div class="sig-card__head">
                 <div class="sig-card__title">
@@ -765,7 +823,7 @@ $colTall   = $pctTall === null ? '#7C3AED' : ($pctTall >= 90 ? '#059669' : ($pct
             </div>
         </div>
     </div>
-    <div class="col-md-3">
+    <div class="col-md-6">
         <div class="sig-card h-100">
             <div class="sig-card__head">
                 <div class="sig-card__title">
@@ -777,11 +835,11 @@ $colTall   = $pctTall === null ? '#7C3AED' : ($pctTall >= 90 ? '#059669' : ($pct
             </div>
         </div>
     </div>
-    <div class="col-md-3">
+    <div class="col-md-6">
         <div class="sig-card h-100">
             <div class="sig-card__head">
                 <div class="sig-card__title">
-                    <i class="bi bi-people-fill u-c-x059669"></i> Participantes
+                    <i class="bi bi-people-fill u-c-x059669"></i> Participantes Internos y Externos
                 </div>
             </div>
             <div class="sig-card__body u-p-sp-4">
@@ -804,7 +862,7 @@ $colTall   = $pctTall === null ? '#7C3AED' : ($pctTall >= 90 ? '#059669' : ($pct
 </div>
 
 <div class="row g-4 mb-6 anim-slide-up">
-    <div class="col-md-7">
+    <div class="col-lg-7">
         <div class="sig-card h-100">
             <div class="sig-card__head">
                 <div class="sig-card__title">
@@ -1279,7 +1337,7 @@ function pctDR($v,$t){return $t>0?round(($v/$t)*100,1):0;}
 </div>
 
 <div class="row g-4 mb-8 anim-slide-up">
-    <div class="col-md-4">
+    <div class="col-lg-5">
         <div class="sig-card h-100">
             <div class="sig-card__head">
                 <div class="sig-card__title">
@@ -1291,7 +1349,7 @@ function pctDR($v,$t){return $t>0?round(($v/$t)*100,1):0;}
             </div>
         </div>
     </div>
-    <div class="col-md-8">
+    <div class="col-lg-7">
         <div class="sig-card h-100">
             <div class="sig-card__head">
                 <div class="sig-card__title">
@@ -1354,72 +1412,13 @@ function pctDR($v,$t){return $t>0?round(($v/$t)*100,1):0;}
 
 <?php endif; ?>
 
-<?php if ($ve('personal') || $ve('inventario')): ?>
-<!-- ══════════════════════════════════════════════════════════════════════
-     TABLAS DE RESPALDO
-════════════════════════════════════════════════════════════════════════ -->
-<div class="row g-4 anim-slide-up" style="margin-bottom:var(--sp-8);">
-    <?php if ($ve('personal')): ?>
-    <div class="col-md-6">
-        <div class="sig-card">
-            <div class="sig-card__head">
-                <div class="sig-card__title">Detalle Personal por Departamento</div>
-            </div>
-            <div class="sig-table-wrap">
-                <table class="sig-table">
-                    <thead>
-                        <tr>
-                            <th>Departamento</th>
-                            <th class="text-center">Empleados</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <?php foreach ($data['empPorDepto'] ?? [] as $e): ?>
-                            <tr>
-                                <td class="cell-strong"><?php echo htmlspecialchars($e->departamento ?? 'Sin Dpto'); ?></td>
-                                <td class="u-ta-center u-fw-700 u-c-x3B82F6"><?php echo (int)($e->total ?? 0); ?></td>
-                            </tr>
-                        <?php endforeach; ?>
-                        <?php if (empty($data['empPorDepto'])): ?>
-                            <tr><td class="u-ta-center u-c-text-tertiary u-p-sp-4" colspan="2">Sin datos registrados</td></tr>
-                        <?php endif; ?>
-                    </tbody>
-                </table>
-            </div>
-        </div>
-    </div>
-    <?php endif; ?>
-    <?php if ($ve('inventario')): ?>
-    <div class="col-md-6">
-        <div class="sig-card">
-            <div class="sig-card__head">
-                <div class="sig-card__title">Detalle Inventario por Categoría</div>
-            </div>
-            <div class="sig-table-wrap">
-                <table class="sig-table">
-                    <thead>
-                        <tr>
-                            <th>Categoría</th>
-                            <th class="text-center">Bienes</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <?php foreach ($data['invPorCat'] ?? [] as $i): ?>
-                            <tr>
-                                <td class="cell-strong"><?php echo htmlspecialchars($i->categoria ?? 'Sin Cat'); ?></td>
-                                <td class="u-ta-center u-fw-700 u-c-x059669"><?php echo (int)($i->total ?? 0); ?></td>
-                            </tr>
-                        <?php endforeach; ?>
-                        <?php if (empty($data['invPorCat'])): ?>
-                            <tr><td class="u-ta-center u-c-text-tertiary u-p-sp-4" colspan="2">Sin datos registrados</td></tr>
-                        <?php endif; ?>
-                    </tbody>
-                </table>
-            </div>
-        </div>
-    </div>
-    <?php endif; ?>
-</div>
+<?php /* «Tablas de respaldo» (personal por departamento, bienes por categoría):
+         retiradas el 2026-12-09. Los mismos datos viajan ahora con cada gráfica
+         (botón «Datos» y descarga en PDF/Excel), sin repetirlos al pie. */ ?>
+
+<?php if ($conCmi): ?>
+</div><!-- /#pane-detalle -->
+</div><!-- /.tab-content -->
 <?php endif; ?>
 
 <!-- ══════════════════════════════════════════════════════════════════════
@@ -1438,7 +1437,64 @@ document.addEventListener('DOMContentLoaded', function () {
     const palette = ['#3B82F6','#10B981','#F59E0B','#8B5CF6','#EC4899','#06B6D4','#F97316','#64748B'];
     // Un gráfico solo se dibuja si su sección está en la página: las áreas que el
     // rol no tiene asignadas no se imprimen, y ApexCharts falla sin contenedor.
+    // Cada gráfica lleva su tabla de datos y su botón de descarga (sigtur-graficas.js);
+    // GRAF_META dice qué datos la alimentan.
+    const GRAF_META = <?php
+        $R = URL_ROOT . '/reportes/';
+        $filas = fn($lista, $lbl, $val, $def = 'N/A') => array_map(
+            fn($o) => [(string)($o->$lbl ?? $def), (int)($o->$val ?? 0)], (array)$lista);
+        $meses = fn($lista) => array_map(fn($o) => [fmtMes($o->mes ?? ''), (int)($o->total ?? 0)], (array)$lista);
+        $anioG = (int)$data['anioActual'];
+        $grafMeta = [
+            '#chartEmpDepto' => ['titulo' => 'Empleados activos por departamento', 'columnas' => ['Departamento', 'Empleados'],
+                'filas' => $filas($data['empPorDepto'] ?? [], 'departamento', 'total', 'Sin departamento'), 'porcentaje' => true,
+                'detalle' => ['url' => $R . 'directorio', 'texto' => 'Ver el directorio del personal']],
+            '#chartAsistMes' => ['titulo' => 'Registros de asistencia de los últimos 4 meses', 'columnas' => ['Mes', 'Registros'],
+                'filas' => $meses($data['asistenciaPorMes'] ?? []), 'detalle' => ['url' => $R . 'asistencia', 'texto' => 'Ver el reporte de asistencia']],
+            '#chartContratoTipo' => ['titulo' => 'Personal por tipo de contrato', 'columnas' => ['Tipo de contrato', 'Empleados'],
+                'filas' => $filas($data['empPorContrato'] ?? [], 'tipo_contrato', 'total', 'Sin especificar'), 'porcentaje' => true],
+            '#chartNivelAcademico' => ['titulo' => 'Personal por nivel académico', 'columnas' => ['Nivel académico', 'Empleados'],
+                'filas' => array_map(fn($k, $v) => [(string)$k, (int)$v], array_keys($data['empPorNivel'] ?? []), array_values($data['empPorNivel'] ?? [])),
+                'porcentaje' => true, 'detalle' => ['url' => $R . 'directorio', 'texto' => 'Ver el directorio del personal']],
+            '#chartTallMes' => ['titulo' => 'Actividades formativas de los últimos 6 meses', 'columnas' => ['Mes', 'Actividades'],
+                'filas' => $meses($data['talleresPorMes'] ?? []), 'detalle' => ['url' => $R . 'talleres', 'texto' => 'Ver el reporte de actividades']],
+            '#chartTallTipo' => ['titulo' => 'Actividades por tipo ' . $anioG, 'columnas' => ['Tipo de actividad', 'Actividades'],
+                'filas' => $filas($data['talleresPorTipo'] ?? [], 'tipo_actividad', 'total'), 'porcentaje' => true],
+            '#chartPartTipo' => ['titulo' => 'Participantes internos y externos ' . $anioG, 'columnas' => ['Participante', 'Personas'],
+                'filas' => [['Internos IMATUR', (int)($data['participantesTipo']->internos ?? 0)], ['Externos', (int)($data['participantesTipo']->externos ?? 0)]],
+                'porcentaje' => true],
+            '#chartVisitasDia' => ['titulo' => 'Visitas de los últimos 14 días', 'columnas' => ['Día', 'Visitas'],
+                'filas' => array_map(fn($o) => [date('d/m/Y', strtotime($o->dia ?? 'now')), (int)($o->total ?? 0)], (array)($data['visitasPorDia'] ?? [])),
+                'detalle' => ['url' => $R . 'visitantes', 'texto' => 'Ver el reporte de visitantes']],
+            '#chartVisitasMotivo' => ['titulo' => 'Visitas por motivo', 'columnas' => ['Motivo', 'Visitas'],
+                'filas' => $filas($data['visitasPorMotivo'] ?? [], 'motivo', 'total'), 'porcentaje' => true],
+            '#chartInvCond' => ['titulo' => 'Bienes por estado físico', 'columnas' => ['Condición', 'Bienes'],
+                'filas' => $filas($data['invPorCondicion'] ?? [], 'condicion', 'total'), 'porcentaje' => true,
+                'detalle' => ['url' => $R . 'inventario', 'texto' => 'Ver el inventario de bienes']],
+            '#chartInvCat' => ['titulo' => 'Bienes por categoría', 'columnas' => ['Categoría', 'Bienes'],
+                'filas' => $filas($data['invPorCat'] ?? [], 'categoria', 'total', 'Sin categoría'), 'porcentaje' => true,
+                'detalle' => ['url' => $R . 'inventario', 'texto' => 'Ver el inventario de bienes']],
+            '#chartMovInv' => ['titulo' => 'Movimientos de bienes ' . $anioG, 'columnas' => ['Tipo de movimiento', 'Movimientos'],
+                'filas' => $filas($data['movInventario'] ?? [], 'tipo_movimiento', 'total'), 'porcentaje' => true,
+                'detalle' => ['url' => $R . 'kardex', 'texto' => 'Ver el kardex de movimientos']],
+            '#chartDemografia' => ['titulo' => 'Formados por género y edad ' . $anioG, 'columnas' => ['Grupo', 'Personas'],
+                'filas' => [['Mujeres', $demMujeres ?? 0], ['Hombres', $demHombres ?? 0], ['Niñas', $demNinas ?? 0], ['Niños', $demNinos ?? 0]],
+                'porcentaje' => true],
+            '#chartTipoEntidad' => ['titulo' => 'Participantes por tipo de entidad atendida ' . $anioG, 'columnas' => ['Tipo de entidad', 'Participantes'],
+                'filas' => $filas($data['tipoEntidad'] ?? [], 'tipo_ente', 'participantes'), 'porcentaje' => true],
+            '#chartRutasTipo' => ['titulo' => 'Participantes por tipo de ruta', 'columnas' => ['Tipo de ruta', 'Rutas', 'Participantes'],
+                'filas' => array_map(fn($o) => [(string)($o->tipo_ruta ?? 'General'), (int)($o->rutas ?? 0), (int)($o->participantes ?? 0)], (array)($data['rutasPorTipo'] ?? [])),
+                'detalle' => ['url' => $R . 'rutas', 'texto' => 'Ver el reporte de rutas']],
+            '#chartRutasMes' => ['titulo' => 'Salidas de ruta ejecutadas en los últimos 6 meses', 'columnas' => ['Mes', 'Salidas ejecutadas'],
+                'filas' => $meses($data['rutasPorMes'] ?? []), 'detalle' => ['url' => $R . 'rutas', 'texto' => 'Ver el reporte de rutas']],
+            '#chartDemografiaRutas' => ['titulo' => 'Participantes de rutas por género y grupo ' . $anioG, 'columnas' => ['Grupo', 'Personas'],
+                'filas' => [['Mujeres', $drMuj ?? 0], ['Hombres', $drHom ?? 0], ['Niñas', $drNia ?? 0], ['Niños', $drNio ?? 0]],
+                'porcentaje' => true],
+        ];
+        echo json_encode($grafMeta, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP);
+    ?>;
     function apex(sel, opts) {
+        if (window.sigturGrafica) { sigturGrafica(sel, opts, GRAF_META[sel]); return; }
         const el = document.querySelector(sel);
         if (el) new ApexCharts(el, opts).render();
     }
@@ -1457,7 +1513,7 @@ document.addEventListener('DOMContentLoaded', function () {
     }
     ?>
     apex('#chartEmpDepto', {
-        chart: { type: 'bar', height: 280, background: 'transparent', toolbar: { show: false } },
+        chart: { type: 'bar', height: 300, background: 'transparent', toolbar: { show: false } },
         series: [{ name: 'Empleados', data: <?php echo json_encode($valD); ?> }],
         xaxis: { categories: <?php echo json_encode($lblD); ?>, labels: axLbl },
         yaxis: { labels: { style: { colors: tp } } },

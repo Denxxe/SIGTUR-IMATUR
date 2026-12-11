@@ -1,6 +1,6 @@
 # Indicadores de Gestión — SIGTUR-IMATUR
 
-**Última actualización:** 2026-09-17 (rutas de código al día tras el reparto en traits)
+**Última actualización:** 2026-12-09 (correcciones de la pre-defensa: CMI aparte, rangos visibles, recomendaciones, migración 099)
 **Fuentes de verdad en código:**
 - `app/controllers/reportes/ReportesIndicadoresTrait.php::indicadores()` — página *Indicadores de Gestión* (RF30)
 - `app/controllers/DashboardController.php::index()` — Panel Principal (role-aware)
@@ -19,6 +19,27 @@
 > (Talleres), Turismo (Rutas), Pasantes e Inventario. Los datos de las áreas ajenas no se calculan para la
 > vista: `ReportesIndicadoresTrait::filtrarIndicadoresPorRol()` los vacía antes de entregarla, así no viajan
 > al navegador. El Administrador ve todo. Para entrar basta tener uno de esos módulos y Reportes.
+
+> **Correcciones de la pre-defensa (2026-12-09, migración 099).**
+> - **Cuadro de Mando Integral aparte.** La página de Indicadores abre (para el Administrador) en la pestaña
+>   *Cuadro de Mando Integral*: los 8 indicadores del Mapa Estratégico del tomo, 2 por perspectiva (Impacto
+>   Social, Cliente, Procesos Internos, Aprendizaje y Crecimiento), con su fórmula, meta, frecuencia, barra de
+>   rangos y un plan de acción sugerido. El resto quedó en la pestaña *Análisis detallado por área*.
+>   Cálculo: `app/models/Cmi.php::calcular()`; vista: `app/views/reportes/_cmi.php`.
+> - **Rangos editables.** Los límites deseable/peligro de cada indicador del CMI son parámetros
+>   (`cmi_<código>_deseable` / `cmi_<código>_peligro`, sección *Cuadro de Mando Integral* de `/config#cmi`).
+>   Valores del tomo: finalización ≥ 90 / < 70; instituciones ≥ 95 / < 85; inclusiva ≥ 80 / < 70;
+>   cancelación < 10 / > 25; deterioro < 15 / > 25; ocupación ≥ 80 / < 65; adopción ≥ 90 / < 75. *Visitas
+>   atendidas* es informativo (el tomo no le fija rangos). Si se guardan límites cruzados, el sistema usa los del tomo.
+> - **Mismos rangos en el Panel.** Las tarjetas de ocupación y deterioro de bienes del Panel Principal y de la
+>   pestaña de análisis usan `Cmi::evaluar()`, así que el color coincide con el CMI.
+> - **Cada tarjeta muestra sus rangos** (Crítico · Atención · Óptimo, resaltado el vigente) y, cuando cabe, el
+>   porcentaje junto a la cifra (p. ej. «1 · 3,6 % del personal»). Helpers: `app/views/inc/indicadores_helpers.php`.
+> - **Recomendaciones.** En Atención/Crítico la tarjeta ofrece «Qué hacer» con acciones concretas
+>   (`Indicador::recomendaciones($clave)`; las del CMI parten de la acción de mejora del tomo).
+> - **Gráficas.** Cada gráfica tiene «Datos» (la tabla que la alimenta, con % del total) y «Descargar»
+>   (PDF con la gráfica y su tabla, Excel o PNG): `public/assets/js/sigtur-graficas.js`. Las barras
+>   horizontales crecen según la cantidad de categorías (antes las etiquetas de *Empleados por departamento* se encimaban).
 
 ## Índice
 

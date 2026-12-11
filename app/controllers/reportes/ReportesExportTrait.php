@@ -11,6 +11,13 @@
  */
 trait ReportesExportTrait {
 
+    /**
+     * Fundamento legal del reporte que se está exportando (pre-defensa 2026-12-09).
+     * Lo fija el método del reporte antes de llamar a exportCsv()/exportPdf() y
+     * sale como una línea propia bajo el título, en el Excel y en el PDF.
+     */
+    private ?string $fundamentoExport = null;
+
     // =========================================================================
     // HELPERS DE EXPORTACIÓN
     // =========================================================================
@@ -133,6 +140,7 @@ trait ReportesExportTrait {
         // Mismo pie que el PDF: fecha en palabras y hora sin segundos.
         $rowMerged($this->pieEmitido() . $metaExtra, 3, 16);
         $rowMerged('Generado por ' . $usuario, 3, 14);
+        if ($this->fundamentoExport) $rowMerged('Fundamento legal: ' . $this->fundamentoExport, 3, 30);
         $rnum++; $sheetRows .= '<row r="' . $rnum . '" ht="8" customHeight="1"/>'; // fila en blanco
         $dataStart = $rnum + 1;
 
@@ -254,6 +262,7 @@ trait ReportesExportTrait {
             'headers'   => $headers,
             'rows'      => $rows,
             'kpis'      => $kpis,
+            'fundamento' => $this->fundamentoExport,
         ];
         $this->view('reportes/pdf_template', $data);
     }

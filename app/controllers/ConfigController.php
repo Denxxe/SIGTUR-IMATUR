@@ -55,6 +55,26 @@ class ConfigController extends Controller {
             if (isset($_POST['bienes_cargo_autoriza']) && !Cargo::find((int)$_POST['bienes_cargo_autoriza'])) {
                 throw new Exception('Elija un cargo válido para autorizar los movimientos de bienes.');
             }
+            // Rangos del CMI (mig. 099): porcentajes 0-100 y sin cruzarse según la dirección.
+            foreach (Cmi::definiciones() as $cod => $def) {
+                if ($def['dir'] === null) continue;
+                $kd = "cmi_{$cod}_deseable"; $kp = "cmi_{$cod}_peligro";
+                if (!isset($_POST[$kd], $_POST[$kp])) continue;
+                foreach ([$kd, $kp] as $k) {
+                    $v = str_replace(',', '.', trim($_POST[$k]));
+                    if (!is_numeric($v) || (float)$v < 0 || (float)$v > 100) {
+                        throw new Exception("«{$def['nombre']}»: los rangos deben ser porcentajes entre 0 y 100.");
+                    }
+                    $_POST[$k] = (string)(float)$v;
+                }
+                $d = (float)$_POST[$kd]; $p = (float)$_POST[$kp];
+                if ($def['dir'] === Indicador::ALTO && $p > $d) {
+                    throw new Exception("«{$def['nombre']}»: el límite de peligro ({$p} %) no puede ser mayor que el deseable ({$d} %).");
+                }
+                if ($def['dir'] === Indicador::BAJO && $p < $d) {
+                    throw new Exception("«{$def['nombre']}»: el límite de peligro ({$p} %) no puede ser menor que el deseable ({$d} %).");
+                }
+            }
             if (isset($_POST['talleres_edad_libre_min'], $_POST['talleres_edad_libre_max'])
                 && (int)$_POST['talleres_edad_libre_max'] < (int)$_POST['talleres_edad_libre_min']) {
                 throw new Exception('La edad máxima sin cédula no puede ser menor que la mínima.');
@@ -73,7 +93,9 @@ class ConfigController extends Controller {
             flash('global_msg', 'Error al guardar configuración: ' . $e->getMessage(), 'danger');
         }
 
-        header('Location: ' . URL_ROOT . '/config/index');
+        // Volver a la sección que se estaba editando (la vista la abre por el #).
+        $seccion = preg_replace('/[^a-z]/', '', (string)($_POST['_seccion'] ?? ''));
+        header('Location: ' . URL_ROOT . '/config/index' . ($seccion !== '' ? '#' . $seccion : ''));
         exit;
     }
 }

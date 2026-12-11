@@ -27,6 +27,7 @@ $vacio     = $data['vacio']     ?? 'Sin registros para mostrar.';
         <div class="page__eyebrow"><?php echo htmlspecialchars($data['eyebrow'] ?? 'Análisis · Reporte'); ?></div>
         <h1 class="page__title"><?php echo htmlspecialchars($data['titulo'] ?? 'Reporte'); ?></h1>
         <?php if (!empty($data['subtitulo'])): ?><p class="page__subtitle"><?php echo htmlspecialchars($data['subtitulo']); ?></p><?php endif; ?>
+        <?php if (!empty($data['fundamento'])): ?><p class="page__subtitle u-fs-12px"><i class="bi bi-bank"></i> <strong>Fundamento legal:</strong> <?php echo htmlspecialchars($data['fundamento']); ?></p><?php endif; ?>
     </div>
     <div class="page__actions">
         <?php

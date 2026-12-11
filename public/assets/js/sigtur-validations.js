@@ -223,7 +223,10 @@ function sigturLogosBase64() {
     return _sigturLogosCache;
 }
 
-async function sigturExportarTabla(table, modo, trs) {
+// `opciones.imagen` (data URI): una imagen que va entre el título y la tabla —
+// la usan las gráficas de Indicadores para exportar «gráfica + datos» en un PDF.
+async function sigturExportarTabla(table, modo, trs, opciones) {
+    opciones = opciones || {};
     const titulo = sigturTituloListado(table);
     const { headers, rows } = sigturTablaMatriz(table, trs);
     if (!headers.length) { if (window.showToast) showToast('Exportar', 'No hay datos para exportar.', 'warning'); return; }
@@ -308,6 +311,7 @@ async function sigturExportarTabla(table, modo, trs) {
         + 'h1{font-size:15px;text-align:center;margin:0 0 3px;letter-spacing:.01em}'
         + '.mt{text-align:center;font-size:10.5px;color:#555;margin:0}'
         + '.mt b{color:#222}'
+        + '.graf{text-align:center;margin:10px 0 4px}.graf img{max-width:100%;max-height:105mm}'
         + 'table{width:100%;border-collapse:collapse;font-size:10.5px}'
         + 'th,td{border:1px solid #999;padding:5px 7px;text-align:left}'
         + 'th{background:#1b5e20;color:#fff;text-align:center}'
@@ -336,6 +340,7 @@ async function sigturExportarTabla(table, modo, trs) {
     h += '<h1>' + esc(titulo) + '</h1>';
     h += '<div class="mt">' + esc(emitido) + '</div>';
     h += '<div class="mt"><b>' + esc(conteo) + '</b></div>';
+    if (opciones.imagen) h += '<div class="graf"><img src="' + opciones.imagen + '" alt=""></div>';
     const sp = '<tr class="sp"><td colspan="' + Math.max(1, headers.length) + '"></td></tr>';
     h += '<table>'
        + '<thead>' + sp + '<tr>' + headers.map(c => '<th>' + esc(c) + '</th>').join('') + '</tr></thead>'

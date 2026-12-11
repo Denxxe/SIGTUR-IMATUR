@@ -13,6 +13,18 @@ foreach ($data['amonestaciones'] ?? [] as $a) {
 }
 ?>
 
+<?php
+// Selector del fundamento legal (art. 79 LOTTT, mig. 099). $__sug = literal preseleccionado.
+$selectFundamento = function (string $id, string $sug = '') {
+    $h = '<select id="' . $id . '" name="articulo" class="sig-select" required>';
+    $h .= '<option value="">— Elija el literal del art. 79 —</option>';
+    foreach (Amonestacion::FUNDAMENTOS as $cod => $txt) {
+        $h .= '<option value="' . $cod . '"' . ($cod === $sug ? ' selected' : '') . '>'
+            . htmlspecialchars(Amonestacion::etiquetaArticulo($cod) . ' — ' . mb_strimwidth($txt, 0, 80, '…', 'UTF-8')) . '</option>';
+    }
+    return $h . '</select>';
+};
+?>
 <div class="page__head anim-slide-up">
     <div class="page__title-block">
         <div class="page__eyebrow">RRHH · Disciplina</div>
@@ -73,6 +85,7 @@ foreach ($data['amonestaciones'] ?? [] as $a) {
                                 <?php elseif (!$egresado): ?>
                                 <button type="button" class="row-action js-escalar" title="Generar amonestación a partir de esta falta"
                                         data-falta="<?php echo (int)$f->id; ?>"
+                                        data-articulo="<?php echo htmlspecialchars(Amonestacion::FUNDAMENTO_POR_FALTA[$f->tipo ?? Falta::TIPO_DEFAULT] ?? ''); ?>"
                                         data-desc="<?php echo htmlspecialchars($ffecha($f->fecha) . ' · ' . ($f->tipo ?? Falta::TIPO_DEFAULT) . (!empty($f->motivo) ? ' · ' . $f->motivo : '')); ?>"><i class="bi bi-flag"></i></button>
                                 <?php endif; ?>
                                 <button type="button" class="row-action row-action--del js-anular" title="Anular falta" data-action="<?php echo URL_ROOT; ?>/amonestaciones/eliminarFalta/<?php echo $f->id; ?>/<?php echo $eid; ?>" data-tipo="falta"><i class="bi bi-trash"></i></button>
@@ -101,8 +114,13 @@ foreach ($data['amonestaciones'] ?? [] as $a) {
                             <td class="u-fs-13px">
                                 <?php if (!empty($a->id_falta_origen)): ?><span class="sig-badge sig-badge--neutral u-fs-10px" title="Generada a partir de una falta"><i class="bi bi-arrow-up-right"></i> desde falta</span> <?php endif; ?>
                                 <?php echo htmlspecialchars($a->motivo ?? ''); ?>
+                                <?php if (!empty($a->articulo)): ?>
+                                    <div class="u-fs-11px u-c-text-tertiary u-mt-2px"><i class="bi bi-bank"></i> LOTTT <?php echo htmlspecialchars(Amonestacion::etiquetaArticulo($a->articulo)); ?></div>
+                                <?php endif; ?>
                             </td>
-                            <td class="col-actions"><button type="button" class="row-action row-action--del js-anular" title="Anular amonestación" data-action="<?php echo URL_ROOT; ?>/amonestaciones/eliminarAmonestacion/<?php echo $a->id; ?>/<?php echo $eid; ?>" data-tipo="amonestación"><i class="bi bi-trash"></i></button></td>
+                            <td class="col-actions"><a class="row-action" title="Acta de amonestación (PDF)" target="_blank" rel="noopener"
+                                   href="<?php echo URL_ROOT; ?>/amonestaciones/acta/<?php echo (int)$a->id; ?>"><i class="bi bi-file-earmark-pdf"></i></a>
+                                <button type="button" class="row-action row-action--del js-anular" title="Anular amonestación" data-action="<?php echo URL_ROOT; ?>/amonestaciones/eliminarAmonestacion/<?php echo $a->id; ?>/<?php echo $eid; ?>" data-tipo="amonestación"><i class="bi bi-trash"></i></button></td>
                         </tr>
                     <?php endforeach; endif; ?>
                 </tbody>
@@ -148,8 +166,11 @@ foreach ($data['amonestaciones'] ?? [] as $a) {
                 <input type="hidden" name="id_empleado" value="<?php echo $eid; ?>">
                 <div class="sig-field mb-3"><label class="sig-field__label" for="fecha_2">Fecha <span class="req">*</span></label>
                     <input id="fecha_2" type="date" name="fecha" class="sig-input" required value="<?php echo date('Y-m-d'); ?>"></div>
-                <div class="sig-field"><label class="sig-field__label" for="motivo_2">Motivo <span class="req">*</span></label>
+                <div class="sig-field mb-3"><label class="sig-field__label" for="motivo_2">Motivo <span class="req">*</span></label>
                     <textarea id="motivo_2" name="motivo" class="sig-textarea" rows="3" required></textarea></div>
+                <div class="sig-field"><label class="sig-field__label" for="articulo_2">Fundamento legal (LOTTT) <span class="req">*</span></label>
+                    <?php echo $selectFundamento('articulo_2'); ?>
+                    <div class="u-fs-11px u-c-text-tertiary u-mt-4px">Sale citado en el Acta de Amonestación. Texto según la G.O. N° 6.076 Ext.</div></div>
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn-sig btn-sig--ghost" data-bs-dismiss="modal">Cancelar</button>
@@ -176,6 +197,8 @@ $amonTras    = $amonActivas + 1;
                 <input type="hidden" name="id_falta" id="escalarFalta" value="">
                 <p class="u-fs-13px" style="margin-bottom:8px;">Se registrará una amonestación a partir de esta falta:</p>
                 <p id="escalarDesc" style="font-size:13px;font-weight:600;margin-bottom:12px"></p>
+                <div class="sig-field mb-3"><label class="sig-field__label" for="articulo_esc">Fundamento legal (LOTTT) <span class="req">*</span></label>
+                    <?php echo $selectFundamento('articulo_esc'); ?></div>
                 <p style="font-size:13px;margin:0;color:<?php echo $amonTras >= Amonestacion::limiteDespido() ? 'var(--danger-600)' : 'var(--text-secondary)'; ?>">
                     El empleado quedará con <strong><?php echo $amonTras; ?>/<?php echo Amonestacion::limiteDespido(); ?></strong> amonestaciones activas<?php
                     echo $amonTras >= Amonestacion::limiteDespido() ? ' — <strong>causa de despido</strong>.' : '.'; ?>
@@ -219,6 +242,7 @@ document.addEventListener('DOMContentLoaded', function () {
         btn.addEventListener('click', function () {
             document.getElementById('escalarFalta').value = btn.dataset.falta;
             document.getElementById('escalarDesc').textContent = btn.dataset.desc || '';
+            document.getElementById('articulo_esc').value = btn.dataset.articulo || '';
             modalEsc.show();
         });
     });

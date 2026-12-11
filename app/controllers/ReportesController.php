@@ -85,6 +85,7 @@ class ReportesController extends Controller {
                 }
                 $rows[] = $r;
             }
+            $this->fundamentoExport = $data['fundamento'] ?? null;
             $this->exportPdf($data['titulo'] ?? 'Reporte', $data['subtitulo'] ?? '', $data['columnas'] ?? [], $rows, $data['resumen'] ?? []);
             return;
         }

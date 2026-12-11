@@ -626,6 +626,10 @@ trait ReportesIndicadoresTrait {
                 'rutasPorMes'           => $rutasPorMes,
                 'instTalleres'          => $instTalleres,
                 'instRutas'             => $instRutas,
+                // Cuadro de Mando Integral (Apéndice D del tomo): pestaña propia,
+                // solo para el Administrador, que es quien ve todas las áreas que
+                // lo alimentan (corrección de la pre-defensa, 2026-12-09).
+                'cmi'                   => sigtur_es_admin() ? Cmi::calcular($anioActual) : null,
             ];
             $this->view('reportes/indicadores', self::filtrarIndicadoresPorRol($data));
         } catch (Exception $e) {

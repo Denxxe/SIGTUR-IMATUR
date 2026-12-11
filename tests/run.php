@@ -8,6 +8,10 @@
  *
  * Ejecutar:  php tests/run.php
  * Salida:    lista de checks y código de salida 0 (OK) / 1 (hubo fallos).
+ *
+ * Registro para el tomo:  php tests/run.php --registro=docs/REGISTRO_PRUEBAS_AUTOMATIZADAS.md
+ *   Además de la salida normal, escribe una tabla Markdown con cada caso
+ *   (ID, módulo, caso, esperado, obtenido, resultado) y la fecha de ejecución.
  */
 
 define('APP_ROOT', dirname(__DIR__));
@@ -25,37 +29,49 @@ require_once APP_ROOT . '/app/models/Liquidacion.php';
 require_once APP_ROOT . '/app/models/CodificacionBienes.php';
 require_once APP_ROOT . '/app/models/Inventario.php';
 require_once APP_ROOT . '/app/models/Taller.php';
+require_once APP_ROOT . '/app/models/Indicador.php';
+require_once APP_ROOT . '/app/models/Cmi.php';
+require_once APP_ROOT . '/app/models/Amonestacion.php';
 require_once APP_ROOT . '/app/core/Controller.php';
 require_once APP_ROOT . '/app/helpers/session_helper.php';
 
 $tests = 0; $fails = 0;
+$registro = []; $seccionActual = '';
 
-function check(bool $cond, string $msg): void {
-    global $tests, $fails;
+function seccion(string $titulo): void {
+    global $seccionActual;
+    $seccionActual = $titulo;
+    echo "\n== $titulo ==\n";
+}
+function check(bool $cond, string $msg, ?string $esperado = null, ?string $obtenido = null): void {
+    global $tests, $fails, $registro, $seccionActual;
     $tests++;
-    if ($cond) { echo "  \xE2\x9C\x93 $msg\n"; }
-    else { $fails++; echo "  \xE2\x9C\x97 FALLA: $msg\n"; }
+    $registro[] = [$seccionActual, $msg, $esperado, $obtenido, $cond];
+    $det = $esperado !== null ? " (esperado $esperado, obtenido $obtenido)" : '';
+    if ($cond) { echo "  \xE2\x9C\x93 $msg$det\n"; }
+    else { $fails++; echo "  \xE2\x9C\x97 FALLA: $msg$det\n"; }
 }
 function eq($obtenido, $esperado, string $msg): void {
-    check($obtenido === $esperado, $msg . " (esperado " . var_export($esperado, true) . ", obtenido " . var_export($obtenido, true) . ")");
+    $fmt = fn($v) => is_array($v) ? json_encode($v, JSON_UNESCAPED_UNICODE) : var_export($v, true);
+    check($obtenido === $esperado, $msg, $fmt($esperado), $fmt($obtenido));
 }
 function diasAtras(string $mod): string {
     return (new DateTime('today'))->modify($mod)->format('Y-m-d');
 }
 
-echo "\n== Usuario::passwordPolicyError ==\n";
+seccion("Usuario::passwordPolicyError");
 check(Usuario::passwordPolicyError('abc')      !== null, 'rechaza contraseña corta');
 check(Usuario::passwordPolicyError('abcdefgh') !== null, 'rechaza sin número');
 check(Usuario::passwordPolicyError('12345678') !== null, 'rechaza sin letra');
 check(Usuario::passwordPolicyError('clave123') === null, 'acepta válida (letra+número, >=8)');
 
-echo "\n== Vacacion::diasPorAnios (15 + años, tope 30) ==\n";
+seccion("Vacacion::diasPorAnios (15 + años, tope 30)");
 eq(Vacacion::diasPorAnios(0),   15, '0 años → 15');
 eq(Vacacion::diasPorAnios(5),   20, '5 años → 20');
 eq(Vacacion::diasPorAnios(20),  30, '20 años → 30 (tope)');
 eq(Vacacion::diasPorAnios(100), 30, '100 años → 30 (tope)');
 
-echo "\n== Vacacion::aniosServicio / derechoAcumulado ==\n";
+seccion("Vacacion::aniosServicio / derechoAcumulado");
 $emp3 = (object)['fecha_ingreso' => diasAtras('-3 years -2 days'), 'fecha_ingreso_administracion' => null];
 eq(Vacacion::aniosServicio($emp3), 3, '3 años cumplidos de servicio');
 $emp2 = (object)['fecha_ingreso' => diasAtras('-2 years -2 days'), 'fecha_ingreso_administracion' => null];
@@ -63,7 +79,7 @@ eq(Vacacion::derechoAcumulado($emp2), 31, 'acumulado 2 años = 15 + 16');
 $empAdmin = (object)['fecha_ingreso' => diasAtras('-1 years'), 'fecha_ingreso_administracion' => diasAtras('-5 years -2 days')];
 eq(Vacacion::aniosServicio($empAdmin), 5, 'usa fecha_ingreso_administracion (comisión) si existe');
 
-echo "\n== Util::duracionMin / minutosEnTexto ==\n";
+seccion("Util::duracionMin / minutosEnTexto");
 eq(Util::duracionMin(0), '0 min', '0 → 0 min');
 eq(Util::duracionMin(59), '59 min', '59 sigue en minutos');
 eq(Util::duracionMin(60), '1 h', '60 → 1 h');
@@ -72,13 +88,13 @@ eq(Util::minutosEnTexto('Marcaje de entrada automático — Impuntual (226 min)'
 eq(Util::minutosEnTexto('Impuntual (20 min)'), 'Impuntual (20 min)', 'menos de 60 no cambia');
 eq(Util::minutosEnTexto(null), '', 'null → vacío');
 
-echo "\n== Util::edad ==\n";
+seccion("Util::edad");
 eq(Util::edad(diasAtras('-20 years -1 day')), 20, '20 años cumplidos');
 check(Util::edad(diasAtras('+1 day')) === null, 'fecha futura → null');
 check(Util::edad('') === null, 'fecha vacía → null');
 check(Util::edad('no-es-fecha') === null, 'fecha inválida → null');
 
-echo "\n== Empleado::tiempoServicio ==\n";
+seccion("Empleado::tiempoServicio");
 check(strpos(Empleado::tiempoServicio(diasAtras('-1 years -2 months')), '1 año') !== false, 'incluye "1 año"');
 eq(Empleado::tiempoServicio(''), '—', 'sin fecha → —');
 eq(Empleado::tiempoServicio(diasAtras('+10 days')), '—', 'ingreso futuro → —');
@@ -105,7 +121,7 @@ $PN = [
     'nomina_dias_bono_vac_base'      => 75,
 ];
 
-echo "\n== Nomina::calcular — asignaciones ==\n";
+seccion("Nomina::calcular — asignaciones");
 // Caso del DEFECTO #1 de la plantilla del cliente: con 23+ años de servicio su
 // hoja aplica el 30 % al sueldo MENSUAL y paga 112,80. Sobre el quincenal (188)
 // corresponden 56,40. Es el valor verificado en el plan, §5 punto 1.
@@ -134,7 +150,7 @@ eq($c2['prima_profesionalizacion'], 37.60, 'prima profesionalización TSU 20% so
 eq($c2['prima_por_hijos'],          19.50, 'prima por hijos = 3 x 6,50');
 eq($c2['becas'],                    37.50, 'becas = 3 x 12,50');
 
-echo "\n== Nomina::calcular — deducciones y aportes ==\n";
+seccion("Nomina::calcular — deducciones y aportes");
 eq($c['faov_trabajador'], 2.51, 'FAOV trabajador = 1% del total quincenal (250,65)');
 check(abs($c['total_deducciones'] - ($c['sso_trabajador'] + $c['faov_trabajador'] + $c['lrppf_trabajador'])) < 0.02,
       'total deducciones = SSO + FAOV + LRPPF');
@@ -152,7 +168,7 @@ check(abs($c5['sso_trabajador'] - $c4['sso_trabajador'] * 5 / 4) < 0.02, 'SSO es
 eq($c5['faov_trabajador'], $c4['faov_trabajador'], 'FAOV NO depende de las semanas (va sobre el total quincenal)');
 eq($c5['total_sueldo_normal'], $c4['total_sueldo_normal'], 'las semanas no alteran el sueldo normal');
 
-echo "\n== Nomina::calcular — alícuotas y divisas ==\n";
+seccion("Nomina::calcular — alícuotas y divisas");
 $c6 = Nomina::calcular([
     'sueldo_base_mensual'  => 376,
     'pct_antiguedad'       => 30,
@@ -173,7 +189,7 @@ $c7 = Nomina::calcular(['sueldo_base_mensual' => 376, 'divisas' => 100, 'tasa_do
 eq($c7['bono_responsabilidad'], 1829.00, 'bono responsabilidad = (100 divisas x 36,58) / 2');
 eq($c['bono_responsabilidad'], 0.00, 'sin divisas registradas no hay bono de responsabilidad');
 
-echo "\n== Nomina::calcular — comisión de servicio ==\n";
+seccion("Nomina::calcular — comisión de servicio");
 $cc = Nomina::calcular([
     'sueldo_base_mensual'       => 376,
     'pct_antiguedad'            => 30,
@@ -189,7 +205,7 @@ $cc2 = Nomina::calcular([
 ], $PN);
 eq($cc2['diferencia_comision'], 0.00, 'si la dependencia paga más, la diferencia no se vuelve negativa');
 
-echo "\n== Nomina::codigoGrado (mapeo de nivel académico) ==\n";
+seccion("Nomina::codigoGrado (mapeo de nivel académico)");
 eq(Nomina::codigoGrado('TSU'),           'TSU',   'TSU → TSU');
 eq(Nomina::codigoGrado('Ingeniero'),     'PROF',  'Ingeniero → PROF (profesional)');
 eq(Nomina::codigoGrado('Licenciado'),    'PROF',  'Licenciado → PROF');
@@ -205,7 +221,7 @@ check(Nomina::codigoGrado(null)            === null, 'sin nivel académico → n
 check(Nomina::codigoGrado('')              === null, 'nivel académico vacío → null');
 eq(Nomina::codigoGrado('Universitario', 'PROF'), 'PROF', 'la corrección manual de la ficha manda sobre el mapeo');
 
-echo "\n== Nomina::tipoPersonal (5 tipos = 5 hojas del formato) ==\n";
+seccion("Nomina::tipoPersonal (5 tipos = 5 hojas del formato)");
 $mk = fn(array $x) => (object)array_merge(
     ['institucion_origen' => 'IMATUR', 'nivel_jerarquico' => 'Adscrito',
      'tipo_contrato' => 'Fijo', 'clasificacion' => 'Empleado'], $x);
@@ -219,7 +235,7 @@ eq(Nomina::tipoPersonal($mk(['institucion_origen' => 'Gobernación'])),    'Comi
 eq(Nomina::tipoPersonal($mk(['institucion_origen' => 'Alcaldía', 'nivel_jerarquico' => 'Dirección'])),
    'Comisión de Servicio', 'un director en comisión va a la hoja de Comisión, no a Alto Nivel');
 
-echo "\n== Nomina::cobraResponsabilidad (solo alto nivel, 2026-10-11) ==\n";
+seccion("Nomina::cobraResponsabilidad (solo alto nivel, 2026-10-11)");
 check(Nomina::cobraResponsabilidad($mk(['nivel_jerarquico' => 'Dirección'])), 'director fijo → cobra');
 check(Nomina::cobraResponsabilidad($mk(['nivel_jerarquico' => 'Presidencia', 'tipo_contrato' => 'Contratado'])), 'alto nivel contratado → cobra');
 check(Nomina::cobraResponsabilidad($mk(['institucion_origen' => 'Alcaldía', 'nivel_jerarquico' => 'Dirección'])), 'director EN COMISIÓN → cobra (va en la hoja de Comisión, pero es alto nivel)');
@@ -227,7 +243,7 @@ check(!Nomina::cobraResponsabilidad($mk(['institucion_origen' => 'Gobernación',
 check(!Nomina::cobraResponsabilidad($mk(['nivel_jerarquico' => 'Coordinación'])), 'coordinador de IMATUR → no cobra');
 check(Nomina::cobraResponsabilidad((object)['nivel_cargo' => 'Dirección']), 'acepta el alias nivel_cargo de Empleado::find()');
 
-echo "\n== BonoVacacional::condicion (N-1: los días van por fijo/contratado, mig. 085) ==\n";
+seccion("BonoVacacional::condicion (N-1: los días van por fijo/contratado, mig. 085)");
 eq(BonoVacacional::condicion($mk([])),                                   'Fijo',       'empleado fijo → Fijo (85)');
 eq(BonoVacacional::condicion($mk(['clasificacion' => 'Obrero'])),        'Fijo',       'obrero fijo → Fijo (85)');
 eq(BonoVacacional::condicion($mk(['nivel_jerarquico' => 'Dirección'])), 'Fijo',       'alto nivel fijo → Fijo (85)');
@@ -235,7 +251,7 @@ eq(BonoVacacional::condicion($mk(['nivel_jerarquico' => 'Dirección', 'tipo_cont
    'Contratado', 'alto nivel contratado → Contratado (45)');
 eq(BonoVacacional::condicion($mk(['tipo_contrato' => 'Contratado'])),    'Contratado', 'contratado → Contratado (45)');
 
-echo "\n== Nomina::calcular — días del bono en la alícuota (base de la condición + años) ==\n";
+seccion("Nomina::calcular — días del bono en la alícuota (base de la condición + años)");
 $cv = Nomina::calcular(['sueldo_base_mensual' => 376, 'anios_administracion' => 4,
                         'dias_bono_vac_base' => 85, 'semanas' => 4], $PN);
 eq($cv['dias_habiles_bono_vac'], 89, 'fijo con 4 años → 85 + 4 = 89 días');
@@ -243,7 +259,7 @@ $cv = Nomina::calcular(['sueldo_base_mensual' => 376, 'anios_administracion' => 
                         'dias_bono_vac_base' => 45, 'semanas' => 4], $PN);
 eq($cv['dias_habiles_bono_vac'], 47, 'contratado con 2 años → 45 + 2 = 47 días');
 
-echo "\n== Nomina::aniosAdministracion ==\n";
+seccion("Nomina::aniosAdministracion");
 $e1 = (object)['fecha_ingreso' => '2020-01-01', 'fecha_ingreso_administracion' => '2010-06-01'];
 eq(Nomina::aniosAdministracion($e1, '2026-07-31'), 16, 'usa la fecha de administración pública, no la de IMATUR');
 $e2 = (object)['fecha_ingreso' => '2010-06-01', 'fecha_ingreso_administracion' => null];
@@ -257,7 +273,7 @@ eq(Nomina::aniosAdministracion($e3, '2026-07-31'), 0, 'ingreso futuro → 0 año
 // Sin esto, Carnaval y Semana Santa se cargan a mano cada año y, si nadie
 // lo hace, el conteo de días hábiles de vacaciones falla EN SILENCIO.
 
-echo "\n== Feriado::pascua (algoritmo Gregoriano anónimo) ==\n";
+seccion("Feriado::pascua (algoritmo Gregoriano anónimo)");
 // Fechas de referencia verificadas contra la mig. 071 y easter_date() de PHP.
 eq(Feriado::pascua(2026), '2026-04-05', 'Pascua 2026');
 eq(Feriado::pascua(2027), '2027-03-28', 'Pascua 2027');
@@ -278,7 +294,7 @@ if (function_exists('easter_date')) {
     check($coinciden, 'coincide con easter_date() de PHP en todo su rango (2026-2037)');
 }
 
-echo "\n== Feriado::movibles ==\n";
+seccion("Feriado::movibles");
 $m2026 = Feriado::movibles(2026);
 eq(count($m2026), 4, '4 feriados movibles por año');
 // Estas 4 fechas son exactamente las que cargó la mig. 071 a mano.
@@ -293,7 +309,7 @@ eq(array_keys(Feriado::movibles(2028)), ['2028-02-28', '2028-02-29', '2028-04-13
 
 // Cada día derivado tiene que caer en su día de semana: es la comprobación que
 // atrapa un offset equivocado, que de otro modo pasaría inadvertido.
-echo "\n== Feriado::movibles — cada día cae en su día de semana ==\n";
+seccion("Feriado::movibles — cada día cae en su día de semana");
 $diaSemanaOk = true; $anioFalla = null;
 foreach (range(2026, 2060) as $a) {
     $esperado = ['Lunes de Carnaval' => 'Mon', 'Martes de Carnaval' => 'Tue',
@@ -323,7 +339,7 @@ $PL = [
 ];
 $cerca = fn($a, $b, $tol = 1e-6) => abs((float)$a - (float)$b) < $tol;
 
-echo "\n== Liquidacion::calcularMes — fila 17 de INTERESES ==\n";
+seccion("Liquidacion::calcularMes — fila 17 de INTERESES");
 $f17 = Liquidacion::calcularMes([
     'bono_transporte' => 12.5, 'dias_alic_vac' => 79, 'dias_alic_fin' => 120,
     'dias_deposito' => 15, 'anticipo' => 91,
@@ -337,7 +353,7 @@ check($cerca($f17['saldo_antes_interes'], -81.29513888888889), 'N17 = saldo ante
 check($cerca($f17['interes'], -3.8059674189814814),         'P17 interés = N × tasa BCV mensual %');
 check($cerca($f17['saldo'], -85.10110630787037),            'Q17 saldo = N + P');
 
-echo "\n== Liquidacion::calcularMeses — encadenado filas 15-18 ==\n";
+seccion("Liquidacion::calcularMeses — encadenado filas 15-18");
 $fila = fn($mes, $transp) => ['mes' => $mes, 'bono_transporte' => $transp, 'dias_alic_vac' => 79,
                               'dias_alic_fin' => 120, 'dias_deposito' => 0, 'anticipo' => 0];
 $cadena = [$fila('2022-01-01', 1.75), $fila('2022-02-01', 1.75), $fila('2022-03-01', 12.5), $fila('2022-04-01', 12.5)];
@@ -358,7 +374,7 @@ unset($tasasPlantilla['2022-04']);
 eq(Liquidacion::calcularMeses($cadena, $tasasPlantilla, $PL)['totales']['sin_tasa'], ['2022-04'],
    'un mes con saldo y sin tasa se reporta (no se inventa la tasa)');
 
-echo "\n== Liquidacion::calcularMes — cambios de días de la plantilla ==\n";
+seccion("Liquidacion::calcularMes — cambios de días de la plantilla");
 $f24 = Liquidacion::calcularMes(['bono_transporte' => 12.5, 'dias_alic_vac' => 80, 'dias_alic_fin' => 120, 'dias_deposito' => 6], 0.0, null, $PL);
 check($cerca($f24['salario_integral'], 0.6481481481481481), 'K24 con 80 días de bono vacacional');
 check($cerca($f24['monto_deposito'], 3.888888888888889),    'M24 = K × 6 días adicionales');
@@ -366,7 +382,7 @@ check($f24['interes'] === 0.0,                              'sin tasa → inter�
 $f27 = Liquidacion::calcularMes(['bono_transporte' => 12.5, 'dias_alic_vac' => 80, 'dias_alic_fin' => 150], 0.0, null, $PL);
 check($cerca($f27['alic_fin'], 0.1736111111111111),         'J27 con 150 días de aguinaldo');
 
-echo "\n== Liquidacion::diasDeposito (art. 142 a/b) ==\n";
+seccion("Liquidacion::diasDeposito (art. 142 a/b)");
 eq(Liquidacion::diasDeposito('2020-01-10', '2020-01-01', '2025-06-30', $PL), 0.0,  'enero (no cierra trimestre) → 0');
 eq(Liquidacion::diasDeposito('2020-01-10', '2020-03-01', '2025-06-30', $PL), 15.0, 'marzo cierra trimestre → 15');
 eq(Liquidacion::diasDeposito('2020-02-10', '2020-03-01', '2025-06-30', $PL), 10.0, 'trimestre incompleto → 5 por mes trabajado');
@@ -383,14 +399,14 @@ eq(Liquidacion::diasDeposito('2020-01-10', '2022-01-01', '2025-06-30', ['liq_dia
 eq(Liquidacion::diasDeposito('2020-01-10', '2020-03-01', '2025-06-30', ['liq_dias_garantia_trimestre' => 30] + $PL), 30.0,
    'configurable: 30 días por trimestre si cambia la regla');
 
-echo "\n== Liquidacion::diasRetroactivo (art. 142 c) ==\n";
+seccion("Liquidacion::diasRetroactivo (art. 142 c)");
 eq(Liquidacion::diasRetroactivo(3, 6, 0, $PL), 90.0,  '3 años y 6 meses justos → 90 (la fracción no supera 6 meses)');
 eq(Liquidacion::diasRetroactivo(3, 6, 1, $PL), 120.0, '3 años, 6 meses y 1 día → 120');
 eq(Liquidacion::diasRetroactivo(3, 7, 0, $PL), 120.0, '3 años y 7 meses → 120');
 eq(Liquidacion::diasRetroactivo(3, 4, 0, ['liq_meses_fraccion_retroactivo' => 3] + $PL), 120.0,
    'configurable: umbral de la fracción');
 
-echo "\n== Liquidacion::calcularResumen (hoja FORMATO, art. 142 d) ==\n";
+seccion("Liquidacion::calcularResumen (hoja FORMATO, art. 142 d)");
 $res = Liquidacion::calcularResumen([
     'sueldo_base' => 300, 'dias_alic_vac' => 85, 'dias_alic_fin' => 150,
     'anios' => 3, 'meses' => 7, 'dias' => 0,
@@ -408,14 +424,14 @@ $res2 = Liquidacion::calcularResumen(['sueldo_base' => 300, 'dias_alic_vac' => 8
                                        'anios' => 3, 'meses' => 7, 'monto_garantia' => 1000], $PL);
 eq($res2['antiguedad_aplicada'], 'retroactivo', 'si el retroactivo es mayor, se paga el retroactivo');
 
-echo "\n== Liquidacion::calcularMora (hoja INTERES DE MORA) ==\n";
+seccion("Liquidacion::calcularMora (hoja INTERES DE MORA)");
 $mora = Liquidacion::calcularMora(1000, '2026-07-15', '2026-09-20', ['2026-08' => 58.35, '2026-09' => 60]);
 eq($mora['total'], 98.6, 'agosto 4,86 % (truncado) + septiembre 5,00 % sobre 1.000');
 eq(count($mora['meses']), 2, 'cuenta desde el mes siguiente al egreso hasta el del pago');
 eq(Liquidacion::calcularMora(1000, '2026-07-15', null, [])['total'], 0.0, 'sin fecha de pago no hay mora');
 eq(Liquidacion::calcularMora(1000, '2026-07-15', '2026-08-10', [])['sin_tasa'], ['2026-08'], 'mes sin tasa → se reporta');
 
-echo "\n== Liquidacion::mesesCompletos / tiempoServicio ==\n";
+seccion("Liquidacion::mesesCompletos / tiempoServicio");
 eq(Liquidacion::mesesCompletos('2026-01-01', '2026-06-30'), 6, 'enero a fin de junio = 6 meses completos');
 eq(Liquidacion::mesesCompletos('2026-01-01', '2026-06-29'), 5, 'un día antes de cerrar junio = 5');
 eq(Liquidacion::tiempoServicio('2020-01-10', '2023-08-25'), ['anios' => 3, 'meses' => 7, 'dias' => 15], 'tiempo laboral: años, meses y días');
@@ -423,7 +439,7 @@ eq(Liquidacion::tiempoServicio('2020-01-10', '2023-08-25'), ['anios' => 3, 'mese
 // =====================================================================
 // Bienes — codificación propia (mig. 087, R-12 · C-1)
 // =====================================================================
-echo "\n== CodificacionBienes::calcularSiguiente ==\n";
+seccion("CodificacionBienes::calcularSiguiente");
 eq(CodificacionBienes::calcularSiguiente([], 171, 3), '172', 'sin bienes: el punto de partida + 1');
 eq(CodificacionBienes::calcularSiguiente(['084', '171', '131'], 150, 3), '172', 'el mayor registrado manda si supera al punto de partida');
 eq(CodificacionBienes::calcularSiguiente(['084', '131'], 171, 3), '172', 'el punto de partida manda si supera a lo registrado');
@@ -440,7 +456,7 @@ eq(CodificacionBienes::formatear(84, 3), '084', 'formatear 84 → 084');
 // =====================================================================
 // Las dos frases de referencia están copiadas del documento de donación
 // firmado (2026-02-18): el sistema debe escribirlas IGUAL que el papel.
-echo "\n== Util::numeroALetras / montoALetras / fechaEnLetras ==\n";
+seccion("Util::numeroALetras / montoALetras / fechaEnLetras");
 eq(Util::numeroALetras(0), 'cero', '0 → cero');
 eq(Util::numeroALetras(16), 'dieciséis', '16 → dieciséis (con tilde)');
 eq(Util::numeroALetras(100), 'cien', '100 → cien (no «ciento»)');
@@ -454,7 +470,7 @@ eq(Util::montoALetras(19025.28), 'DIECINUEVE MIL VEINTICINCO BOLÍVARES CON VEIN
 eq(Util::montoALetras(1000), 'MIL BOLÍVARES', 'sin céntimos, los omite');
 eq(Util::fechaEnLetras('2026-02-18'), 'a los Dieciocho (18) días del mes de Febrero de Dos Mil Veintiséis (2026)', 'fecha del documento de donación');
 
-echo "\n== Util::dispositivo (bitácora de accesos, mig. 089) ==\n";
+seccion("Util::dispositivo (bitácora de accesos, mig. 089)");
 // Los dos primeros son los User-Agent reales del 2026-10-13 (teléfono y PC).
 eq(Util::dispositivo('Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Mobile Safari/537.36'),
    'Teléfono · Android · Chrome', 'teléfono Android con Chrome');
@@ -472,7 +488,7 @@ eq(Util::dispositivo('', ''), '', 'vacío con marcador propio (export)');
 // =====================================================================
 // Validaciones del servidor (Controller)
 // =====================================================================
-echo "\n== Controller::emailValido / telefonoValido / rifValido / normalizarRif ==\n";
+seccion("Controller::emailValido / telefonoValido / rifValido / normalizarRif");
 $ctl = new class extends Controller {
     public function __construct() {}
     public function email($x) { return $this->emailValido($x); }
@@ -496,7 +512,7 @@ eq($ctl->nrif('g200084987'), 'G-20008498-7', 'normaliza el RIF a L-NNNNNNNN-N');
 // =====================================================================
 // Bienes: código compuesto y descripción oficial (mig. 062, 075)
 // =====================================================================
-echo "\n== Inventario::componerCodigo / descripcionOficial ==\n";
+seccion("Inventario::componerCodigo / descripcionOficial");
 eq(Inventario::componerCodigo('2', '01', '108', '084'), '2-01-108-084', 'compone el código como el BM-1');
 check(Inventario::componerCodigo('2', '01', '', '084') === null, 'si falta una parte, no hay código');
 eq(Inventario::descripcionOficial((object)['nombre' => 'Aire acondicionado', 'descripcion' => 'color beige',
@@ -507,7 +523,7 @@ eq(Inventario::descripcionOficial((object)['nombre' => 'Aire acondicionado', 'de
 // =====================================================================
 // RRHH: elegible a fijo (3C) y anti-inyección de columnas (deuda técnica §5.2)
 // =====================================================================
-echo "\n== Empleado::elegibleParaFijo ==\n";
+seccion("Empleado::elegibleParaFijo");
 $cont = fn(array $x) => (object)($x + ['tipo_contrato' => 'Contratado', 'institucion_origen' => 'IMATUR',
                                         'fecha_ingreso' => diasAtras('-6 years'), 'fecha_ingreso_administracion' => null, 'fecha_egreso' => null]);
 check(Empleado::elegibleParaFijo($cont([])), 'contratado de IMATUR con 6 años → elegible (umbral 5)');
@@ -516,7 +532,7 @@ check(Empleado::elegibleParaFijo($cont(['institucion_origen' => 'Gobernación', 
 check(!Empleado::elegibleParaFijo($cont(['tipo_contrato' => 'Fijo'])), 'un fijo no es «elegible a fijo»');
 check(!Empleado::elegibleParaFijo($cont(['fecha_egreso' => '2026-01-01'])), 'un egresado no');
 
-echo "\n== Taller::actualizarPersona — lista blanca de columnas ==\n";
+seccion("Taller::actualizarPersona — lista blanca de columnas");
 try { Taller::actualizarPersona(1, ['cedula' => '123'], 1); check(false, 'debió rechazar «cedula»'); }
 catch (InvalidArgumentException $e) { check(true, 'rechaza «cedula» (la identidad no se cambia por esta vía)'); }
 try { Taller::actualizarPersona(1, ['nombre = nombre; --' => 'x'], 1); check(false, 'debió rechazar una clave inyectada'); }
@@ -524,7 +540,7 @@ catch (InvalidArgumentException $e) { check(true, 'rechaza una clave que intenta
 check(Taller::COLUMNAS_PERSONA_EDITABLES === ['nombre', 'apellido', 'telefono', 'correo', 'genero', 'fecha_nacimiento', 'parroquia_id', 'direccion'],
       'las columnas permitidas son exactamente las que usan talleres y rutas');
 
-echo "\n== Taller::cuerpoOficioPropuesto (oficio de formación, D-NEW01) ==\n";
+seccion("Taller::cuerpoOficioPropuesto (oficio de formación, D-NEW01)");
 $tOf = (object)['nombre' => 'Atención al turista', 'tipo_actividad' => 'Charla', 'fecha_inicio' => '2026-10-20',
                 'hora_inicio' => '09:00:00', 'ubicacion' => 'U.E. Antonio José de Sucre', 'es_interna' => false, 'tipo_ente' => 'Escuela'];
 $cOf = Taller::cuerpoOficioPropuesto($tOf);
@@ -536,7 +552,7 @@ $cOf2 = Taller::cuerpoOficioPropuesto($tOf);
 check(strpos($cOf2, 'el taller «') !== false, 'artículo masculino para «taller»');
 check(strpos($cOf2, 'dirigida a') === false, 'una actividad interna no menciona público externo');
 
-echo "\n== Nomina::diasAguinaldoEn (días del aguinaldo por año, mig. 092) ==\n";
+seccion("Nomina::diasAguinaldoEn (días del aguinaldo por año, mig. 092)");
 $escAg = [1900 => 120.0, 2023 => 150.0];
 eq(Nomina::diasAguinaldoEn($escAg, 2015), 120.0, '2015 → 120 (hasta 2022)');
 eq(Nomina::diasAguinaldoEn($escAg, 2022), 120.0, '2022 → 120 (último año del tramo)');
@@ -550,11 +566,79 @@ $rAg150 = Nomina::calcular(['sueldo_base_mensual' => 3600, 'dias_bono_fin_anio' 
 check(abs($rAg150['alicuota_bono_fin_anio'] / $rAg['alicuota_bono_fin_anio'] - 150 / 120) < 0.01,
       'la alícuota de fin de año usa los días del año que recibe');
 
-echo "\n== sigtur_uid (ids únicos para label[for] en bucles) ==\n";
+
+seccion('Indicador::estado (semáforo de los indicadores, pre-defensa 2026-12-09)');
+eq(Indicador::estado(95.0, Indicador::ALTO, 90, 70), Indicador::DESEABLE, 'más es mejor: 95 con deseable 90 → deseable');
+eq(Indicador::estado(90.0, Indicador::ALTO, 90, 70), Indicador::DESEABLE, 'más es mejor: el límite deseable cuenta como deseable');
+eq(Indicador::estado(80.0, Indicador::ALTO, 90, 70), Indicador::PRECAUCION, 'más es mejor: entre 70 y 90 → precaución');
+eq(Indicador::estado(70.0, Indicador::ALTO, 90, 70), Indicador::PRECAUCION, 'más es mejor: el límite de peligro aún es precaución');
+eq(Indicador::estado(69.9, Indicador::ALTO, 90, 70), Indicador::PELIGRO, 'más es mejor: bajo 70 → peligro');
+eq(Indicador::estado(5.0, Indicador::BAJO, 10, 25), Indicador::DESEABLE, 'menos es mejor: 5 con deseable < 10 → deseable');
+eq(Indicador::estado(10.0, Indicador::BAJO, 10, 25), Indicador::PRECAUCION, 'menos es mejor: 10 ya no es < 10 → precaución');
+eq(Indicador::estado(25.0, Indicador::BAJO, 10, 25), Indicador::PRECAUCION, 'menos es mejor: 25 es el tope de precaución');
+eq(Indicador::estado(25.1, Indicador::BAJO, 10, 25), Indicador::PELIGRO, 'menos es mejor: sobre 25 → peligro');
+eq(Indicador::estado(null, Indicador::ALTO, 90, 70), Indicador::SIN_DATOS, 'sin valor → sin datos');
+
+seccion('Indicador::pct / num / franjas');
+eq(Indicador::pct(1, 3), 33.3, '1 de 3 → 33,3 %');
+eq(Indicador::pct(5, 0), null, 'denominador cero → sin porcentaje (no divide entre cero)');
+eq(Indicador::num(12.0), '12', 'entero sin decimales');
+eq(Indicador::num(12.5), '12,5', 'decimal con coma');
+eq(Indicador::franjas(Indicador::ALTO, 90, 70), ['peligro' => '< 70%', 'precaucion' => '70–89,9%', 'deseable' => '≥ 90%'], 'franjas de un indicador «más es mejor»');
+eq(Indicador::franjas(Indicador::BAJO, 10, 25), ['peligro' => '> 25%', 'precaucion' => '10–25%', 'deseable' => '< 10%'], 'franjas de un indicador «menos es mejor»');
+eq(Indicador::estadoDeColor('#DC2626'), Indicador::PELIGRO, 'rojo del semáforo → peligro');
+check(count(Indicador::recomendaciones('impuntualidad')) >= 2, 'un indicador en alerta trae al menos dos recomendaciones');
+check(Indicador::recomendaciones('no-existe') === [], 'una clave desconocida no trae recomendaciones');
+
+seccion('Cmi (Cuadro de Mando Integral, mig. 099)');
+check(count(Cmi::definiciones()) === 8, 'el CMI tiene los 8 indicadores del Mapa Estratégico');
+$porPersp = array_count_values(array_column(Cmi::definiciones(), 'perspectiva'));
+check($porPersp === ['impacto' => 2, 'cliente' => 2, 'procesos' => 2, 'aprendizaje' => 2], 'dos indicadores por cada una de las 4 perspectivas');
+$cfgCmi = ['cmi_cancelacion_deseable' => ['valor' => '8'], 'cmi_cancelacion_peligro' => ['valor' => '20']];
+eq(Cmi::limites('cancelacion', $cfgCmi), [Indicador::BAJO, 8.0, 20.0], 'lee los límites editados en Configuración');
+$cfgMal = ['cmi_cancelacion_deseable' => ['valor' => '30'], 'cmi_cancelacion_peligro' => ['valor' => '20']];
+eq(Cmi::limites('cancelacion', $cfgMal), [Indicador::BAJO, 10.0, 25.0], 'límites cruzados → vuelve a los del tomo (10 / 25)');
+$cfgTxt = ['cmi_ocupacion_deseable' => ['valor' => 'abc'], 'cmi_ocupacion_peligro' => ['valor' => '150']];
+eq(Cmi::limites('ocupacion', $cfgTxt), [Indicador::ALTO, 80.0, 65.0], 'valores no válidos → los del tomo (80 / 65)');
+eq(Cmi::evaluar('ocupacion', 78.7, $cfgTxt)['estado'], Indicador::PRECAUCION, 'ocupación 78,7 % → precaución');
+eq(Cmi::evaluar('visitas', 80.0)['estado'], Indicador::INFORMATIVO, 'visitas atendidas es informativo (sin rangos en el tomo)');
+eq(Cmi::claveInstitucion('  U.E. "Antonio José de Sucre" '), Cmi::claveInstitucion('ue antonio jose de sucre'), 'la misma institución escrita distinto cuenta una vez');
+
+seccion('Amonestacion: fundamento legal (art. 79 LOTTT, mig. 099)');
+check(count(Amonestacion::FUNDAMENTOS) === 11, 'el catálogo trae los 11 literales (a–k) del art. 79');
+eq(Amonestacion::etiquetaArticulo('79-f'), 'Artículo 79, literal f', 'etiqueta del literal f');
+eq(Amonestacion::etiquetaArticulo('80-z'), '', 'un literal que no existe no se cita');
+check(str_contains((string)Amonestacion::textoFundamento('79-f'), 'tres días hábiles'), 'el texto del literal f es el de la ley');
+eq(Amonestacion::FUNDAMENTO_POR_FALTA['Inasistencia injustificada'], '79-f', 'inasistencia injustificada → literal f');
+eq(Amonestacion::FUNDAMENTO_POR_FALTA['Incumplimiento de reglas'], '79-i', 'incumplimiento de reglas → literal i');
+
+seccion("sigtur_uid (ids únicos para label[for] en bucles)");
 $u1 = sigtur_uid('am fecha'); $u2 = sigtur_uid('am fecha');
 check($u1 !== $u2, 'dos llamadas dan ids distintos');
 check((bool)preg_match('/^[A-Za-z0-9_-]+$/', $u1), 'el id solo lleva caracteres válidos (quita espacios)');
 
 echo "\n" . str_repeat('-', 48) . "\n";
 echo "$tests pruebas ejecutadas, $fails fallo(s).\n";
+
+// ── Registro para el tomo (--registro=ruta.md) ─────────────────────────────
+foreach ($argv as $arg) {
+    if (strpos($arg, '--registro=') !== 0) continue;
+    $ruta = substr($arg, 11);
+    $md = fn($t) => str_replace(['|', "\n"], ['\\|', ' '], (string)$t);
+    $porMod = [];
+    foreach ($registro as $r) $porMod[$r[0]] = ($porMod[$r[0]] ?? 0) + 1;
+    $out  = "# Registro de pruebas automatizadas — SIGTUR-IMATUR\n\n";
+    $out .= "Generado por `php tests/run.php --registro=...` el " . date('d/m/Y \a \l\a\s H:i') . " (PHP " . PHP_VERSION . ").\n\n";
+    $out .= "Las pruebas verifican la lógica de cálculo y las reglas de negocio sin tocar la base de datos ";
+    $out .= "(runner propio, sin dependencias). **Resultado: $tests casos ejecutados, " . ($tests - $fails) . " aprobados, $fails fallidos.**\n\n";
+    $out .= "## Resumen por módulo\n\n| Módulo / función probada | Casos |\n|---|---:|\n";
+    foreach ($porMod as $m => $c) $out .= '| ' . $md($m) . " | $c |\n";
+    $out .= "\n## Detalle de casos\n\n| ID | Módulo / función | Caso de prueba | Esperado | Obtenido | Resultado |\n|---|---|---|---|---|---|\n";
+    foreach ($registro as $i => [$mod, $caso, $esp, $obt, $ok]) {
+        $out .= sprintf("| PA-%03d | %s | %s | %s | %s | %s |\n", $i + 1, $md($mod), $md($caso),
+            $md($esp ?? 'Se cumple'), $md($obt ?? ($ok ? 'Se cumple' : 'No se cumple')), $ok ? 'Aprobada' : '**Fallida**');
+    }
+    file_put_contents($ruta, $out);
+    echo "Registro escrito en $ruta\n";
+}
 exit($fails > 0 ? 1 : 0);

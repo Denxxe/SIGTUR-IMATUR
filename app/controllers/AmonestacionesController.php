@@ -81,6 +81,8 @@ class AmonestacionesController extends Controller {
                 'fecha'           => date('Y-m-d'),
                 'motivo'          => $motivo,
                 'id_falta_origen' => $idFalta,
+                // El literal del art. 79 LOTTT lo elige RRHH en el modal; si no, el sugerido por el tipo de falta.
+                'articulo'        => $_POST['articulo'] ?? (Amonestacion::FUNDAMENTO_POR_FALTA[$falta->tipo ?? ''] ?? ''),
             ], $this->getUserId());
             flash('global_msg', 'Amonestación generada a partir de la falta.');
         } catch (Exception $e) {
@@ -111,6 +113,40 @@ class AmonestacionesController extends Controller {
             flash('global_msg', 'Amonestación anulada.', 'warning');
         } catch (Exception $e) { flash('global_msg', 'No se pudo anular: ' . $e->getMessage(), 'danger'); }
         $this->volver($idEmpleado);
+    }
+
+    /**
+     * Acta de Amonestación imprimible (PDF desde el navegador), con el
+     * fundamento legal de la LOTTT (pre-defensa 2026-12-09). La primera vez
+     * le asigna su número AMON-NNN/AAAA.
+     */
+    public function acta($id) {
+        try {
+            $a = Amonestacion::find((int)$id);
+            if (!$a) throw new Exception('La amonestación no existe.');
+            $empleado = Empleado::find((int)$a->id_empleado);
+            if (!$empleado) throw new Exception('El empleado de la amonestación no existe.');
+            if ($a->is_active && empty($a->numero)) {
+                Amonestacion::asegurarNumero((int)$a->id, $this->getUserId());
+                $a = Amonestacion::find((int)$a->id);
+            }
+            $activas = Amonestacion::porEmpleado((int)$a->id_empleado);
+            // Lugar de esta amonestación entre las activas del trabajador (la 1.ª es la más antigua).
+            $orden = 0;
+            foreach (array_reverse($activas) as $n => $x) if ((int)$x->id === (int)$a->id) $orden = $n + 1;
+            $this->view('amonestaciones/acta', [
+                'amonestacion' => $a,
+                'empleado'     => $empleado,
+                'falta'        => !empty($a->id_falta_origen) ? Falta::find((int)$a->id_falta_origen) : null,
+                'activas'      => count($activas),
+                'orden'        => $orden,
+                'limite'       => Amonestacion::limiteDespido(),
+                'config'       => ConfigSistema::getAll(),
+            ]);
+        } catch (Exception $e) {
+            flash('global_msg', 'No se pudo generar el acta: ' . $e->getMessage(), 'danger');
+            header('Location: ' . URL_ROOT . '/amonestaciones/index');
+        }
     }
 
     /** Vuelve al detalle del empleado si se conoce, si no al roster. */

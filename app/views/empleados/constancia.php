@@ -111,8 +111,11 @@ $desemp  = $egresado ? 'desempeñó el cargo' : 'desempeña el cargo';
         <?php case 'egreso': ?>
             prestó sus servicios en esta institución desempeñando el cargo de <strong><?php echo $cargo; ?></strong>,
             adscrito(a) a <strong><?php echo $depto; ?></strong>, desde el <strong><?php echo $fechaIngreso; ?></strong>
-            hasta el <strong><?php echo $fechaEgreso; ?></strong>, fecha en la cual cesó en sus funciones por motivo de
-            <strong><?php echo $motivoEg; ?></strong><?php echo $tsTxt; ?>.
+            hasta el <strong><?php echo $fechaEgreso; ?></strong>, fecha en la cual cesó en sus funciones<?php echo $tsTxt; ?>,
+            siendo su último salario devengado: <strong>_______________________________</strong>.
+            <?php /* El art. 84 LOTTT fija el contenido de esta constancia (duración, último
+                     salario y oficio) y prohíbe «ninguna otra mención»: el motivo del egreso
+                     ya no se imprime (2026-12-09). */ ?>
             <?php break; ?>
 
         <?php case 'bancaria': ?>
@@ -129,8 +132,14 @@ $desemp  = $egresado ? 'desempeñó el cargo' : 'desempeña el cargo';
     <?php endswitch; ?>
   </div>
 
+  <?php
+  // Fundamento legal por tipo de constancia (mig. 099, editable en /config). La de
+  // egreso trae por defecto el art. 84 LOTTT; las demás no citan ley salvo que
+  // Talento Humano lo indique.
+  $fundamento = trim($g('fundamento_constancia_' . $tipo));
+  ?>
   <div class="cierre">
-    Constancia que se expide a solicitud de la parte interesada, en <?php echo $v($data['fecha_hoy']); ?>.
+    Constancia que se expide a solicitud de la parte interesada<?php echo $fundamento !== '' ? ', de conformidad con ' . $v($fundamento) : ''; ?>, en <?php echo $v($data['fecha_hoy']); ?>.
   </div>
 
   <div class="firma">
