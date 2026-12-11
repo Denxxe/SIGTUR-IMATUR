@@ -519,7 +519,16 @@ function initSigturValidations() {
         if(form.dataset.validationAttached) return;
         
         form.addEventListener('submit', event => {
-            if (!form.checkValidity()) {
+            // Mismo criterio que el botón (toggleBtns): solo cuentan los campos
+            // visibles y habilitados. Con form.checkValidity() un `required` de un
+            // bloque oculto (p. ej. «Niño/a sin cédula» al inscribir a un adulto)
+            // bloqueaba el envío en silencio: el botón activo y nada pasaba.
+            let valido = true;
+            form.querySelectorAll('input, select, textarea').forEach(el => {
+                if (el.disabled || el.offsetParent === null) return;
+                if (!el.checkValidity()) valido = false;
+            });
+            if (!valido) {
                 event.preventDefault();
                 event.stopPropagation();
             }
@@ -828,17 +837,19 @@ function initEdadInput(input) {
         const min = input.dataset.edadMin ? parseInt(input.dataset.edadMin, 10) : null;
         const max = input.dataset.edadMax ? parseInt(input.dataset.edadMax, 10) : null;
         const hoy = new Date();
-        // Restricciones nativas del datepicker (refuerzan la validación)
-        if (min !== null) {
-            input.setAttribute('max', new Date(hoy.getFullYear() - min, hoy.getMonth(), hoy.getDate()).toISOString().split('T')[0]);
-        } else {
-            input.setAttribute('max', hoy.toISOString().split('T')[0]); // sin futuras
-        }
-        if (max !== null) {
-            input.setAttribute('min', new Date(hoy.getFullYear() - max - 1, hoy.getMonth(), hoy.getDate() + 1).toISOString().split('T')[0]);
-        } else {
-            input.removeAttribute('min');
-        }
+        // Restricciones nativas del datepicker (refuerzan la validación).
+        // Solo se tocan si cambian: reescribir min/max en cada tecla hace que
+        // Chrome reinicie el año a medio escribir (1985 quedaba en 0005).
+        const fijar = (attr, v) => {
+            if (v === null) { if (input.hasAttribute(attr)) input.removeAttribute(attr); }
+            else if (input.getAttribute(attr) !== v) input.setAttribute(attr, v);
+        };
+        fijar('max', min !== null
+            ? new Date(hoy.getFullYear() - min, hoy.getMonth(), hoy.getDate()).toISOString().split('T')[0]
+            : hoy.toISOString().split('T')[0]); // sin futuras
+        fijar('min', max !== null
+            ? new Date(hoy.getFullYear() - max - 1, hoy.getMonth(), hoy.getDate() + 1).toISOString().split('T')[0]
+            : null);
         const edad = sigturEdad(input.value);
         if (edad === null) { badge.textContent = ''; input.setCustomValidity(''); return; }
         let msg = '';
