@@ -19,6 +19,9 @@ class Vacacion extends Model {
     const ESTADO_DEFAULT  = 'Pendiente';
     const DIAS_BASE       = 15;
     const TOPE_DIAS       = 30;
+    /** Base legal del derecho a vacaciones (texto de ley, no parámetro). */
+    const FUNDAMENTO      = 'Fundamento legal: artículo 190 de la LOTTT (15 días hábiles de vacaciones más 1 día '
+        . 'por cada año de servicio, hasta 15 días adicionales). Los días excluyen fines de semana y feriados.';
     const ESTADO_BADGES   = [
         'Pendiente'  => 'sig-badge--warning',
         'Aprobado'   => 'sig-badge--info',

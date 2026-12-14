@@ -4,7 +4,7 @@
     <div class="page__title-block">
         <div class="page__eyebrow">RRHH · Talento Humano</div>
         <h1 class="page__title"><?php echo $data['titulo'] ?? 'Vacaciones'; ?></h1>
-        <p class="page__subtitle">Saldo de vacaciones del personal: 15 días hábiles base + 1 por año de servicio (tope 30). Las no disfrutadas se acumulan.</p>
+        <p class="page__subtitle">Saldo de vacaciones del personal: 15 días hábiles base + 1 por año de servicio (tope 30). Las no disfrutadas se acumulan.<br><span class="u-fs-12px"><?php echo htmlspecialchars(Vacacion::FUNDAMENTO); ?></span></p>
     </div>
     <div class="page__actions">
         <a href="<?php echo URL_ROOT; ?>/vacaciones/feriados" class="btn-sig btn-sig--ghost">

@@ -610,6 +610,7 @@ class NominaController extends Controller {
                 'Corte: ' . date('d/m/Y', strtotime($periodo->fecha_corte))
                 . ' · Cesta ticket: ' . $fmt($periodo->monto_cesta_ticket ?? 0)
                 . ' · "Total calculado" es la estimación del sistema; "Total confirmado" es la cifra oficial de Talento Humano');
+            $xlsx->filaFusionada(BonoVacacional::FUNDAMENTO, $ncol, XlsxMultiSheet::S_DATA);
             $xlsx->filaCeldas($encabezados, XlsxMultiSheet::S_HEADER);
             foreach ($filas as $i => $f) {
                 $tConf = $f->total_bono_vacacional;

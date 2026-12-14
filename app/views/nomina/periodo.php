@@ -35,6 +35,7 @@ $delta = $totConf - $totCalc;
                 mismo motor de la nómina quincenal. El <strong>total</strong> sigue siendo el que
                 confirma Talento Humano.
             </span>
+            <br><span class="u-fs-12px"><?php echo htmlspecialchars(BonoVacacional::FUNDAMENTO); ?></span>
         </p>
     </div>
     <div class="page__actions">

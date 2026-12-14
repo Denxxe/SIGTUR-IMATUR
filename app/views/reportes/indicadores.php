@@ -1523,7 +1523,7 @@ document.addEventListener('DOMContentLoaded', function () {
     }
     ?>
     apex('#chartEmpDepto', {
-        chart: { type: 'bar', height: 300, background: 'transparent', toolbar: { show: false } },
+        chart: { type: 'bar', height: Math.max(300, <?php echo count($lblD); ?> * 28), background: 'transparent', toolbar: { show: false } },
         series: [{ name: 'Empleados', data: <?php echo json_encode($valD); ?> }],
         xaxis: { categories: <?php echo json_encode($lblD); ?>, labels: axLbl },
         yaxis: { labels: { style: { colors: tp } } },

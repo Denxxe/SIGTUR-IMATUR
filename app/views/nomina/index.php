@@ -4,7 +4,7 @@
     <div class="page__title-block">
         <div class="page__eyebrow">RRHH · Talento Humano</div>
         <h1 class="page__title"><?php echo $data['titulo'] ?? 'Nómina — Bono Vacacional'; ?></h1>
-        <p class="page__subtitle">Registro y reporte del Bono Vacacional en el formato exacto que se envía a la Alcaldía. Talento Humano captura/verifica los montos; el sistema los organiza y exporta.</p>
+        <p class="page__subtitle">Registro y reporte del Bono Vacacional en el formato exacto que se envía a la Alcaldía. Talento Humano captura/verifica los montos; el sistema los organiza y exporta.<br><span class="u-fs-12px"><?php echo htmlspecialchars(BonoVacacional::FUNDAMENTO); ?></span></p>
     </div>
     <div class="page__actions">
         <a href="<?php echo URL_ROOT; ?>/nomina/quincenal" class="btn-sig btn-sig--ghost"><i class="bi bi-cash-stack"></i> Nómina quincenal</a>

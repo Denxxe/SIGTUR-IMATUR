@@ -28,6 +28,15 @@ class BonoVacacional extends Model
     const TIPOS = Nomina::TIPOS;
 
     /**
+     * Base legal que se imprime en la pantalla y en el Excel del bono
+     * (corrección de la pre-defensa: citar el artículo). Es texto de ley,
+     * no un parámetro: no va a /config, igual que Amonestacion::FUNDAMENTOS.
+     */
+    const FUNDAMENTO = 'Fundamento legal: artículo 192 de la LOTTT (bono vacacional mínimo de 15 días de salario '
+        . 'normal más 1 día por año de servicio, hasta 30). Los días que paga IMATUR a cada condición de '
+        . 'trabajador provienen de su contratación colectiva y se configuran en Nómina → Parámetros.';
+
+    /**
      * Días base del bono por CONDICIÓN del trabajador, no por tipo de personal
      * (respuesta N-1, 2026-10-06, mig. 085): fijo 85, contratado 45. El alto
      * nivel y la comisión de servicio siguen su propio contrato. Son cifras de

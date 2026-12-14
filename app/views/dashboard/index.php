@@ -630,7 +630,7 @@ document.addEventListener('DOMContentLoaded', function () {
 <?php if ($ve('personal') && !empty($lblEmp)): ?>
     <?php $maxEmp = max(array_merge($valEmp,[1])); ?>
     sigturGrafica('#chartEmpDepto', {
-        chart:{ type:'bar', height:220, background:'transparent', toolbar:{show:false} },
+        chart:{ type:'bar', height:Math.max(220, <?php echo count($lblEmp); ?> * 28), background:'transparent', toolbar:{show:false} },
         series:[{ name:'Empleados', data:<?php echo json_encode($valEmp); ?> }],
         xaxis:{
             categories:<?php echo json_encode($lblEmp); ?>,

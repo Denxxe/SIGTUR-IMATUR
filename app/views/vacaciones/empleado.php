@@ -12,6 +12,7 @@ $baseServ = Vacacion::fechaBaseServicio($e);
             C.I. <?php echo htmlspecialchars($e->cedula ?? '—'); ?> ·
             Ingreso a la administración: <strong><?php echo $baseServ ? date('d/m/Y', strtotime($baseServ)) : '—'; ?></strong>
             <?php if (!empty($e->fecha_ingreso_administracion)): ?><span class="sig-badge sig-badge--info" style="margin-left:6px">comisión</span><?php endif; ?>
+            <br><span class="u-fs-12px"><?php echo htmlspecialchars(Vacacion::FUNDAMENTO); ?></span>
         </p>
     </div>
     <div class="page__actions">
