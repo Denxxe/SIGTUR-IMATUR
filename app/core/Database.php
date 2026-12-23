@@ -4,12 +4,6 @@
  * Se ha eliminado la persistencia para evitar fugas de estado en transacciones.
  */
 class Database {
-    private $host = DB_HOST;
-    private $port = DB_PORT;
-    private $user = DB_USER;
-    private $pass = DB_PASS;
-    private $dbname = DB_NAME;
-
     private $dbh; // Database Handler
     private $stmt;
     private $error;
@@ -20,18 +14,8 @@ class Database {
             return;
         }
 
-        // Configurar DSN (Data Source Name)
-        $dsn = 'pgsql:host=' . $this->host . ';port=' . $this->port . ';dbname=' . $this->dbname;
-        
-        $options = array(
-            // PERSISTENCIA DESACTIVADA: Evita que múltiples objetos compartan estado transaccional inadvertidamente.
-            PDO::ATTR_PERSISTENT => false, 
-            PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-            PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_OBJ
-        );
-
         try {
-            $this->dbh = new PDO($dsn, $this->user, $this->pass, $options);
+            $this->dbh = self::abrir();
             // Misma zona que PHP (APP_TIMEZONE): NOW()/CURRENT_DATE en hora de Venezuela, no UTC.
             $this->dbh->exec('SET TIME ZONE ' . $this->dbh->quote(defined('APP_TIMEZONE') ? APP_TIMEZONE : 'America/Caracas'));
         } catch (PDOException $e) {
@@ -41,11 +25,37 @@ class Database {
             if (PHP_SAPI === 'cli') {
                 fwrite(STDERR, 'Error de conexión con la base de datos.' . PHP_EOL);
             } else {
-                http_response_code(500);
-                echo 'Error de conexión con la base de datos. Contacte al administrador.';
+                if (!headers_sent()) http_response_code(500);
+                echo '<!doctype html><html lang="es"><head><meta charset="utf-8">'
+                   . '<meta name="viewport" content="width=device-width, initial-scale=1">'
+                   . '<title>Sin conexión - SIGTUR-IMATUR</title></head><body>'
+                   . '<div style="font-family:system-ui,Segoe UI,sans-serif;max-width:480px;margin:12vh auto;text-align:center;color:#334155;padding:0 1rem;">'
+                   . '<h1 style="font-size:1.4rem;margin-bottom:.5rem;">Sin conexión con el sistema</h1>'
+                   . '<p>Error de conexión con la base de datos. Intente más tarde; si el problema persiste, contacte al administrador.</p>'
+                   . '</div></body></html>';
             }
             exit(1);
         }
+    }
+
+    /** Abre la conexión PDO. Lanza PDOException si el servidor no responde. */
+    private static function abrir(): PDO {
+        $dsn = 'pgsql:host=' . DB_HOST . ';port=' . DB_PORT . ';dbname=' . DB_NAME;
+        return new PDO($dsn, DB_USER, DB_PASS, array(
+            // PERSISTENCIA DESACTIVADA: Evita que múltiples objetos compartan estado transaccional inadvertidamente.
+            PDO::ATTR_PERSISTENT => false,
+            PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+            PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_OBJ
+        ));
+    }
+
+    /**
+     * Comprueba que la base de datos responde; si no, lanza PDOException.
+     * El constructor corta la petición cuando no hay conexión: quien quiera dar
+     * su propio aviso (el acceso) llama a esto antes.
+     */
+    public static function probar(): void {
+        self::abrir();
     }
 
     /**

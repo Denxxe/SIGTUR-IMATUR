@@ -390,6 +390,18 @@ $hayFiltro = ($data['f_categoria'] ?? 0) || ($data['f_ubicacion'] ?? 0)
                         </select>
                         <small class="u-c-text-tertiary u-fs-12px">¿No está? Agrégala en <a href="<?php echo URL_ROOT; ?>/inventario/codificacion#catalogo">Codificación</a>.</small>
                     </div></div>
+                    <?php else: ?>
+                    <div class="col-12"><div class="sig-field"><label class="sig-field__label" for="cod_bm1">BM-1 de procedencia <span class="req">*</span></label>
+                        <select name="id_consolidado_bm1" id="cod_bm1" class="sig-select" required>
+                            <option value="">— Seleccione —</option>
+                            <?php foreach ($data['consolidados'] ?? [] as $c): ?>
+                                <option value="<?php echo (int)$c->id; ?>">
+                                    <?php echo htmlspecialchars($c->fecha_recepcion . ($c->referencia ? ' · ' . $c->referencia : '')); ?>
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
+                        <small class="u-c-text-tertiary u-fs-12px">¿No está? Regístralo primero en <a href="<?php echo URL_ROOT; ?>/inventario/consolidados">BM-1 recibidos</a>.</small>
+                    </div></div>
                     <?php endif; ?>
                     <div class="col-3"><div class="sig-field"><label class="sig-field__label" for="cod_g">Grupo <span class="req">*</span></label>
                         <input type="text" name="codigo_grupo" id="cod_g" class="sig-input" required maxlength="4" placeholder="2"></div></div>

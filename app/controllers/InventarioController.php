@@ -71,6 +71,7 @@ class InventarioController extends Controller {
             'codif'       => CodificacionBienes::params(),
             'codifSiguiente'  => CodificacionBienes::activa() ? CodificacionBienes::siguienteNroOrden() : null,
             'clasificaciones' => CodificacionBienes::clasificaciones(true),
+            'consolidados'    => ConsolidadoBM1::all(),
             'items'       => $items,
             'categorias'  => $categorias,
             'ubicaciones' => $ubicaciones,
@@ -243,9 +244,8 @@ class InventarioController extends Controller {
         } catch (Exception $e) {
             flash('global_msg', $e->getMessage(), 'danger');
         }
-        // Volver a donde se estaba trabajando: la pantalla de BM-1 si la
-        // codificación salió de una recepción, o el listado si no.
-        $volver = !empty($_POST['id_consolidado_bm1'])
+        // Volver a donde se estaba trabajando: la pantalla de BM-1 o el listado.
+        $volver = ($_POST['desde'] ?? '') === 'consolidados'
             ? '/inventario/consolidados' : '/inventario/index';
         header('Location: ' . URL_ROOT . $volver);
     }

@@ -471,6 +471,11 @@ class Inventario extends Model {
                                      ?int $idConsolidado = null,
                                      string $codificadoPor = CodificacionBienes::QUIEN_ALCALDIA): bool {
         $esPropia = ($codificadoPor === CodificacionBienes::QUIEN_IMATUR);
+        // CU-59 (3a): un código de la Alcaldía siempre viene de un BM-1 ya registrado.
+        if (!$esPropia && (!$idConsolidado || !ConsolidadoBM1::find($idConsolidado))) {
+            throw new Exception('Indique el BM-1 del que proviene el código. Si aún no está registrado, '
+                . 'regístrelo primero en Bienes → BM-1 recibidos.');
+        }
         // Solo se codifica un bien que espera su código: uno ya codificado no se recodifica
         // por aquí y uno desincorporado no vuelve a «Activo» (antes solo lo impedía la vista).
         $actual = self::find($id);

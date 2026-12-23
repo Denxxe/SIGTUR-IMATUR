@@ -170,7 +170,7 @@ Para entrar a un museo, castillo o fundación hace falta un **oficio de permiso*
 **Alta y codificación.** Un bien nace **sin código**, en estatus **"En espera de codificación"**.
 1. Se registra el bien con sus datos (cada bien es un registro individual: dos sillas iguales son dos registros).
 2. Cuando llega el **BM-1** de la Alcaldía, se registra su recepción en *Formularios BM-1 recibidos* (se puede adjuntar el escaneado; es opcional, a veces llega en papel).
-3. Desde ahí se **codifica** cada bien — grupo, subgrupo, sección y N° de orden, que componen el código (`2-01-108-084`) — y el bien pasa a **Activo**. Queda registrado **en qué BM-1 vino** cada código.
+3. Desde ahí se **codifica** cada bien — grupo, subgrupo, sección y N° de orden, que componen el código (`2-01-108-084`) — y el bien pasa a **Activo**. Hay que indicar **en qué BM-1 vino** cada código; si ese BM-1 aún no está registrado, el sistema no deja codificar.
 
 El listado tiene pestaña **"Sin codificar"** con su contador. El N° de orden no se puede repetir.
 

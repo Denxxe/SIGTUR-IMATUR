@@ -39,11 +39,14 @@ class AuthController extends Controller {
 
             if (empty($data['username_err']) && empty($data['password_err'])) {
                 try {
+                    Database::probar(); // sin conexión, el aviso sale en este mismo formulario
                     // Incluye cuentas desactivadas: si las credenciales son
                     // correctas hay que avisar del estado, no decir «usuario o
                     // contraseña incorrectos» (eso dejaba al usuario a ciegas).
                     $loggedInUser = Usuario::findParaLogin($data['username']);
                 } catch (Exception $e) {
+                    error_log('[SIGTUR] Acceso sin conexión a BD: ' . $e->getMessage());
+                    http_response_code(503);
                     $data['login_err'] = 'Error de conexión con el sistema. Intente más tarde.';
                     $this->view('auth/login', $data);
                     return;

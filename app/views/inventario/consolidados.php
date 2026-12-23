@@ -146,13 +146,14 @@ $lista      = $data['consolidados'] ?? [];
             </div>
             <div class="modal-body">
                 <input type="hidden" name="id" id="cod_id">
+                <input type="hidden" name="desde" value="consolidados">
                 <p class="u-mb-sp-3">
                     Transcribe el código que la Alcaldía asignó a <strong id="cod_nombre"></strong>.
                 </p>
                 <div class="row g-3">
-                    <div class="col-12"><div class="sig-field"><label class="sig-field__label" for="cod_bm1">BM-1 de procedencia</label>
-                        <select name="id_consolidado_bm1" id="cod_bm1" class="sig-select">
-                            <option value="">— sin asociar —</option>
+                    <div class="col-12"><div class="sig-field"><label class="sig-field__label" for="cod_bm1">BM-1 de procedencia <span class="req">*</span></label>
+                        <select name="id_consolidado_bm1" id="cod_bm1" class="sig-select" required>
+                            <option value="">— Seleccione —</option>
                             <?php foreach ($lista as $c): ?>
                                 <option value="<?php echo (int)$c->id; ?>">
                                     <?php echo htmlspecialchars($c->fecha_recepcion . ($c->referencia ? ' · ' . $c->referencia : '')); ?>
